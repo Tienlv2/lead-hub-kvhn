@@ -1320,7 +1320,7 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
 <script>
 /*
  * Thăng Long Hub v4 · hình minh họa dùng chung cho app (index_4.html) và slide.
- *  DWVisual.bot(id, size)      robot Digital Worker (nhận diện chặng 2)
+ *  DWVisual.bot(id, size)      AI Agent Digital Worker (nhận diện chặng 2)
  *  DWVisual.deptMap(opt)       sơ đồ 5 phòng ban quanh lõi Thăng Long Hub (SVG)
  *  DWVisual.org(opt)           sơ đồ tổ chức (HTML)
  * opt: { base: 'assets_v4/', roster: [...] (tùy chọn), dark: true|false }
@@ -1486,7 +1486,7 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
     admin: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><circle cx="12" cy="11" r="2.5"/><path d="M8.5 16.5a4 4 0 0 1 7 0"/>'
   };
   function ic(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>'; }
-  /* nhận diện chặng 2: robot 8 màu, logo, ảnh đội */
+  /* nhận diện chặng 2: AI Agent 8 màu, logo, ảnh đội */
   var ASSET = 'assets_v4/';
   var AG = {
     DW1: { c: '#3B82F6', c2: '#93C5FD', ic: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3', say: 'Em làm sạch tệp, lấy số đúng khách đã chọn' },
@@ -1697,7 +1697,7 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
     }).join('');
     var feed = V.feed.slice().reverse().filter(function (m) { return !UI.dwFilter || m.dw === UI.dwFilter || m.to === UI.dwFilter; });
     return '<div class="page-h"><div><h2>Đội 8 Digital Worker, kiến trúc 5 tầng</h2><p>Mỗi DW một việc, một người chịu trách nhiệm. Các DW trao đổi trong phòng chat dưới đây; mọi bước đều ghi log minh chứng theo mã khách để BTC kiểm tra.</p></div></div>' +
-      '<section class="space"><div class="sp-head"><span class="ah-k">Tòa nhà nhân sự số</span><b>5 phòng ban quanh lõi Thăng Long Hub: robot và người cùng làm việc</b><span class="swipe">Vuốt ngang để xem đủ sơ đồ →</span></div><div class="dvwrap">' + (window.DWVisual ? DWVisual.deptMap({ base: ASSET, roster: V.cfg.roster }) : '') + '</div></section>' +
+      '<section class="space"><div class="sp-head"><span class="ah-k">Tòa nhà nhân sự số</span><b>5 phòng ban quanh lõi Thăng Long Hub: AI Agent và người cùng làm việc</b><span class="swipe">Vuốt ngang để xem đủ sơ đồ →</span></div><div class="dvwrap">' + (window.DWVisual ? DWVisual.deptMap({ base: ASSET, roster: V.cfg.roster }) : '') + '</div></section>' +
       '<section class="space" style="margin-top:14px"><div class="sp-head"><span class="ah-k">Chi tiết 5 tầng</span><b>Mỗi DW một việc, một người chịu trách nhiệm</b></div><div class="layers">' + layers + '</div></section>' +
       '<div class="card" style="margin-top:14px"><h3>Phòng chat Digital Worker<span class="sp"></span><label class="sr" for="dwf">Lọc theo DW</label><select id="dwf" class="inp" style="width:auto" data-act="dwfilter"><option value="">Tất cả</option>' + V.dw.map(function (d) { return '<option value="' + d.id + '"' + (UI.dwFilter === d.id ? ' selected' : '') + '>' + d.id + ' ' + esc(d.name) + '</option>'; }).join('') + '<option value="human"' + (UI.dwFilter === 'human' ? ' selected' : '') + '>Con người</option></select></h3><div class="feed">' + feedHtml(feed.slice(0, 150), V) + '</div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Con người làm gì, DW làm gì</h3><div class="tbl-wrap"><table><thead><tr><th>Công đoạn</th><th>Trước đây (con người)</th><th>Bây giờ</th><th>Người còn làm</th></tr></thead><tbody>' +

@@ -1,6 +1,6 @@
 /*
  * Thăng Long Hub v4 · hình minh họa dùng chung cho app (index_4.html) và slide.
- *  DWVisual.bot(id, size)      robot Digital Worker (nhận diện chặng 2)
+ *  DWVisual.bot(id, size)      AI Agent Digital Worker (nhận diện chặng 2)
  *  DWVisual.deptMap(opt)       sơ đồ 5 phòng ban quanh lõi Thăng Long Hub (SVG)
  *  DWVisual.org(opt)           sơ đồ tổ chức (HTML)
  * opt: { base: 'assets_v4/', roster: [...] (tùy chọn), dark: true|false }
