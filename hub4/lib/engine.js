@@ -29,15 +29,16 @@
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
+  var ROSTER_VER = 2;
   var ROSTER = [
-    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối' },
-    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Sale chốt đơn · ca sáng' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'sale', title: 'Sale chốt đơn · ca sáng' },
-    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều' },
-    { id: 'u5', name: 'Trần Hồng Vân', role: 'sale', title: 'Sale chốt đơn · ca chiều' },
-    { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Điều phối kỹ thuật lắp đặt' },
-    { id: 'u8', name: 'Nguyễn Thị Thu Hằng', role: 'ops', title: 'Vận hành hệ thống, dữ liệu' }
+    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2' },
+    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'quyennt79' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'locpt9' },
+    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14' },
+    { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22' },
+    { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17' },
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Điều phối kỹ thuật lắp đặt', photo: 'thangcv' },
+    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2' }
   ];
   var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật', ops: 'Vận hành' };
 
@@ -47,7 +48,7 @@
       cfg: {
         budget: 12, softPct: 0.8, kill: false, priceIn: 3, priceOut: 24, prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 150, quota: { FPT_PLAY: 50, CAMERA: 25, WIFI7: 50, GIU_CHAN: 25 }, submitPolicy: 'engaged', slaMin: 15,
-        sopEmail: '', zaloPageId: '', fbPageId: '', roster: ROSTER.slice(), maxPerDay: 1,
+        sopEmail: '', zaloPageId: '', fbPageId: '', roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
         baseline: { analyzeMinPer1000: 90, writeMinPerMsg: 6, scriptMinPerCus: 5, reportMinPerDay: 60, salaryPerHour: 85000, contactPerSaleDay: 50 },
         others: [
@@ -72,6 +73,7 @@
     var st = this.ad.load ? await this.ad.load() : null;
     this.S = st && st.v === 4 ? st : defaults(this.ad.now());
     var base = defaults(this.ad.now()).cfg;
+    if (this.S.cfg.rosterVer !== ROSTER_VER) { this.S.cfg.roster = ROSTER.map(function (u) { return Object.assign({}, u); }); this.S.cfg.rosterVer = ROSTER_VER; }
     Object.keys(base).forEach(function (k) { if (this.S.cfg[k] == null) this.S.cfg[k] = base[k]; }, this);
     if (this.ad.loadRows) { var rows = await this.ad.loadRows(); if (rows && rows.length) this._index(rows); }
     return this;

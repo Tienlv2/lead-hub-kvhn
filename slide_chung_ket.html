@@ -9,87 +9,109 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#0B2747;--navy2:#123A66;--ink:#14243D;--ink2:#3A4A63;--muted:#5B6576;--line:#DCE2EA;--bg:#EEF2F7;--paper:#FFFFFF;--soft:#F5F7FA;
-  --orange:#F37021;--orange-soft:#FFF1E6;--orange-line:#F7C4A0;--orange-text:#B8410A;--blue:#0A66B2;--blue-soft:#E6EFFA;--green:#1E7A30;--green-soft:#E6F4E8;--violet:#6B3FB8;--violet-soft:#F0EAFB;--bad:#B83A0C;--bad-soft:#FCE9E1;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070D18}}
-:root[data-theme="dark"]{--bg:#070D18}
+:root{--ink:#E7EDF6;--ink2:#C3CEDF;--muted:#8DA3C0;--line:rgba(255,255,255,.1);--bg:#050A18;--paper:#0B1026;--soft:rgba(255,255,255,.045);
+  --orange:#F37021;--orange-soft:rgba(243,112,33,.14);--orange-line:rgba(243,112,33,.5);--orange-text:#FDBA74;--blue:#93C5FD;--blue-soft:rgba(59,130,246,.2);--green:#86EFAC;--green-soft:rgba(22,163,74,.22);--violet:#C4B5FD;--violet-soft:rgba(124,58,237,.24);--bad:#FDA4AF;--bad-soft:rgba(225,29,72,.22);--cyan:#22D3EE;
+  --aig:linear-gradient(90deg,#C4B5FD,#60A5FA 45%,#22D3EE);color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);-webkit-text-size-adjust:100%}
 .stage{position:fixed;inset:0 0 64px 0;display:grid;place-items:center;overflow:hidden}
 .deck{width:1280px;height:720px;position:relative;transform-origin:center center}
-.s{position:absolute;inset:0;background:var(--paper);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.18);padding:46px 56px 40px;display:none;flex-direction:column;overflow:hidden}
+.s{position:absolute;inset:0;border-radius:18px;padding:46px 56px 40px;display:none;flex-direction:column;overflow:hidden;color:var(--ink);
+  background:radial-gradient(900px 420px at 0% 0%,rgba(124,58,237,.28),transparent 60%),radial-gradient(800px 380px at 100% 100%,rgba(6,182,212,.22),transparent 60%),linear-gradient(160deg,#0B1026 0%,#0F1A3D 55%,#0A1A2E 100%);
+  box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)}
+.s::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;mask-image:linear-gradient(180deg,rgba(0,0,0,.7),transparent 85%);-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.7),transparent 85%)}
+.s>*{position:relative}
+.s:not(.cover)::after{content:"AI HÀ NỘI – HÀO KHÍ THĂNG LONG";position:absolute;right:56px;top:22px;font-size:12px;font-weight:800;letter-spacing:.12em;color:#FCA5A5;padding-left:14px;background:radial-gradient(circle at 4px 50%,#F43F5E 3.5px,transparent 4px)}
 .s.on{display:flex}
-.s .k{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--orange-text);display:flex;gap:10px;align-items:center}
-.s .k i{font-style:normal;background:var(--orange);color:#fff;border-radius:6px;padding:1px 8px;letter-spacing:0}
-.s h2{font-size:34px;line-height:1.22;margin:10px 0 6px;letter-spacing:-.01em;max-width:1170px;text-wrap:balance}
-.s .lead{font-size:19px;color:var(--ink2);margin:0 0 18px;max-width:1080px;line-height:1.5}
-.s .foot{position:absolute;left:56px;right:56px;bottom:18px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.s .k{font-size:13.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#67E8F9;display:flex;gap:10px;align-items:center}
+.s .k::before{content:"";width:30px;height:3px;border-radius:2px;background:linear-gradient(90deg,#22D3EE,#7C3AED)}
+.s .k i{font-style:normal;color:#67E8F9}
+.s h2{font-size:34px;line-height:1.22;margin:10px 0 6px;letter-spacing:-.01em;max-width:1170px;text-wrap:balance;color:#fff}
+.hl{background:var(--aig);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#93C5FD}
+.hl.o{background:linear-gradient(90deg,#FDBA74,#F97316);-webkit-background-clip:text;background-clip:text}
+.s .lead{font-size:18.5px;color:var(--ink2);margin:0 0 18px;max-width:1080px;line-height:1.5}
+.s .foot{position:absolute;left:56px;right:56px;bottom:18px;display:flex;justify-content:space-between;gap:20px;font-size:12.5px;color:var(--muted)}
+.s .foot span:last-child{white-space:nowrap}
+.s .foot span:last-child::before{content:"KVHN · Thăng Long Hub · Chung kết  ·  ";color:#67E8F9}
 .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px}
 .g{display:grid;gap:16px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
-.c{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.5}
-.c h3{margin:0 0 6px;font-size:18px}
-.c.o{background:var(--orange-soft);border-color:var(--orange-line)}.c.n{background:var(--navy);color:#fff;border-color:var(--navy)}.c.n h3{color:#fff}
+.c{background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.5;color:var(--ink2)}
+.c b{color:#fff}
+.c h3{margin:0 0 6px;font-size:18px;color:#fff}
+.c.o{background:linear-gradient(160deg,rgba(243,112,33,.16),rgba(243,112,33,.04));border-color:var(--orange-line);box-shadow:0 10px 30px -18px #F37021}
+.c.n{background:linear-gradient(150deg,rgba(124,58,237,.3),rgba(37,99,235,.18) 60%,rgba(6,182,212,.14));border-color:rgba(167,139,250,.45);box-shadow:0 10px 34px -16px #7C3AED;color:#DCE6F5}
 .c ul{margin:4px 0 0;padding-left:20px}.c li{margin:3px 0}
-.big{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.big small{font-size:18px;font-weight:600;color:var(--muted)}
-.n .big small{color:#C9D6E8}
+.c:has(.big){border-left:3px solid #22D3EE}
+.c.o:has(.big){border-left-color:#F97316}
+.big{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.1;background:linear-gradient(90deg,#93C5FD,#22D3EE);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#93C5FD}
+.c.o .big{background:linear-gradient(90deg,#FDBA74,#F97316);-webkit-background-clip:text;background-clip:text}
+.c.n .big{background:linear-gradient(90deg,#DDD6FE,#A5B4FC);-webkit-background-clip:text;background-clip:text}
+.big small{font-size:18px;font-weight:600;-webkit-text-fill-color:#8DA3C0;color:#8DA3C0}
 .lbl{font-size:14px;color:var(--muted);font-weight:600}
-.n .lbl{color:#C9D6E8}
-.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13.5px;font-weight:700;background:var(--soft);color:var(--ink2)}
+.n .lbl{color:#C4B5FD}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13.5px;font-weight:700;background:rgba(255,255,255,.08);color:var(--ink2)}
 .chip.o{background:var(--orange-soft);color:var(--orange-text)}.chip.b{background:var(--blue-soft);color:var(--blue)}.chip.g{background:var(--green-soft);color:var(--green)}.chip.v{background:var(--violet-soft);color:var(--violet)}.chip.r{background:var(--bad-soft);color:var(--bad)}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-size:13px;color:var(--muted);background:var(--soft)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07);text-align:left;vertical-align:top;color:var(--ink2)}
+tr:last-child td{border-bottom:0}
+td b{color:#fff}
+th{font-size:12.5px;color:#67E8F9;background:rgba(34,211,238,.07);text-transform:uppercase;letter-spacing:.04em}
 td.n,th.n{text-align:right}
-.quote{font-size:16px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:12px 16px;line-height:1.55}
-.cover{background:linear-gradient(135deg,#0B2747 0%,#123A66 60%,#1B4F86 100%);color:#fff;justify-content:center}
-.cover h1{font-size:54px;line-height:1.15;margin:14px 0 12px;max-width:1050px}
-.cover p{font-size:21px;color:#D8E5F3;max-width:980px;margin:0}
-.cover .k{color:#FFB385}
-.dws{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
-.dws span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 12px;font-size:15px}
-.layer{display:grid;grid-template-columns:150px 1fr 190px;gap:12px;align-items:center;padding:9px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:15.5px}
-.layer b.t{font-size:15px;color:var(--orange-text)}
-.layer .dw{display:flex;gap:8px;flex-wrap:wrap}
-.layer .dw span{background:var(--navy);color:#fff;border-radius:8px;padding:3px 10px;font-size:14px}
+.quote{font-size:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:12px 16px;line-height:1.55;color:#DCE6F5}
+.quote b{color:#fff}
+.cover{justify-content:center;padding-right:640px}
+.s>.cov-img{position:absolute;right:44px;top:50%;transform:translateY(-50%) rotate(1.2deg);width:560px;height:auto;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12),0 0 60px -10px rgba(243,112,33,.55)}
+.cover h1{font-size:44px;line-height:1.15;margin:14px 0 12px;color:#fff}
+.cover p{font-size:18px;color:#D8E5F3;margin:0}
+.cover .k{color:#FDBA74}
+.cover .k::before{background:linear-gradient(90deg,#F97316,#F43F5E)}
+.dws{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.dws span{display:inline-flex;align-items:center;gap:6px;background:rgba(11,16,38,.75);border:1px solid var(--dc,rgba(255,255,255,.25));box-shadow:0 0 16px -6px var(--dc,transparent);border-radius:12px;padding:5px 12px 5px 6px;font-size:14px;color:#fff;backdrop-filter:blur(4px)}
+.bot{display:block;flex:none;overflow:visible;filter:drop-shadow(0 0 6px var(--dc,#22D3EE))}
+.layer{display:grid;grid-template-columns:150px 1fr 190px;gap:12px;align-items:center;padding:9px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:15.5px;color:var(--ink2)}
+.layer b.t{font-size:15px;color:#67E8F9}
+.layer .dw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.layer .dw span{display:inline-flex;align-items:center;gap:6px;background:rgba(11,16,38,.8);border:1px solid var(--dc,#3B82F6);box-shadow:0 0 14px -6px var(--dc);color:#fff;border-radius:10px;padding:3px 10px 3px 4px;font-size:14px;font-weight:700}
 .layer .who{font-size:13.5px;color:var(--muted)}
 .flow{display:flex;align-items:stretch;gap:0}
-.flow .st{flex:1;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 10px;font-size:14px;position:relative;margin-right:18px;line-height:1.4}
+.flow .st{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(59,130,246,.35);border-radius:12px;padding:10px 10px;font-size:14px;position:relative;margin-right:18px;line-height:1.4;color:var(--ink2);box-shadow:0 0 18px -10px #3B82F6}
 .flow .st:last-child{margin-right:0}
-.flow .st::after{content:"";position:absolute;right:-15px;top:50%;border:7px solid transparent;border-left-color:var(--orange);transform:translateY(-50%)}
+.flow .st::after{content:"";position:absolute;right:-15px;top:50%;border:7px solid transparent;border-left-color:#22D3EE;transform:translateY(-50%)}
 .flow .st:last-child::after{display:none}
-.flow .st b{display:block;font-size:14.5px;margin-bottom:3px}
-.flow .st.h{background:var(--orange-soft);border-color:var(--orange-line)}
-.flow .st .t{font-size:12px;font-weight:700;color:var(--orange-text)}
-.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--orange)}
+.flow .st b{display:block;font-size:14.5px;margin-bottom:3px;color:#fff}
+.flow .st.h{background:rgba(243,112,33,.12);border-color:var(--orange-line);box-shadow:0 0 18px -10px #F37021}
+.flow .st .t{font-size:12px;font-weight:800;color:#67E8F9}
+.flow .st.h .t{color:var(--orange-text)}
+.bar{height:14px;border-radius:7px;background:rgba(255,255,255,.1);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#F97316,#FDBA74);box-shadow:0 0 10px #F97316}
 .hb{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;font-size:15px;margin:7px 0}
 .ph{color:var(--orange-text);font-weight:800}
-.nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(11,39,71,.92);color:#fff;border-radius:999px;padding:6px 8px;z-index:5;font-size:14px}
+.nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:6px 8px;z-index:5;font-size:14px;backdrop-filter:blur(8px)}
 .nav button{background:none;border:0;color:#fff;width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer}
 .nav button:hover,.nav button:focus-visible{background:rgba(255,255,255,.15);outline:none}
 .nav span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.prog{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#7C3AED,#2563EB,#22D3EE);z-index:6;transition:width .25s}
 body.list .stage{position:static;inset:auto;display:block;padding:12px 0 80px}
 body.list .deck{transform:none!important;width:auto;height:auto}
 body.list .s{display:flex;position:relative;margin:0 auto 14px;width:1280px;height:720px;transform-origin:top left}
-body.list .nav{display:none}
-@media print{@page{size:1280px 720px;margin:0}body{background:#fff}.stage{position:static;display:block}.deck{transform:none!important;width:1280px;height:auto}.s{display:flex!important;position:relative;page-break-after:always;border-radius:0;box-shadow:none;width:1280px;height:720px}.nav{display:none}}
+body.list .nav,body.list .prog{display:none}
+@media print{@page{size:1280px 720px;margin:0}body{background:#0B1026;-webkit-print-color-adjust:exact;print-color-adjust:exact}.stage{position:static;display:block}.deck{transform:none!important;width:1280px;height:auto}.s{display:flex!important;position:relative;page-break-after:always;border-radius:0;box-shadow:none;width:1280px;height:720px}.nav,.prog{display:none}}
 </style>
 </head>
 <body>
 <div class="stage" id="stage"><div class="deck" id="deck">
 
-<section class="s cover">
+<section class="s cover"><img class="cov-img" src="assets_v4/doi-hn.jpg" alt="Đội AI Hà Nội, Hào khí Thăng Long" width="1672" height="941">
   <div class="k">Chung kết AI Thực chiến Tuyến đầu 2026 · Đội Khu vực Hà Nội</div>
   <h1>Đội 8 Digital Worker bán chéo, bán thêm và giữ chân khách hàng hiện hữu</h1>
   <p>Từ 20.000 khách hàng của BTC đến lead, đơn và doanh thu thật. Mỗi Digital Worker một việc, một người chịu trách nhiệm, chi phí AI có trần tự ngắt.</p>
-  <div class="dws"><span>DW1 Dữ liệu số</span><span>DW2 Phân tích số</span><span>DW3 Nội dung số</span><span>DW4 Tiếp cận số</span><span>DW5 Tư vấn số</span><span>DW6 Điều phối số</span><span>DW7 Kiểm soát số</span><span>DW8 Thư ký số</span></div>
+  <div class="dws"><span data-dw="DW1">DW1 Dữ liệu số</span><span data-dw="DW2">DW2 Phân tích số</span><span data-dw="DW3">DW3 Nội dung số</span><span data-dw="DW4">DW4 Tiếp cận số</span><span data-dw="DW5">DW5 Tư vấn số</span><span data-dw="DW6">DW6 Điều phối số</span><span data-dw="DW7">DW7 Kiểm soát số</span><span data-dw="DW8">DW8 Thư ký số</span></div>
   <p style="margin-top:28px;font-size:16px">Thăng Long Hub v4 · Nâng cấp từ giải pháp chặng 2</p>
 </section>
 
 <!-- 1. Vấn đề thực tế -->
 <section class="s">
   <div class="k"><i>01</i> Vấn đề thực tế · Câu hỏi 1 của BGK</div>
-  <h2>Khách đang dùng FPT có nhu cầu, nhưng không ai kịp nhìn ra</h2>
+  <h2>Khách đang dùng FPT có nhu cầu, nhưng <span class="hl">không ai kịp nhìn ra</span></h2>
   <p class="lead">Mẫu 60 khách của BTC cho thấy cơ hội nằm sẵn trong tệp khách hiện hữu. Sale tuyến đầu phải tự lọc Excel, tự soạn tin, gọi theo cảm tính; khách hay rớt mạng hoặc sắp rời đi không được ưu tiên.</p>
   <div class="body">
     <div class="g g4">
@@ -109,7 +131,7 @@ body.list .nav{display:none}
 <!-- 2. Bài toán & mô hình kinh doanh -->
 <section class="s">
   <div class="k"><i>02</i> Bài toán nghiệp vụ và mục tiêu</div>
-  <h2>Chọn 2 nghiệp vụ trọng tâm, khớp đúng cách BTC tính điểm</h2>
+  <h2>Chọn <span class="hl">2 nghiệp vụ trọng tâm</span>, khớp đúng cách BTC tính điểm</h2>
   <p class="lead">Guideline khuyến khích 1–2 nghiệp vụ. Đội chọn bán trên tệp khách BTC vì mỗi đơn từ tệp này được cộng 1,5 điểm, và một lead được phép ra nhiều đơn.</p>
   <div class="body">
     <div class="g g2">
@@ -129,14 +151,14 @@ body.list .nav{display:none}
 <!-- 3. Kiến trúc 5 tầng -->
 <section class="s">
   <div class="k"><i>03</i> Mô hình đội ngũ Digital Worker</div>
-  <h2>8 Digital Worker, 5 tầng, mỗi tầng có người chịu trách nhiệm</h2>
+  <h2><span class="hl">8 Digital Worker, 5 tầng</span>, mỗi tầng có người chịu trách nhiệm</h2>
   <p class="lead">Nâng cấp từ 7 agent chặng 2. Các DW trao đổi trong một phòng chat chung, mọi bước ghi log theo mã khách.</p>
   <div class="body" style="gap:9px">
-    <div class="layer"><b class="t">Tầng 1 · Dữ liệu</b><div class="dw"><span>DW1 Dữ liệu số</span> Làm sạch 20.000 dòng, loại CSAT 1–2, lấy số Cus360 chỉ cho khách đã chọn</div><div class="who">Vận hành hệ thống</div></div>
-    <div class="layer"><b class="t">Tầng 2 · Phân tích</b><div class="dw"><span>DW2 Phân tích số</span> Chấm điểm 4 nghiệp vụ bằng luật (0 credit), gợi ý combo, chọn đợt theo hạn mức</div><div class="who">Chỉ huy duyệt đợt</div></div>
-    <div class="layer"><b class="t">Tầng 3 · Tiếp cận</b><div class="dw"><span>DW3 Nội dung số</span><span>DW4 Tiếp cận số</span> Soạn tin theo phân khúc, gửi Zalo megapush, đăng Fanpage qua SOP</div><div class="who">DVKH duyệt nội dung</div></div>
-    <div class="layer"><b class="t">Tầng 4 · Chuyển đổi</b><div class="dw"><span>DW5 Tư vấn số</span><span>DW6 Điều phối số</span> Kịch bản từng khách, gợi ý khi khách hỏi, giao sale theo tải, gửi số BTC, xác minh đơn</div><div class="who">4 sale chốt đơn</div></div>
-    <div class="layer"><b class="t">Tầng 5 · Kiểm soát</b><div class="dw"><span>DW7 Kiểm soát số</span><span>DW8 Thư ký số</span> Chặn vi phạm, che dữ liệu cá nhân, trần credit tự ngắt; phễu, bảng điểm, log minh chứng</div><div class="who">Chỉ huy chịu trách nhiệm cuối</div></div>
+    <div class="layer"><b class="t">Tầng 1 · Dữ liệu</b><div class="dw"><span data-dw="DW1">DW1 Dữ liệu số</span> Làm sạch 20.000 dòng, loại CSAT 1–2, lấy số Cus360 chỉ cho khách đã chọn</div><div class="who">Vận hành hệ thống</div></div>
+    <div class="layer"><b class="t">Tầng 2 · Phân tích</b><div class="dw"><span data-dw="DW2">DW2 Phân tích số</span> Chấm điểm 4 nghiệp vụ bằng luật (0 credit), gợi ý combo, chọn đợt theo hạn mức</div><div class="who">Chỉ huy duyệt đợt</div></div>
+    <div class="layer"><b class="t">Tầng 3 · Tiếp cận</b><div class="dw"><span data-dw="DW3">DW3 Nội dung số</span><span data-dw="DW4">DW4 Tiếp cận số</span> Soạn tin theo phân khúc, gửi Zalo megapush, đăng Fanpage qua SOP</div><div class="who">DVKH duyệt nội dung</div></div>
+    <div class="layer"><b class="t">Tầng 4 · Chuyển đổi</b><div class="dw"><span data-dw="DW5">DW5 Tư vấn số</span><span data-dw="DW6">DW6 Điều phối số</span> Kịch bản từng khách, gợi ý khi khách hỏi, giao sale theo tải, gửi số BTC, xác minh đơn</div><div class="who">4 sale chốt đơn</div></div>
+    <div class="layer"><b class="t">Tầng 5 · Kiểm soát</b><div class="dw"><span data-dw="DW7">DW7 Kiểm soát số</span><span data-dw="DW8">DW8 Thư ký số</span> Chặn vi phạm, che dữ liệu cá nhân, trần credit tự ngắt; phễu, bảng điểm, log minh chứng</div><div class="who">Chỉ huy chịu trách nhiệm cuối</div></div>
   </div>
   <div class="foot"><span>LLM: Qwen3.5-35B nội bộ BTC · Kênh: Cus360, SOP (App, Zalo, Fanpage), AM (Affiliate marketing)</span><span>3/15</span></div>
 </section>
@@ -144,7 +166,7 @@ body.list .nav{display:none}
 <!-- 4. Quy trình vận hành -->
 <section class="s">
   <div class="k"><i>04</i> Quy trình vận hành, phối hợp AI và con người</div>
-  <h2>Một đợt 150 khách: từ tệp dữ liệu đến đơn được BTC xác thực</h2>
+  <h2>Một đợt 150 khách: từ tệp dữ liệu đến <span class="hl">đơn được BTC xác thực</span></h2>
   <p class="lead">Ô màu cam là nơi con người quyết định. Còn lại Digital Worker tự chạy và báo cho nhau trong phòng chat.</p>
   <div class="body">
     <div class="flow">
@@ -169,7 +191,7 @@ body.list .nav{display:none}
 <!-- 5. DW làm gì / người làm gì -->
 <section class="s">
   <div class="k"><i>05</i> Digital Worker thực sự làm gì · Câu hỏi 2 của BGK</div>
-  <h2>5 công đoạn bỏ hẳn hoặc tự động, con người giữ phần quyết định</h2>
+  <h2>5 công đoạn bỏ hẳn hoặc tự động, <span class="hl">con người giữ phần quyết định</span></h2>
   <div class="body">
     <table><thead><tr><th>Công đoạn</th><th>Trước đây</th><th>Bây giờ</th><th>Con người còn làm</th></tr></thead><tbody>
       <tr><td><b>Lọc 20.000 khách</b></td><td>Lọc Excel thủ công</td><td>DW1, DW2 tự động</td><td><span class="chip o">Duyệt đợt</span></td></tr>
@@ -188,7 +210,7 @@ body.list .nav{display:none}
 <!-- 6. DW2 phân tích -->
 <section class="s">
   <div class="k"><i>06</i> Demo · DW1, DW2 phân tích tệp</div>
-  <h2>Mỗi khách có điểm cho 4 nghiệp vụ, kèm lý do đọc được</h2>
+  <h2>Mỗi khách có điểm cho <span class="hl">4 nghiệp vụ</span>, kèm lý do đọc được</h2>
   <p class="lead">Chấm bằng luật nghiệp vụ trên dữ liệu BTC, không dùng LLM nên không tốn credit và giải thích được với sale.</p>
   <div class="body">
     <div class="g g2">
@@ -213,7 +235,7 @@ body.list .nav{display:none}
 <!-- 7. Nội dung & kênh -->
 <section class="s">
   <div class="k"><i>07</i> Demo · DW3 soạn, DW7 kiểm, DW4 gửi</div>
-  <h2>Một mẫu tin cho một phân khúc, kiểm tuân thủ trước khi tới tay khách</h2>
+  <h2>Một mẫu tin cho một phân khúc, <span class="hl">kiểm tuân thủ</span> trước khi tới tay khách</h2>
   <div class="body">
     <div class="g g2">
       <div><div class="lbl" style="margin-bottom:6px">Mẫu do LLM nội bộ BTC soạn (chạy thật, phân khúc FPT Play + Wi-Fi 7)</div>
@@ -233,7 +255,7 @@ body.list .nav{display:none}
 <!-- 8. Bàn chốt -->
 <section class="s">
   <div class="k"><i>08</i> Demo · Bàn chốt đơn: DW5 kèm sale</div>
-  <h2>Mở khách là có kịch bản riêng; khách hỏi gì, AI gợi ý ngay</h2>
+  <h2>Mở khách là có kịch bản riêng; khách hỏi gì, <span class="hl">AI gợi ý ngay</span></h2>
   <div class="body">
     <div class="g g2">
       <div class="c"><h3>Kịch bản DW5 soạn cho 1 khách (chạy thật)</h3><p style="margin:0 0 6px"><b>Mở đầu:</b> "Dạ em chào anh/chị, em là tư vấn viên FPT Telecom Hà Nội. Em gọi để hỗ trợ anh/chị về đường truyền và thiết bị đang sử dụng, vì hệ thống ghi nhận mạng có hiện tượng chập chờn gần đây."</p><p style="margin:0 0 6px"><b>Khám phá:</b> "Anh/chị đang dùng modem hiện tại được khoảng bao lâu rồi ạ?"</p><p style="margin:0"><b>Chốt:</b> "Em sắp xếp kỹ thuật viên đến kiểm tra và tư vấn nâng cấp trong ngày mai hoặc thứ ba, anh/chị tiện hôm nào ạ?"</p></div>
@@ -252,7 +274,7 @@ body.list .nav{display:none}
 <!-- 9. Credit -->
 <section class="s">
   <div class="k"><i>09</i> Chi phí AI và kiểm soát ngân sách</div>
-  <h2>Rẻ hơn khoảng 10 lần nhờ ép model gọi công cụ, có trần tự ngắt</h2>
+  <h2>Rẻ hơn <span class="hl o">khoảng 10 lần</span> nhờ ép model gọi công cụ, có trần tự ngắt</h2>
   <p class="lead">Đơn giá đo từ log BTC: $3/1 triệu token vào, $24/1 triệu token ra. Qwen3.5 luôn "suy nghĩ" trước khi trả lời, và phần suy nghĩ tính như token ra.</p>
   <div class="body">
     <div class="g g4">
@@ -277,7 +299,7 @@ body.list .nav{display:none}
 <!-- 10. Tuân thủ & bảo mật -->
 <section class="s">
   <div class="k"><i>10</i> Tuân thủ, bảo mật dữ liệu</div>
-  <h2>Dữ liệu cá nhân không bao giờ đi vào LLM</h2>
+  <h2>Dữ liệu cá nhân <span class="hl">không bao giờ</span> đi vào LLM</h2>
   <div class="body">
     <div class="g g3">
       <div class="c n"><h3>LLM chỉ nhận hồ sơ ẩn danh</h3>Gói cước, modem, trạng thái dịch vụ, lý do đề xuất. Không họ tên, SĐT, giới tính, nhóm tuổi, địa chỉ: đúng danh sách PII trong Guideline.</div>
@@ -298,7 +320,7 @@ body.list .nav{display:none}
 <!-- 11. Khi DW sai -->
 <section class="s">
   <div class="k"><i>11</i> Khi Digital Worker sai · Câu hỏi 4 của BGK</div>
-  <h2>Mỗi tình huống sai có điểm chuyển giao và người chịu trách nhiệm</h2>
+  <h2>Mỗi tình huống sai có điểm chuyển giao và <span class="hl">người chịu trách nhiệm</span></h2>
   <div class="body">
     <table><thead><tr><th>Tình huống</th><th>Digital Worker xử lý</th><th>Chuyển cho</th></tr></thead><tbody>
       <tr><td>Nội dung vi phạm hoặc bịa thông tin</td><td>DW7 chặn, DW3/DW5 soạn lại 1 lần</td><td>DVKH duyệt cuối</td></tr>
@@ -317,7 +339,7 @@ body.list .nav{display:none}
 <!-- 12. Kết quả thực chiến -->
 <section class="s">
   <div class="k"><i>12</i> Kết quả thực chiến · Câu hỏi 3 của BGK</div>
-  <h2>Kết quả trong cửa sổ thi, 06:00 30/11 – 10:00 03/12</h2>
+  <h2><span class="hl">Kết quả</span> trong cửa sổ thi, 06:00 30/11 – 10:00 03/12</h2>
   <p class="lead">Số liệu lấy từ hệ thống BTC và log của Hub v4. <span class="ph">Đội cập nhật ô màu cam lúc chốt 10:00 03/12.</span></p>
   <div class="body">
     <div class="g g4" id="kq">
@@ -341,7 +363,7 @@ body.list .nav{display:none}
 <!-- 13. Năng suất -->
 <section class="s">
   <div class="k"><i>13</i> Năng suất trước và sau</div>
-  <h2>Sale dành thời gian để gọi, không phải để lọc file và soạn tin</h2>
+  <h2>Sale dành thời gian <span class="hl">để gọi</span>, không phải để lọc file và soạn tin</h2>
   <div class="body">
     <div class="g g2">
       <table><thead><tr><th>Việc cho 1 đợt 20.000 khách</th><th class="n">Con người</th><th class="n">Digital Worker</th></tr></thead><tbody>
@@ -364,7 +386,7 @@ body.list .nav{display:none}
 <!-- 14. Nhân rộng -->
 <section class="s">
   <div class="k"><i>14</i> Khả năng nhân rộng · Câu hỏi 5 của BGK</div>
-  <h2>Thêm một chi nhánh trong 1 ngày, không viết lại code</h2>
+  <h2>Thêm một chi nhánh <span class="hl">trong 1 ngày</span>, không viết lại code</h2>
   <div class="body">
     <div class="g g3">
       <div class="c"><h3>Vì sao nhân rộng được</h3><ul><li>Dữ liệu theo cấu trúc Cus360 toàn quốc.</li><li>Luật chấm điểm, hạn mức, trần credit là cấu hình.</li><li>Chạy trên 1 laptop, không cần thư viện ngoài.</li><li>Chỉ dùng hạ tầng FTEL đã có.</li></ul></div>
@@ -383,7 +405,7 @@ body.list .nav{display:none}
 <!-- 15. Đề xuất -->
 <section class="s">
   <div class="k"><i>15</i> Tầm nhìn và đề xuất</div>
-  <h2>Từ 7 agent tối ưu chi phí quảng cáo đến một đội Digital Worker bán hàng</h2>
+  <h2>Từ 7 agent tối ưu chi phí quảng cáo đến một <span class="hl">đội Digital Worker bán hàng</span></h2>
   <div class="body">
     <div class="g g2">
       <div class="c"><h3>Chặng 2 → Chung kết</h3><ul><li>Chặng 2: Thăng Long Hub điều phối lead mới, kéo chi phí/INT về mức nhóm hiệu quả.</li><li>Chung kết: thêm nhánh khách hiện hữu: bán chéo, bán thêm, giữ chân.</li><li>Cùng một nền tảng: 1 khách, 1 mã, 1 lịch sử xuyên Kinh doanh, Kỹ thuật, DVKH.</li></ul></div>
@@ -394,7 +416,7 @@ body.list .nav{display:none}
   <div class="foot"><span>Đội Khu vực Hà Nội · AI Thực chiến Tuyến đầu 2026</span><span>15/15</span></div>
 </section>
 
-<section class="s cover">
+<section class="s cover"><img class="cov-img" src="assets_v4/doi-hn.jpg" alt="Đội AI Hà Nội, Hào khí Thăng Long" width="1672" height="941">
   <div class="k">Cảm ơn Ban giám khảo</div>
   <h1>Thử ngay Thăng Long Hub v4</h1>
   <p>Mở <b>index_4.html</b> ở chế độ trình diễn, bấm "Chạy thử 1 đợt tự động" ở Trung tâm điều hành. Bản thi thật chạy trên laptop của đội, nối LLM và API của BTC.</p>
@@ -402,11 +424,14 @@ body.list .nav{display:none}
 </section>
 
 </div></div>
-<nav class="nav" aria-label="Điều khiển slide"><button id="prev" aria-label="Slide trước">‹</button><span id="num">1/17</span><button id="next" aria-label="Slide sau">›</button></nav>
+<div class="prog" id="prog"></div><nav class="nav" aria-label="Điều khiển slide"><button id="prev" aria-label="Slide trước">‹</button><span id="num">1/17</span><button id="next" aria-label="Slide sau">›</button></nav>
 <script>
 /* ==== Đội cập nhật kết quả tại đây lúc chốt 10:00 03/12 ==== */
 var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', doanhThu: '–', credit: '–', creditDon: '–', loi: '–', chan: '–' };
 (function () {
+  var AG = { DW1: ['#3B82F6', '#93C5FD', 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'], DW2: ['#16A34A', '#4ADE80', 'M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 20V4'], DW3: ['#EA580C', '#FDBA74', 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'], DW4: ['#DB2777', '#F9A8D4', 'M3 11l15-6v14L3 13zM7 13v5a2 2 0 0 0 4 0v-4'], DW5: ['#E11D48', '#FDA4AF', 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'], DW6: ['#CA8A04', '#FDE047', 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z'], DW7: ['#7C3AED', '#C4B5FD', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'], DW8: ['#0891B2', '#67E8F9', 'M3 3v18h18M7 16v-4M12 16V8M17 16v-6'] }, N = 0;
+  function bot(id, sz) { var g = AG[id], k = 'b' + (++N); return '<svg class="bot" width="' + sz + '" height="' + sz + '" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + g[1] + '"/><stop offset="1" stop-color="' + g[0] + '"/></linearGradient></defs><line x1="32" y1="6" x2="32" y2="13" stroke="' + g[0] + '" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="6" r="4" fill="' + g[1] + '"/><rect x="5" y="25" width="6" height="12" rx="3" fill="' + g[0] + '"/><rect x="53" y="25" width="6" height="12" rx="3" fill="' + g[0] + '"/><rect x="10" y="13" width="44" height="36" rx="13" fill="url(#' + k + ')"/><rect x="16" y="21" width="32" height="17" rx="8.5" fill="#0B1530"/><circle cx="25" cy="29.5" r="3.6" fill="#7DF9FF"/><circle cx="39" cy="29.5" r="3.6" fill="#7DF9FF"/><rect x="26" y="42" width="12" height="3" rx="1.5" fill="#fff" opacity=".85"/><circle cx="50" cy="50" r="11" fill="#0B1530" stroke="' + g[1] + '" stroke-width="2"/><g transform="translate(43 43) scale(.58)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + g[2] + '"/></g></svg>'; }
+  document.querySelectorAll('[data-dw]').forEach(function (el) { var id = el.getAttribute('data-dw'); el.style.setProperty('--dc', AG[id][0]); el.insertAdjacentHTML('afterbegin', bot(id, el.closest('.cover') ? 30 : 24)); });
   document.querySelectorAll('[data-k]').forEach(function (el) { var v = KQ[el.getAttribute('data-k')]; if (v != null) el.textContent = v; });
   var S = [].slice.call(document.querySelectorAll('.s')), i = 0, deck = document.getElementById('deck'), num = document.getElementById('num');
   try { var h = parseInt(location.hash.slice(1), 10); if (h >= 1 && h <= S.length) i = h - 1; } catch (e) {}
@@ -417,7 +442,7 @@ var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', 
     S.forEach(function (s) { s.style.transform = ''; s.style.marginBottom = ''; s.style.marginLeft = ''; });
     var k2 = Math.min((innerWidth - 24) / 1280, (innerHeight - 88) / 720); deck.style.transform = 'scale(' + k2 + ')';
   }
-  function show(n) { i = Math.max(0, Math.min(S.length - 1, n)); S.forEach(function (s, j) { s.classList.toggle('on', j === i); }); num.textContent = (i + 1) + '/' + S.length; try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {} }
+  function show(n) { i = Math.max(0, Math.min(S.length - 1, n)); S.forEach(function (s, j) { s.classList.toggle('on', j === i); }); num.textContent = (i + 1) + '/' + S.length; document.getElementById('prog').style.width = ((i + 1) / S.length * 100) + '%'; try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {} }
   document.getElementById('prev').onclick = function () { show(i - 1); };
   document.getElementById('next').onclick = function () { show(i + 1); };
   addEventListener('keydown', function (e) { if (['ArrowRight', 'PageDown', ' '].indexOf(e.key) > -1) { e.preventDefault(); show(i + 1); } if (['ArrowLeft', 'PageUp'].indexOf(e.key) > -1) { e.preventDefault(); show(i - 1); } if (e.key === 'Home') show(0); if (e.key === 'End') show(S.length - 1); });

@@ -117,6 +117,12 @@ const ROUTES = {
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   if (CFG.pin && u.pathname.startsWith('/api/') && req.headers['x-pin'] !== CFG.pin) return send(res, 401, { error: 'Cần mã PIN truy cập' });
+  if (req.method === 'GET' && u.pathname.startsWith('/assets_v4/')) {
+    const root = path.join(DIR, '..', 'assets_v4'), f = path.normalize(path.join(root, decodeURIComponent(u.pathname.slice('/assets_v4/'.length))));
+    if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, 'Không có file', 'text/plain; charset=utf-8');
+    res.writeHead(200, { 'Content-Type': /\.png$/i.test(f) ? 'image/png' : 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(fs.readFileSync(f));
+  }
   if (req.method === 'GET' && STATIC[u.pathname]) {
     const f = STATIC[u.pathname]; if (!fs.existsSync(f)) return send(res, 404, 'Chưa build index_4.html: chạy node hub4/build.js', 'text/plain; charset=utf-8');
     return send(res, 200, fs.readFileSync(f), 'text/html; charset=utf-8');
