@@ -311,3 +311,13 @@ body.wl-open{overflow:hidden}
   .welcome h2{font-size:23px}.wl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .aistrip{flex-wrap:wrap}.aistrip .tx{flex-basis:100%;order:3}
 }
+/* quản trị, tổ chức */
+.whoami{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 10px 2px 2px;font-size:12.5px;font-weight:700}
+.whobox{align-items:flex-end}
+.dvwrap{position:relative;overflow-x:auto}
+.dvwrap .dvmap{min-width:640px}
+table.raci td.rc,table.raci th.rc{text-align:center}
+.rx{display:inline-block;min-width:30px;border-radius:7px;padding:1px 6px;font-weight:800;font-size:12px}
+.rx-R{background:var(--info-bg);color:var(--info)}.rx-A{background:var(--orange-soft);color:var(--orange-text)}.rx-C{background:var(--gray-bg);color:var(--ink2)}.rx-I{background:var(--ok-bg);color:var(--ok)}
+table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange)}
+.swipe{display:none;font-size:12px;color:#7DD3FC;margin-top:4px}@media (max-width:700px){.swipe{display:block}}

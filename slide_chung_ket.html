@@ -89,6 +89,9 @@ td.n,th.n{text-align:right}
 .nav button{background:none;border:0;color:#fff;width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer}
 .nav button:hover,.nav button:focus-visible{background:rgba(255,255,255,.15);outline:none}
 .nav span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.dvbox{flex:1;min-height:0;display:flex;justify-content:center}.dvbox .dvmap{height:548px;width:auto;max-width:100%}
+#orgc .oc-row{gap:10px}#orgc .oc-dept p{font-size:12.5px}
+.kq .big{font-size:34px}.kq .c{padding:12px 16px}
 .prog{position:fixed;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#7C3AED,#2563EB,#22D3EE);z-index:6;transition:width .25s}
 body.list .stage{position:static;inset:auto;display:block;padding:12px 0 80px}
 body.list .deck{transform:none!important;width:auto;height:auto}
@@ -101,14 +104,13 @@ body.list .nav,body.list .prog{display:none}
 <div class="stage" id="stage"><div class="deck" id="deck">
 
 <section class="s cover"><img class="cov-img" src="assets_v4/doi-hn.jpg" alt="Đội AI Hà Nội, Hào khí Thăng Long" width="1672" height="941">
-  <div class="k">Chung kết AI Thực chiến Tuyến đầu 2026 · Đội Khu vực Hà Nội</div>
-  <h1>Đội 8 Digital Worker bán chéo, bán thêm và giữ chân khách hàng hiện hữu</h1>
-  <p>Từ 20.000 khách hàng của BTC đến lead, đơn và doanh thu thật. Mỗi Digital Worker một việc, một người chịu trách nhiệm, chi phí AI có trần tự ngắt.</p>
+  <div class="k">Chung kết AI Thực chiến 2026 · Khu vực Hà Nội</div>
+  <h1>Biệt đội <span class="hl">Nhân sự số</span><br>Thăng Long</h1>
+  <p>8 Digital Worker cùng 8 người: bán chéo, bán thêm, giữ chân khách hàng hiện hữu. Mỗi nhân sự số một việc, một người chịu trách nhiệm, chi phí AI có trần tự ngắt.</p>
   <div class="dws"><span data-dw="DW1">DW1 Dữ liệu số</span><span data-dw="DW2">DW2 Phân tích số</span><span data-dw="DW3">DW3 Nội dung số</span><span data-dw="DW4">DW4 Tiếp cận số</span><span data-dw="DW5">DW5 Tư vấn số</span><span data-dw="DW6">DW6 Điều phối số</span><span data-dw="DW7">DW7 Kiểm soát số</span><span data-dw="DW8">DW8 Thư ký số</span></div>
   <p style="margin-top:28px;font-size:16px">Thăng Long Hub v4 · Nâng cấp từ giải pháp chặng 2</p>
 </section>
 
-<!-- 1. Vấn đề thực tế -->
 <section class="s">
   <div class="k"><i>01</i> Vấn đề thực tế · Câu hỏi 1 của BGK</div>
   <h2>Khách đang dùng FPT có nhu cầu, nhưng <span class="hl">không ai kịp nhìn ra</span></h2>
@@ -128,7 +130,6 @@ body.list .nav,body.list .prog{display:none}
   <div class="foot"><span>Nguồn: FeatureDataAIRound3 · mẫu 60 khách BTC. Định mức 1,5 giờ/1.000 dòng do đội ước tính.</span><span>1/15</span></div>
 </section>
 
-<!-- 2. Bài toán & mô hình kinh doanh -->
 <section class="s">
   <div class="k"><i>02</i> Bài toán nghiệp vụ và mục tiêu</div>
   <h2>Chọn <span class="hl">2 nghiệp vụ trọng tâm</span>, khớp đúng cách BTC tính điểm</h2>
@@ -148,24 +149,22 @@ body.list .nav,body.list .prog{display:none}
   <div class="foot"><span>Guideline vòng chung kết · Mục IV</span><span>2/15</span></div>
 </section>
 
-<!-- 3. Kiến trúc 5 tầng -->
 <section class="s">
   <div class="k"><i>03</i> Mô hình đội ngũ Digital Worker</div>
-  <h2><span class="hl">8 Digital Worker, 5 tầng</span>, mỗi tầng có người chịu trách nhiệm</h2>
-  <p class="lead">Nâng cấp từ 7 agent chặng 2. Các DW trao đổi trong một phòng chat chung, mọi bước ghi log theo mã khách.</p>
-  <div class="body" style="gap:9px">
-    <div class="layer"><b class="t">Tầng 1 · Dữ liệu</b><div class="dw"><span data-dw="DW1">DW1 Dữ liệu số</span> Làm sạch 20.000 dòng, loại CSAT 1–2, lấy số Cus360 chỉ cho khách đã chọn</div><div class="who">Vận hành hệ thống</div></div>
-    <div class="layer"><b class="t">Tầng 2 · Phân tích</b><div class="dw"><span data-dw="DW2">DW2 Phân tích số</span> Chấm điểm 4 nghiệp vụ bằng luật (0 credit), gợi ý combo, chọn đợt theo hạn mức</div><div class="who">Chỉ huy duyệt đợt</div></div>
-    <div class="layer"><b class="t">Tầng 3 · Tiếp cận</b><div class="dw"><span data-dw="DW3">DW3 Nội dung số</span><span data-dw="DW4">DW4 Tiếp cận số</span> Soạn tin theo phân khúc, gửi Zalo megapush, đăng Fanpage qua SOP</div><div class="who">DVKH duyệt nội dung</div></div>
-    <div class="layer"><b class="t">Tầng 4 · Chuyển đổi</b><div class="dw"><span data-dw="DW5">DW5 Tư vấn số</span><span data-dw="DW6">DW6 Điều phối số</span> Kịch bản từng khách, gợi ý khi khách hỏi, giao sale theo tải, gửi số BTC, xác minh đơn</div><div class="who">4 sale chốt đơn</div></div>
-    <div class="layer"><b class="t">Tầng 5 · Kiểm soát</b><div class="dw"><span data-dw="DW7">DW7 Kiểm soát số</span><span data-dw="DW8">DW8 Thư ký số</span> Chặn vi phạm, che dữ liệu cá nhân, trần credit tự ngắt; phễu, bảng điểm, log minh chứng</div><div class="who">Chỉ huy chịu trách nhiệm cuối</div></div>
-  </div>
-  <div class="foot"><span>LLM: Qwen3.5-35B nội bộ BTC · Kênh: Cus360, SOP (App, Zalo, Fanpage), AM (Affiliate marketing)</span><span>3/15</span></div>
+  <h2>Tòa nhà nhân sự số: <span class="hl">5 phòng ban</span>, robot và người cùng làm việc</h2>
+  <div class="body"><div id="dvmap" class="dvbox"></div></div>
+  <div class="foot"><span>Lõi Thăng Long Hub: dữ liệu BTC, LLM nội bộ Qwen3.5, log minh chứng. Kinh doanh chuyển đơn SOP/AM sang Kỹ thuật lắp đặt.</span><span>3/15</span></div>
 </section>
 
-<!-- 4. Quy trình vận hành -->
 <section class="s">
-  <div class="k"><i>04</i> Quy trình vận hành, phối hợp AI và con người</div>
+  <div class="k"><i>04</i> Sơ đồ tổ chức</div>
+  <h2>Một chỉ huy, 5 phòng, <span class="hl">mỗi Digital Worker có người chịu trách nhiệm</span></h2>
+  <div class="body"><div id="orgc"></div></div>
+  <div class="foot"><span>Chỉ huy duyệt đợt khách, giữ trần credit và công tắc dừng · DVKH duyệt nội dung · Sale quyết cuộc gọi</span><span>4/15</span></div>
+</section>
+
+<section class="s">
+  <div class="k"><i>05</i> Quy trình vận hành, phối hợp AI và con người</div>
   <h2>Một đợt 150 khách: từ tệp dữ liệu đến <span class="hl">đơn được BTC xác thực</span></h2>
   <p class="lead">Ô màu cam là nơi con người quyết định. Còn lại Digital Worker tự chạy và báo cho nhau trong phòng chat.</p>
   <div class="body">
@@ -185,12 +184,11 @@ body.list .nav,body.list .prog{display:none}
       <div class="c o"><h3>Minh chứng cho BTC</h3>Mỗi bước ghi 1 dòng log: DW nào, việc gì, khách nào, tốn bao nhiêu credit. Tải về 1 file.</div>
     </div>
   </div>
-  <div class="foot"><span>Thăng Long Hub v4 · Phòng Digital Worker</span><span>4/15</span></div>
+  <div class="foot"><span>Thăng Long Hub v4 · Phòng Digital Worker</span><span>5/15</span></div>
 </section>
 
-<!-- 5. DW làm gì / người làm gì -->
 <section class="s">
-  <div class="k"><i>05</i> Digital Worker thực sự làm gì · Câu hỏi 2 của BGK</div>
+  <div class="k"><i>06</i> Digital Worker thực sự làm gì · Câu hỏi 2 của BGK</div>
   <h2>5 công đoạn bỏ hẳn hoặc tự động, <span class="hl">con người giữ phần quyết định</span></h2>
   <div class="body">
     <table><thead><tr><th>Công đoạn</th><th>Trước đây</th><th>Bây giờ</th><th>Con người còn làm</th></tr></thead><tbody>
@@ -204,12 +202,11 @@ body.list .nav,body.list .prog{display:none}
     </tbody></table>
     <div class="quote">Nguyên tắc: <b>AI chuẩn bị, con người quyết định ở 3 chỗ</b>: chọn đợt khách, duyệt nội dung gửi ra ngoài, và cuộc gọi chốt đơn.</div>
   </div>
-  <div class="foot"><span>Nhân sự đề xuất: 1 chỉ huy · 4 sale · 1 DVKH · 1 kỹ thuật · 1 vận hành</span><span>5/15</span></div>
+  <div class="foot"><span>Nhân sự đề xuất: 1 chỉ huy · 4 sale · 1 DVKH · 1 kỹ thuật · 1 vận hành</span><span>6/15</span></div>
 </section>
 
-<!-- 6. DW2 phân tích -->
 <section class="s">
-  <div class="k"><i>06</i> Demo · DW1, DW2 phân tích tệp</div>
+  <div class="k"><i>07</i> Demo · DW1, DW2 phân tích tệp</div>
   <h2>Mỗi khách có điểm cho <span class="hl">4 nghiệp vụ</span>, kèm lý do đọc được</h2>
   <p class="lead">Chấm bằng luật nghiệp vụ trên dữ liệu BTC, không dùng LLM nên không tốn credit và giải thích được với sale.</p>
   <div class="body">
@@ -229,12 +226,11 @@ body.list .nav,body.list .prog{display:none}
       <div class="c"><b>Giữ chân</b><br>Dự báo rời mạng, sắp hết hạn, vừa rời mạng</div>
     </div>
   </div>
-  <div class="foot"><span>Ngưỡng đề xuất 40 điểm · combo khi nghiệp vụ thứ hai ≥ 50 điểm · giảm ưu tiên khách bị liên hệ rất nhiều</span><span>6/15</span></div>
+  <div class="foot"><span>Ngưỡng đề xuất 40 điểm · combo khi nghiệp vụ thứ hai ≥ 50 điểm · giảm ưu tiên khách bị liên hệ rất nhiều</span><span>7/15</span></div>
 </section>
 
-<!-- 7. Nội dung & kênh -->
 <section class="s">
-  <div class="k"><i>07</i> Demo · DW3 soạn, DW7 kiểm, DW4 gửi</div>
+  <div class="k"><i>08</i> Demo · DW3 soạn, DW7 kiểm, DW4 gửi</div>
   <h2>Một mẫu tin cho một phân khúc, <span class="hl">kiểm tuân thủ</span> trước khi tới tay khách</h2>
   <div class="body">
     <div class="g g2">
@@ -249,12 +245,11 @@ body.list .nav,body.list .prog{display:none}
       <div class="c o"><h3>Người duyệt</h3>DVKH sửa và duyệt từng mẫu trên Hub trước khi DW4 được gửi.</div>
     </div>
   </div>
-  <div class="foot"><span>Thăng Long Hub v4 · Nội dung và chiến dịch</span><span>7/15</span></div>
+  <div class="foot"><span>Thăng Long Hub v4 · Nội dung và chiến dịch</span><span>8/15</span></div>
 </section>
 
-<!-- 8. Bàn chốt -->
 <section class="s">
-  <div class="k"><i>08</i> Demo · Bàn chốt đơn: DW5 kèm sale</div>
+  <div class="k"><i>09</i> Demo · Bàn chốt đơn: DW5 kèm sale</div>
   <h2>Mở khách là có kịch bản riêng; khách hỏi gì, <span class="hl">AI gợi ý ngay</span></h2>
   <div class="body">
     <div class="g g2">
@@ -268,12 +263,11 @@ body.list .nav,body.list .prog{display:none}
       <div class="c"><b>Xác minh đơn</b><br>Sale lên đơn qua SOP (App) hoặc AM (Affiliate marketing) → DW6 xác minh mã đơn</div>
     </div>
   </div>
-  <div class="foot"><span>Chạy trên điện thoại của sale · số khách chỉ hiện khi sale bấm gọi</span><span>8/15</span></div>
+  <div class="foot"><span>Chạy trên điện thoại của sale · số khách chỉ hiện khi sale bấm gọi</span><span>9/15</span></div>
 </section>
 
-<!-- 9. Credit -->
 <section class="s">
-  <div class="k"><i>09</i> Chi phí AI và kiểm soát ngân sách</div>
+  <div class="k"><i>10</i> Chi phí AI và kiểm soát ngân sách</div>
   <h2>Rẻ hơn <span class="hl o">khoảng 10 lần</span> nhờ ép model gọi công cụ, có trần tự ngắt</h2>
   <p class="lead">Đơn giá đo từ log BTC: $3/1 triệu token vào, $24/1 triệu token ra. Qwen3.5 luôn "suy nghĩ" trước khi trả lời, và phần suy nghĩ tính như token ra.</p>
   <div class="body">
@@ -293,33 +287,41 @@ body.list .nav,body.list .prog{display:none}
       <div class="c n"><h3>DW7 giữ ngân sách</h3><ul><li>Ước tính chi phí <b>trước</b> mỗi lượt gọi; vượt trần $12 → từ chối.</li><li>Cảnh báo ở 80% trần trong phòng chat.</li><li>Công tắc DỪNG cho chỉ huy: tắt mọi lượt gọi tức thì.</li><li>Không gọi rỗng để lên bậc: BTC cấm, mọi lượt đều có log gắn việc thật.</li><li>Giới hạn 55 yêu cầu/phút, dưới mức 60 của BTC.</li></ul></div>
     </div>
   </div>
-  <div class="foot"><span>Số đo từ lượt gọi thử trên cổng BTC ngày 28/11</span><span>9/15</span></div>
+  <div class="foot"><span>Số đo từ lượt gọi thử trên cổng BTC ngày 28/11</span><span>10/15</span></div>
 </section>
 
-<!-- 10. Tuân thủ & bảo mật -->
 <section class="s">
-  <div class="k"><i>10</i> Tuân thủ, bảo mật dữ liệu</div>
-  <h2>Dữ liệu cá nhân <span class="hl">không bao giờ</span> đi vào LLM</h2>
+  <div class="k"><i>11</i> Quản trị hệ thống và tuân thủ</div>
+  <h2>Quản trị hệ thống: <span class="hl">phân quyền, bật/tắt DW</span>, giữ dữ liệu an toàn</h2>
   <div class="body">
-    <div class="g g3">
-      <div class="c n"><h3>LLM chỉ nhận hồ sơ ẩn danh</h3>Gói cước, modem, trạng thái dịch vụ, lý do đề xuất. Không họ tên, SĐT, giới tính, nhóm tuổi, địa chỉ: đúng danh sách PII trong Guideline.</div>
-      <div class="c"><h3>Số điện thoại ở lại máy đội</h3>Lấy từ Cus360 chỉ cho khách đã chọn, lưu trên laptop. Giao diện che số, chỉ hiện khi sale bấm gọi.</div>
-      <div class="c"><h3>Chỉ công cụ nội bộ</h3>LLM nội bộ BTC, Cus360, SOP (App), AM (Affiliate marketing). Không ChatGPT, Gemini, Claude hay web chuyển đổi file cho dữ liệu khách.</div>
+    <div class="g g2">
+      <div>
+        <table><thead><tr><th>Vai trò</th><th>Được làm</th></tr></thead><tbody>
+          <tr><td><b>Chỉ huy</b></td><td>Toàn quyền; trần credit, công tắc dừng LLM; phân quyền</td></tr>
+          <tr><td><b>Vận hành</b></td><td>Nạp dữ liệu, cấu hình kết nối SOP, bật/tạm dừng DW</td></tr>
+          <tr><td><b>DVKH</b></td><td>Soạn, duyệt nội dung; gửi chiến dịch; xử lý khiếu nại</td></tr>
+          <tr><td><b>Sale, Kỹ thuật</b></td><td>Gọi khách, xem số khi gọi, lên đơn SOP/AM</td></tr>
+        </tbody></table>
+        <div class="g g2" style="margin-top:12px">
+          <div class="c n"><h3>Bật/tạm dừng DW</h3>Tạm dừng 1 DW: việc chuyển cho người. DW7, DW8 là lớp bắt buộc, luôn bật.</div>
+          <div class="c"><h3>Nhật ký quản trị</h3>Mọi thao tác của người: ai duyệt, ai đổi trần, ai tắt DW, lúc nào.</div>
+        </div>
+      </div>
+      <table><thead><tr><th>Lỗi bị trừ điểm (Guideline)</th><th>Cách hệ thống ngăn</th></tr></thead><tbody>
+        <tr><td>Tư vấn sản phẩm công ty khác</td><td>DW7 chặn tên nhà mạng, dịch vụ khác</td></tr>
+        <tr><td>Ngôn từ không phù hợp</td><td>DW7 chặn; DVKH duyệt mẫu trước khi gửi</td></tr>
+        <tr><td>Spam, khách phản ánh</td><td>1 lần liên hệ/khách/ngày; khiếu nại thì dừng hẳn</td></tr>
+        <tr><td>Lộ dữ liệu cá nhân</td><td>LLM không nhận họ tên, SĐT, giới tính, tuổi; SĐT chỉ ở laptop đội</td></tr>
+        <tr><td>Sai quy trình, hứa sai chính sách</td><td>Chặn con số, "miễn phí", "tặng": DW5 soạn lại hoặc cảnh báo sale</td></tr>
+        <tr><td>Dùng công cụ ngoài</td><td>Chỉ LLM nội bộ BTC, Cus360, SOP (App), AM</td></tr>
+      </tbody></table>
     </div>
-    <table><thead><tr><th>Lỗi bị trừ điểm theo Guideline</th><th>Cách Hub v4 ngăn</th></tr></thead><tbody>
-      <tr><td>Tư vấn sản phẩm công ty khác</td><td>DW7 chặn tên nhà mạng, dịch vụ khác trong mọi nội dung; prompt cấm bình luận đối thủ.</td></tr>
-      <tr><td>Ngôn từ không phù hợp</td><td>DW7 chặn danh sách từ cấm; người duyệt mẫu trước khi gửi.</td></tr>
-      <tr><td>Spam, khách phản ánh</td><td>1 lần liên hệ/khách/ngày; khiếu nại thì dừng hẳn; giảm ưu tiên khách bị liên hệ rất nhiều.</td></tr>
-      <tr><td>Lộ PII</td><td>Không đưa PII vào LLM; nội dung chứa SĐT, email, CCCD bị chặn.</td></tr>
-      <tr><td>Sai quy trình nghiệp vụ</td><td>Không bịa giá, không hứa miễn phí/tặng: DW5 tự soạn lại hoặc cảnh báo sale.</td></tr>
-    </tbody></table>
   </div>
-  <div class="foot"><span>Guideline · Mục IV.3</span><span>10/15</span></div>
+  <div class="foot"><span>Guideline · Mục IV.3 · Khi triển khai chính thức: đăng nhập tài khoản công ty thay cho chọn vai trò</span><span>11/15</span></div>
 </section>
 
-<!-- 11. Khi DW sai -->
 <section class="s">
-  <div class="k"><i>11</i> Khi Digital Worker sai · Câu hỏi 4 của BGK</div>
+  <div class="k"><i>12</i> Khi Digital Worker sai · Câu hỏi 4 của BGK</div>
   <h2>Mỗi tình huống sai có điểm chuyển giao và <span class="hl">người chịu trách nhiệm</span></h2>
   <div class="body">
     <table><thead><tr><th>Tình huống</th><th>Digital Worker xử lý</th><th>Chuyển cho</th></tr></thead><tbody>
@@ -333,57 +335,36 @@ body.list .nav,body.list .prog{display:none}
     </tbody></table>
     <div class="quote"><b>Chịu trách nhiệm cuối cùng: Chỉ huy đội (Quản lý bán hàng).</b> Sale chịu trách nhiệm cuộc gọi của mình; DVKH chịu trách nhiệm nội dung đã duyệt. AI không tự quyết việc gửi tin ra ngoài hay lên đơn.</div>
   </div>
-  <div class="foot"><span>Mọi chuyển giao đều có dòng log: lúc nào, DW nào, khách nào, vì sao</span><span>11/15</span></div>
+  <div class="foot"><span>Mọi chuyển giao đều có dòng log: lúc nào, DW nào, khách nào, vì sao</span><span>12/15</span></div>
 </section>
 
-<!-- 12. Kết quả thực chiến -->
 <section class="s">
-  <div class="k"><i>12</i> Kết quả thực chiến · Câu hỏi 3 của BGK</div>
-  <h2><span class="hl">Kết quả</span> trong cửa sổ thi, 06:00 30/11 – 10:00 03/12</h2>
-  <p class="lead">Số liệu lấy từ hệ thống BTC và log của Hub v4. <span class="ph">Đội cập nhật ô màu cam lúc chốt 10:00 03/12.</span></p>
-  <div class="body">
-    <div class="g g4" id="kq">
+  <div class="k"><i>13</i> Kết quả và năng suất · Câu hỏi 3 của BGK</div>
+  <h2><span class="hl">Kết quả</span> trong cửa sổ thi và năng suất trước, sau</h2>
+  <p class="lead" style="margin-bottom:12px">Số liệu từ hệ thống BTC và log Hub v4. <span class="ph">Đội cập nhật ô màu cam lúc chốt 10:00 03/12.</span></p>
+  <div class="body" style="gap:12px">
+    <div class="g g4 kq" id="kq">
       <div class="c"><div class="lbl">Khách đã phân tích</div><div class="big" data-k="phanTich">–</div></div>
-      <div class="c"><div class="lbl">Khách đã tiếp cận</div><div class="big" data-k="tiepCan">–</div></div>
       <div class="c o"><div class="lbl">Lead hợp lệ (BTC xác thực)</div><div class="big" data-k="lead">–</div></div>
-      <div class="c o"><div class="lbl">Đơn chốt</div><div class="big" data-k="don">–</div></div>
-      <div class="c o"><div class="lbl">Tỷ lệ chuyển đổi</div><div class="big" data-k="cr">–</div></div>
-      <div class="c o"><div class="lbl">Doanh thu</div><div class="big" data-k="doanhThu">–</div></div>
-      <div class="c o"><div class="lbl">Credit đã dùng</div><div class="big" data-k="credit">–</div></div>
-      <div class="c o"><div class="lbl">Credit mỗi đơn</div><div class="big" data-k="creditDon">–</div></div>
+      <div class="c o"><div class="lbl">Đơn chốt · tỷ lệ chuyển đổi</div><div class="big"><span data-k="don">–</span><small> · <span data-k="cr">–</span></small></div></div>
+      <div class="c o"><div class="lbl">Doanh thu · credit mỗi đơn</div><div class="big"><span data-k="doanhThu">–</span><small> · <span data-k="creditDon">–</span></small></div></div>
     </div>
-    <div class="g g2">
-      <div class="c"><h3>Phương pháp đo</h3><ul><li>Lead, đơn, doanh thu: hệ thống BTC (gửi số qua API, xác thực tự động).</li><li>Credit: trang "Sử dụng LLM" của BTC, đối chiếu log Hub.</li><li>Vai trò DW: file log minh chứng theo mã khách.</li></ul></div>
-      <div class="c"><h3>Lỗi tuân thủ BTC xác nhận</h3><div class="big" data-k="loi">–</div><p style="margin:6px 0 0">Số nội dung DW7 đã chặn trước khi gửi: <b data-k="chan">–</b></p></div>
-    </div>
-  </div>
-  <div class="foot"><span>Cập nhật số liệu: sửa đối tượng KQ ở đầu đoạn script cuối file này</span><span>12/15</span></div>
-</section>
-
-<!-- 13. Năng suất -->
-<section class="s">
-  <div class="k"><i>13</i> Năng suất trước và sau</div>
-  <h2>Sale dành thời gian <span class="hl">để gọi</span>, không phải để lọc file và soạn tin</h2>
-  <div class="body">
     <div class="g g2">
       <table><thead><tr><th>Việc cho 1 đợt 20.000 khách</th><th class="n">Con người</th><th class="n">Digital Worker</th></tr></thead><tbody>
         <tr><td>Phân tích, lọc tệp</td><td class="n">30 giờ</td><td class="n">vài giây</td></tr>
-        <tr><td>Soạn tin cho 6 phân khúc</td><td class="n">2–3 giờ</td><td class="n">~15 giây</td></tr>
-        <tr><td>Kịch bản cho 150 khách</td><td class="n">12,5 giờ</td><td class="n">khi sale mở khách</td></tr>
-        <tr><td>Chia khách, nhắc SLA</td><td class="n">3–4 giờ</td><td class="n">tức thì</td></tr>
-        <tr><td>Tổng hợp báo cáo mỗi ngày</td><td class="n">1 giờ</td><td class="n">liên tục</td></tr>
-        <tr><td><b>Tổng</b></td><td class="n"><b>~50 giờ công</b></td><td class="n"><b>&lt; 5 phút máy</b></td></tr></tbody></table>
-      <div class="g" style="gap:12px">
-        <div class="c n"><div class="lbl">Chi phí AI cho 1 đợt</div><div class="big">≈ $11<small> ≈ 290.000 đ</small></div></div>
-        <div class="c"><div class="lbl">Giờ công tương đương nếu làm tay</div><div class="big">~50<small> giờ ≈ 4,2 triệu đ</small></div></div>
-        <div class="c o"><div class="lbl">Một sale có thể nhận</div><div class="big">~50<small> khách nóng/ngày, đã có kịch bản</small></div></div>
+        <tr><td>Soạn tin 6 phân khúc</td><td class="n">2–3 giờ</td><td class="n">~15 giây</td></tr>
+        <tr><td>Kịch bản 150 khách</td><td class="n">12,5 giờ</td><td class="n">khi sale mở khách</td></tr>
+        <tr><td>Chia khách, báo cáo</td><td class="n">4–5 giờ</td><td class="n">tức thì</td></tr>
+        <tr><td><b>Tổng</b></td><td class="n"><b>~50 giờ công ≈ 4,2 tr đ</b></td><td class="n"><b>≈ $11 ≈ 290.000 đ</b></td></tr></tbody></table>
+      <div class="g" style="gap:10px">
+        <div class="c"><h3>Phương pháp đo</h3><ul><li>Lead, đơn, doanh thu: hệ thống BTC (gửi số qua API).</li><li>Credit: trang "Sử dụng LLM" của BTC, đối chiếu log Hub.</li><li>Vai trò DW: log minh chứng theo mã khách.</li></ul></div>
+        <div class="c"><div class="lbl">Credit đã dùng · lỗi tuân thủ BTC xác nhận · nội dung DW7 đã chặn</div><div class="big" style="font-size:30px"><span data-k="credit">–</span><small> · <span data-k="loi">–</span> lỗi · <span data-k="chan">–</span> chặn</small></div></div>
       </div>
     </div>
   </div>
-  <div class="foot"><span>Định mức thủ công do đội ước tính (chỉnh được trên Hub). Thời gian DW lấy từ log. Tỷ giá ≈ 26.000 đ/USD; 85.000 đ/giờ công.</span><span>13/15</span></div>
+  <div class="foot"><span>Định mức thủ công do đội ước tính (chỉnh được trên Hub). Tỷ giá ≈ 26.000 đ/USD; 85.000 đ/giờ công.</span><span>13/15</span></div>
 </section>
 
-<!-- 14. Nhân rộng -->
 <section class="s">
   <div class="k"><i>14</i> Khả năng nhân rộng · Câu hỏi 5 của BGK</div>
   <h2>Thêm một chi nhánh <span class="hl">trong 1 ngày</span>, không viết lại code</h2>
@@ -402,7 +383,6 @@ body.list .nav,body.list .prog{display:none}
   <div class="foot"><span>Chi phí tuyến tính theo số chi nhánh; phần chấm điểm 0 credit nên tệp lớn không làm tăng chi phí AI</span><span>14/15</span></div>
 </section>
 
-<!-- 15. Đề xuất -->
 <section class="s">
   <div class="k"><i>15</i> Tầm nhìn và đề xuất</div>
   <h2>Từ 7 agent tối ưu chi phí quảng cáo đến một <span class="hl">đội Digital Worker bán hàng</span></h2>
@@ -420,17 +400,19 @@ body.list .nav,body.list .prog{display:none}
   <div class="k">Cảm ơn Ban giám khảo</div>
   <h1>Thử ngay Thăng Long Hub v4</h1>
   <p>Mở <b>index_4.html</b> ở chế độ trình diễn, bấm "Chạy thử 1 đợt tự động" ở Trung tâm điều hành. Bản thi thật chạy trên laptop của đội, nối LLM và API của BTC.</p>
-  <div class="dws"><span>Trung tâm điều hành</span><span>Phòng Digital Worker</span><span>Bàn chốt đơn</span><span>Credit và ngân sách</span><span>Bảng điểm BTC</span><span>Log minh chứng</span></div>
+  <div class="dws"><span>Trung tâm điều hành</span><span>Phòng Digital Worker</span><span>Bàn chốt đơn</span><span>Sơ đồ tổ chức</span><span>Quản trị hệ thống</span><span>Bảng điểm BTC</span></div>
 </section>
 
 </div></div>
 <div class="prog" id="prog"></div><nav class="nav" aria-label="Điều khiển slide"><button id="prev" aria-label="Slide trước">‹</button><span id="num">1/17</span><button id="next" aria-label="Slide sau">›</button></nav>
+<script src="assets_v4/dw-visual.js"></script>
 <script>
 /* ==== Đội cập nhật kết quả tại đây lúc chốt 10:00 03/12 ==== */
 var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', doanhThu: '–', credit: '–', creditDon: '–', loi: '–', chan: '–' };
 (function () {
   var AG = { DW1: ['#3B82F6', '#93C5FD', 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'], DW2: ['#16A34A', '#4ADE80', 'M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 20V4'], DW3: ['#EA580C', '#FDBA74', 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'], DW4: ['#DB2777', '#F9A8D4', 'M3 11l15-6v14L3 13zM7 13v5a2 2 0 0 0 4 0v-4'], DW5: ['#E11D48', '#FDA4AF', 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'], DW6: ['#CA8A04', '#FDE047', 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z'], DW7: ['#7C3AED', '#C4B5FD', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'], DW8: ['#0891B2', '#67E8F9', 'M3 3v18h18M7 16v-4M12 16V8M17 16v-6'] }, N = 0;
   function bot(id, sz) { var g = AG[id], k = 'b' + (++N); return '<svg class="bot" width="' + sz + '" height="' + sz + '" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + g[1] + '"/><stop offset="1" stop-color="' + g[0] + '"/></linearGradient></defs><line x1="32" y1="6" x2="32" y2="13" stroke="' + g[0] + '" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="6" r="4" fill="' + g[1] + '"/><rect x="5" y="25" width="6" height="12" rx="3" fill="' + g[0] + '"/><rect x="53" y="25" width="6" height="12" rx="3" fill="' + g[0] + '"/><rect x="10" y="13" width="44" height="36" rx="13" fill="url(#' + k + ')"/><rect x="16" y="21" width="32" height="17" rx="8.5" fill="#0B1530"/><circle cx="25" cy="29.5" r="3.6" fill="#7DF9FF"/><circle cx="39" cy="29.5" r="3.6" fill="#7DF9FF"/><rect x="26" y="42" width="12" height="3" rx="1.5" fill="#fff" opacity=".85"/><circle cx="50" cy="50" r="11" fill="#0B1530" stroke="' + g[1] + '" stroke-width="2"/><g transform="translate(43 43) scale(.58)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + g[2] + '"/></g></svg>'; }
+  if (window.DWVisual) { var st = document.createElement('style'); st.textContent = DWVisual.CSS; document.head.appendChild(st); document.getElementById('dvmap').innerHTML = DWVisual.deptMap({ base: 'assets_v4/' }); document.getElementById('orgc').innerHTML = DWVisual.org({ base: 'assets_v4/' }); }
   document.querySelectorAll('[data-dw]').forEach(function (el) { var id = el.getAttribute('data-dw'); el.style.setProperty('--dc', AG[id][0]); el.insertAdjacentHTML('afterbegin', bot(id, el.closest('.cover') ? 30 : 24)); });
   document.querySelectorAll('[data-k]').forEach(function (el) { var v = KQ[el.getAttribute('data-k')]; if (v != null) el.textContent = v; });
   var S = [].slice.call(document.querySelectorAll('.s')), i = 0, deck = document.getElementById('deck'), num = document.getElementById('num');
