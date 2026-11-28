@@ -62,7 +62,7 @@ a{color:var(--blue)}
 .rail-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--rail-line);font-size:12px;color:var(--rail-muted)}
 .rail-foot a{color:var(--rail-ink)}
 .main{min-width:0;display:flex;flex-direction:column}
-.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:10px 22px;min-height:58px;flex-wrap:wrap}
+.top{position:sticky;top:0;z-index:20;background:var(--surface);background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:10px 22px;min-height:58px;flex-wrap:wrap}
 .top h1{font-size:17px;margin:0;font-weight:700}
 .top .sp{flex:1}
 .mbtn{display:none;background:none;border:1px solid var(--line);border-radius:10px;width:40px;height:40px;place-items:center}
@@ -985,7 +985,7 @@ details.help summary{cursor:pointer;font-weight:600}
       if (x.status === 'quan_tam' || x.status === 'dong_y') k.engaged++;
       if (x.status === 'dong_y') k.agreed++;
       if (x.status === 'khieu_nai') k.complaints++;
-      if (x.sub && x.sub.ok) { k.submitted++; var st = String(x.sub.status || ''); if (/^lead$|valid|hop_le/i.test(st)) k.leadOk++; if (/not_lead|invalid|duplicate/i.test(st)) k.leadNo++; }
+      if (x.sub && x.sub.ok) { k.submitted++; var st = String(x.sub.status || ''); if (/^(lead|valid|hop_le)$/i.test(st)) k.leadOk++; else if (/not_lead|invalid|duplicate|error/i.test(st)) k.leadNo++; }
       x.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; k.btcOrder++; k.revenue += o.value || 0; k.revenueEst += o.value || prices[o.product] || 0; });
     });
     k.lead = k.leadOk || Math.max(0, k.submitted - k.leadNo);
@@ -1231,7 +1231,7 @@ details.help summary{cursor:pointer;font-weight:600}
     var q = { top: UI.view === 'du-lieu' ? 60 : 0, reveal: UI.view === 'ban-chot' && UI.reveal ? UI.sale : null, feed: 250 };
     if (API.server) {
       var r = await fetch('api/view?top=' + q.top + '&feed=' + q.feed + (q.reveal ? '&reveal=' + q.reveal : ''), { cache: 'no-store', headers: { 'x-pin': API.pin } });
-      if (r.status === 401) { API.pin = prompt('Nhập mã PIN truy cập của đội') || ''; return getView(); }
+      if (r.status === 401) { var pin = prompt('Nhập mã PIN truy cập của đội'); if (!pin) throw new Error('Cần mã PIN để xem dữ liệu'); API.pin = pin; return getView(); }
       return r.json();
     }
     return API.E.view(q);

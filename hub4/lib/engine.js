@@ -412,7 +412,7 @@
       if (x.status === 'quan_tam' || x.status === 'dong_y') k.engaged++;
       if (x.status === 'dong_y') k.agreed++;
       if (x.status === 'khieu_nai') k.complaints++;
-      if (x.sub && x.sub.ok) { k.submitted++; var st = String(x.sub.status || ''); if (/^lead$|valid|hop_le/i.test(st)) k.leadOk++; if (/not_lead|invalid|duplicate/i.test(st)) k.leadNo++; }
+      if (x.sub && x.sub.ok) { k.submitted++; var st = String(x.sub.status || ''); if (/^(lead|valid|hop_le)$/i.test(st)) k.leadOk++; else if (/not_lead|invalid|duplicate|error/i.test(st)) k.leadNo++; }
       x.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; k.btcOrder++; k.revenue += o.value || 0; k.revenueEst += o.value || prices[o.product] || 0; });
     });
     k.lead = k.leadOk || Math.max(0, k.submitted - k.leadNo);

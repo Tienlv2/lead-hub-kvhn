@@ -70,7 +70,7 @@
     var q = { top: UI.view === 'du-lieu' ? 60 : 0, reveal: UI.view === 'ban-chot' && UI.reveal ? UI.sale : null, feed: 250 };
     if (API.server) {
       var r = await fetch('api/view?top=' + q.top + '&feed=' + q.feed + (q.reveal ? '&reveal=' + q.reveal : ''), { cache: 'no-store', headers: { 'x-pin': API.pin } });
-      if (r.status === 401) { API.pin = prompt('Nhập mã PIN truy cập của đội') || ''; return getView(); }
+      if (r.status === 401) { var pin = prompt('Nhập mã PIN truy cập của đội'); if (!pin) throw new Error('Cần mã PIN để xem dữ liệu'); API.pin = pin; return getView(); }
       return r.json();
     }
     return API.E.view(q);
