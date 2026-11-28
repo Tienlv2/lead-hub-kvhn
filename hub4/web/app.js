@@ -20,6 +20,7 @@
     board: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
     scale: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', org: '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/>',
+    flow: '<rect x="2" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="5" height="7" rx="1.5"/>',
     admin: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><circle cx="12" cy="11" r="2.5"/><path d="M8.5 16.5a4 4 0 0 1 7 0"/>'
   };
   function ic(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>'; }
@@ -54,7 +55,7 @@
   function byRole(V, role) { return V.cfg.roster.filter(function (u) { return u.role === role; })[0]; }
   function lastMsg(V, ids) { for (var i = V.feed.length - 1; i >= 0; i--) if (ids.indexOf(V.feed[i].dw) > -1) return V.feed[i]; return null; }
   function short(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
-  var STRIP = { 'quan-tri': ['DW7', 'DW8'], 'du-lieu': ['DW1', 'DW2'], 'chien-dich': ['DW3', 'DW4', 'DW7'], 'ban-chot': ['DW5', 'DW6'], credit: ['DW7'], 'bang-diem': ['DW8'], 'tuan-thu': ['DW7', 'DW8'], 'hieu-qua': ['DW8'], 'cai-dat': ['DW7'] };
+  var STRIP = { pipeline: ['DW6', 'DW8'], 'quan-tri': ['DW7', 'DW8'], 'du-lieu': ['DW1', 'DW2'], 'chien-dich': ['DW3', 'DW4', 'DW7'], 'ban-chot': ['DW5', 'DW6'], credit: ['DW7'], 'bang-diem': ['DW8'], 'tuan-thu': ['DW7', 'DW8'], 'hieu-qua': ['DW8'], 'cai-dat': ['DW7'] };
   function aiStrip(V) {
     var ids = STRIP[UI.view]; if (!ids) return '';
     var m = lastMsg(V, ids), txt = m ? m.dw + ': ' + m.text : ids[0] + ': ' + AG[ids[0]].say;
@@ -62,11 +63,11 @@
   }
   var NAV = [
     ['g', 'Điều hành'], ['tong-quan', 'Trung tâm điều hành', 'home'], ['phong-dw', 'Phòng Digital Worker', 'room'],
-    ['g', 'Quy trình bán'], ['du-lieu', 'Dữ liệu và phân tích', 'data'], ['chien-dich', 'Nội dung và chiến dịch', 'camp'], ['ban-chot', 'Bàn chốt đơn', 'call'],
+    ['g', 'Quy trình bán'], ['du-lieu', 'Dữ liệu và phân tích', 'data'], ['chien-dich', 'Nội dung và chiến dịch', 'camp'], ['ban-chot', 'Bàn chốt đơn', 'call'], ['pipeline', 'Pipeline toàn trình', 'flow'],
     ['g', 'Kiểm soát'], ['credit', 'Credit và ngân sách', 'credit'], ['bang-diem', 'Bảng điểm BTC', 'board'], ['tuan-thu', 'Tuân thủ và minh chứng', 'shield'],
     ['g', 'Lãnh đạo và quản trị'], ['hieu-qua', 'Hiệu quả và nhân rộng', 'scale'], ['to-chuc', 'Sơ đồ tổ chức', 'org'], ['quan-tri', 'Quản trị hệ thống', 'admin'], ['cai-dat', 'Cài đặt vận hành', 'gear']
   ];
-  var TABS = ['tong-quan', 'phong-dw', 'chien-dich', 'ban-chot', 'credit'];
+  var TABS = ['tong-quan', 'phong-dw', 'chien-dich', 'ban-chot', 'pipeline'];
   var TITLE = {}; NAV.forEach(function (n) { if (n[0] !== 'g') TITLE[n[0]] = n[1]; });
 
   /* ---------- kết nối: server thật hoặc demo trong trình duyệt ---------- */
@@ -136,7 +137,7 @@
       '<div class="rail-foot">Đội Hà Nội · Chung kết AI Thực chiến 2026<br><a href="index_3.2.html">Mở Hub 3.2 (lead mới, chặng 2)</a></div>';
     $('#tabbar').innerHTML = TABS.map(function (k) { var n = NAV.filter(function (x) { return x[0] === k; })[0]; return '<button data-go="' + k + '"' + (UI.view === k ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + shortName(k) + '</span></button>'; }).join('');
   }
-  function shortName(k) { return { 'tong-quan': 'Tổng quan', 'phong-dw': 'Phòng DW', 'chien-dich': 'Chiến dịch', 'ban-chot': 'Chốt đơn', credit: 'Credit' }[k]; }
+  function shortName(k) { return { 'tong-quan': 'Tổng quan', 'phong-dw': 'Phòng DW', 'chien-dich': 'Chiến dịch', 'ban-chot': 'Chốt đơn', credit: 'Credit', pipeline: 'Pipeline' }[k]; }
   function navCount(k) {
     var V = UI.V; if (!V) return '';
     if (k === 'chien-dich') { var n = V.tpls.filter(function (t) { return t.status === 'cho_duyet'; }).length; return n ? '<span class="cnt">' + n + '</span>' : ''; }
@@ -149,7 +150,7 @@
     var conn = API.server ? chip('LLM ' + (mode.llm === 'live' ? 'thật' : 'giả lập'), mode.llm === 'live' ? 'ok' : 'warn') + ' ' + chip('API nghiệp vụ ' + (mode.biz === 'live' ? 'thật' : 'giả lập'), mode.biz === 'live' ? 'ok' : 'warn') : chip('Chế độ trình diễn', 'info');
     $('#top').innerHTML = '<button class="mbtn" data-act="menu" aria-label="Mở menu">' + ic('menu') + '</button><h1>' + esc(TITLE[UI.view]) + '</h1><button class="aipill hide-sm" data-go="phong-dw"><span class="live"></span>8 Digital Worker đang trực · ' + fmt(todayWork(V)) + ' việc hôm nay</button><span class="sp"></span>' +
       '<span class="hide-sm">' + phase + '</span> <span class="hide-sm">' + conn + '</span> ' + chip('Credit ' + usd(b.spent) + ' / ' + usd(b.budget, 0), b.hard ? 'bad' : b.soft ? 'warn' : 'gray') +
-      (b.kill ? ' ' + chip('LLM đang DỪNG', 'bad') : '') + ' <button class="whoami" data-go="quan-tri" title="Đang thao tác với tư cách">' + photo(actor(V), 26) + '<span class="hide-sm">' + esc(actor(V).name.split(' ').slice(-2).join(' ')) + '</span></button> <span class="chip" id="cd" title="Thời điểm chốt kết quả 10:00 03/12">' + countdown() + '</span>';
+      (b.kill ? ' ' + chip('LLM đang DỪNG', 'bad') : '') + ' <button class="whoami" data-go="quan-tri" title="Đang thao tác với tư cách">' + photo(actor(V), 26) + '<span class="hide-sm">' + esc(actor(V).name) + '</span></button> <span class="chip" id="cd" title="Thời điểm chốt kết quả 10:00 03/12">' + countdown() + '</span>';
   }
   function todayWork(V) { var d = new Date(); d.setHours(0, 0, 0, 0); return V.feed.filter(function (m) { return m.t >= d.getTime(); }).length; }
   function countdown() {
@@ -325,7 +326,7 @@
     var outs = Object.keys(V.outcomes).map(function (k) { var o = V.outcomes[k]; return bb('o' + c.id + k, o[0], 'sm' + (k === 'dong_y' ? ' pri' : k === 'khieu_nai' ? ' danger' : ''), 'data-act="outcome" data-id="' + c.id + '" data-o="' + k + '"'); }).join('');
     var phone = c.hasPhone ? (UI.reveal && c.phone.indexOf('*') < 0 ? '<a class="btn pri" href="tel:' + esc(c.phone) + '">Gọi ' + esc(c.phone) + '</a>' : '<span class="mono">' + esc(c.phone) + '</span> <button class="btn sm" data-act="reveal">Hiện số để gọi</button>') : chip('Không có số liên hệ', 'bad');
     var orders = c.orders.length ? '<ul class="small" style="margin:6px 0 0;padding-left:18px">' + c.orders.map(function (o) { return '<li>Đơn ' + esc(o.id) + ' · ' + chip(o.channel === 'AM' ? 'AM' : 'SOP', 'info') + ' ' + (o.verified ? chip('Đã xác minh', 'ok') : chip('Chưa xác minh', 'warn')) + (o.value ? ' · ' + vnd(o.value) : '') + '</li>'; }).join('') + '</ul>' : '';
-    return '<div class="grid" style="gap:14px"><div class="card"><h3><span class="mono">' + esc(c.id) + '</span> ' + pchip(c.best) + (c.combo ? ' + ' + pchip(c.combo) : '') + '<span class="sp"></span>' + chip(c.score + ' điểm', 'orange') + (c.sub ? ' ' + chip('BTC: ' + c.sub.status, c.sub.ok ? 'info' : 'bad') : '') + '</h3>' +
+    return '<div class="grid" style="gap:14px"><div class="card"><h3><span class="mono">' + esc(c.id) + '</span> ' + pchip(c.best) + (c.combo ? ' + ' + pchip(c.combo) : '') + '<span class="sp"></span>' + chip(c.score + ' điểm', 'orange') + (c.sub ? ' ' + chip('Lead BTC: ' + leadSt(c.sub.status), c.sub.ok ? 'info' : 'bad') : '') + '</h3>' +
       '<div class="row" style="margin-bottom:10px">' + phone + '</div><p class="small" style="margin:0 0 10px"><b>Vì sao DW2 chọn:</b> ' + esc((c.why || []).join(' · ')) + '</p>' + script + '</div>' +
       '<div class="card"><h3>DW5 gợi ý khi khách hỏi</h3><div class="row"><label class="sr" for="asq">Khách vừa nói</label><input id="asq" class="inp" style="flex:1;min-width:200px" placeholder="Ví dụ: giá bao nhiêu em? / bên khác rẻ hơn / mạng nhà chị hay rớt" value="' + esc(as && as.q || '') + '">' + bb('as' + c.id, 'Gợi ý', 'pri', 'data-act="assist" data-id="' + c.id + '"') + '</div>' +
       (as && as.a ? '<div class="script" style="margin-top:10px"><div><h5>Nên nói</h5>' + esc(as.a.tra_loi) + '</div><div class="row small">' + chip('Ý định: ' + as.a.y_dinh, 'info') + (as.a.chuyen_nguoi ? chip('Chuyển người: ' + (as.a.ly_do || ''), 'bad') : chip('Sale tiếp tục xử lý', 'ok')) + (as.a.warn ? chip('DW7: ' + as.a.warn.join('; '), 'warn') : '') + '</div></div>' : '') + '</div>' +
@@ -405,6 +406,65 @@
       '<div class="card" style="margin-top:14px"><h3>Dữ liệu vận hành</h3><p class="small muted">Xóa toàn bộ đợt, mẫu, lịch sử khách, log trên máy này. Không xóa được dữ liệu đã gửi lên BTC.</p>' + bb('reset', 'Xóa dữ liệu vận hành', 'danger', 'data-act="reset"') + '</div>';
   }
 
+  /* ---------- Pipeline toàn trình ---------- */
+  function ago(t) { if (!t) return ''; var m = Math.round((Date.now() - t) / 60e3); if (m < 1) return 'vừa xong'; if (m < 60) return m + ' phút'; var h = Math.round(m / 60); return h < 24 ? h + ' giờ' : Math.round(h / 24) + ' ngày'; }
+  var LEADST = { lead: 'Hợp lệ', valid: 'Hợp lệ', not_lead: 'Không hợp lệ', invalid: 'Không hợp lệ', duplicate: 'Trùng', checking: 'Đang kiểm tra', error: 'Lỗi gửi' };
+  function leadSt(s) { return LEADST[s] || s; }
+  function personByName(V, n) { return V.cfg.roster.filter(function (u) { return u.name === n; })[0]; }
+  function pFilter(V) {
+    var f = UI.pf || {}, q = (f.q || '').trim().toUpperCase();
+    return V.cus.filter(function (c) { return (!f.wave || c.wave === f.wave) && (!f.prod || c.best === f.prod || c.combo === f.prod) && (!f.who || c.sale === f.who) && (!q || c.id.indexOf(q) > -1); });
+  }
+  function vPipe(V) {
+    var f = UI.pf || (UI.pf = {}), list = pFilter(V), ST = V.stages, idx = {}; ST.forEach(function (s, i) { idx[s.k] = i; });
+    var by = {}; ST.forEach(function (s) { by[s.k] = []; }); list.forEach(function (c) { (by[c.stage] || by.picked).push(c); });
+    var open = list.filter(function (c) { return c.stage !== 'closed'; });
+    var reached = function (i) { return open.filter(function (c) { return idx[c.stage] >= i; }).length; };
+    var callers = V.cfg.roster.filter(function (u) { return u.role === 'sale' || u.role === 'tech'; });
+    var bar = '<div class="pfun">' + ST.slice(0, 7).map(function (s, i) { var n = reached(i), prev = i ? reached(i - 1) : 0; return '<div class="pf-s"><b>' + fmt(n) + '</b><span>' + esc(s.name) + '</span>' + (i ? '<em>' + (prev ? Math.round(n / prev * 100) : 0) + '%</em>' : '') + '</div>'; }).join('<i class="pf-arr" aria-hidden="true">›</i>') + '</div>';
+    var filt = '<div class="row pfilt"><label class="field"><span>Đợt</span><select class="inp" data-act="pf" data-f="wave"><option value="">Tất cả</option>' + V.waves.map(function (w) { return '<option' + (f.wave === w.id ? ' selected' : '') + '>' + w.id + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field"><span>Nghiệp vụ</span><select class="inp" data-act="pf" data-f="prod"><option value="">Tất cả</option>' + H.PRODUCT_KEYS.map(function (k) { return '<option value="' + k + '"' + (f.prod === k ? ' selected' : '') + '>' + H.PRODUCTS[k].name + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field"><span>Người phụ trách</span><select class="inp" data-act="pf" data-f="who"><option value="">Tất cả</option>' + callers.map(function (u) { return '<option value="' + u.id + '"' + (f.who === u.id ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field"><span>Tìm mã khách</span><input class="inp" id="pq" placeholder="Ví dụ SIM8WL" value="' + esc(f.q || '') + '"></label><button class="btn sm" data-act="pfq" style="align-self:flex-end">Tìm</button>' +
+      '<span class="sp"></span><div class="row" role="tablist" style="align-self:flex-end">' + [['kanban', 'Kanban'], ['table', 'Dạng bảng']].map(function (t) { return '<button role="tab" aria-selected="' + ((UI.pview || 'kanban') === t[0]) + '" class="btn sm' + ((UI.pview || 'kanban') === t[0] ? ' pri' : '') + '" data-act="pview" data-id="' + t[0] + '">' + t[1] + '</button>'; }).join('') + bb('sync', 'Đồng bộ BTC', 'sm', 'data-act="sync"') + '</div></div>';
+    var head = '<div class="page-h"><div><h2>Pipeline toàn trình: 1 khách, 1 mã, 1 hành trình</h2><p>Từ lúc DW2 chọn khách đến khi hệ thống BTC báo lắp đặt, kích hoạt. Mỗi chặng có AI Agent và người phụ trách; bấm vào khách để xem toàn bộ hành trình.</p></div></div>';
+    if (!V.cus.length) return head + '<div class="empty">Chưa có khách trong pipeline. <button class="btn sm pri" data-go="du-lieu">Tạo đợt</button></div>';
+    var card = function (c) {
+      var u = c.sale && V.cfg.roster.filter(function (r) { return r.id === c.sale; })[0], late = c.stage === 'reach' && c.dueAt && c.dueAt < Date.now();
+      return '<button class="pc" data-act="journey" data-id="' + c.id + '"><span class="pc-h"><b class="mono">' + esc(c.id) + '</b><span class="pc-s">' + c.score + '</span></span><span class="pc-p">' + pchip(c.best) + (c.combo ? ' ' + pchip(c.combo) : '') + (c.btcOrder ? ' ' + chip(V.orderStep[c.btcOrder] || c.btcOrder, 'ok') : '') + (!c.hasPhone ? ' ' + chip('Thiếu số', 'bad') : '') + (late ? ' ' + chip('Quá hạn gọi', 'bad') : '') + '</span>' +
+        '<span class="pc-f">' + (u ? photo(u, 20) + '<span>' + esc(u.name) + '</span>' : '<span class="muted">Chưa giao</span>') + '<span class="sp"></span><span class="muted">' + ago(c.lastAt) + '</span></span></button>';
+    };
+    var body;
+    if ((UI.pview || 'kanban') === 'kanban') {
+      body = '<div class="kb">' + ST.map(function (s) {
+        var items = by[s.k].slice().sort(function (a, b) { return (b.lastAt || 0) - (a.lastAt || 0); }), hu = byRole(V, s.human);
+        return '<section class="kc kc-' + s.k + '"><header><div class="kc-t"><b>' + esc(s.name) + '</b><span class="kc-n">' + items.length + '</span></div><div class="kc-w">' + s.who.map(function (d) { return agSvg(d, 22); }).join('') + (hu ? photo(hu, 20) : '') + '<span>' + esc(s.desc) + '</span></div></header><div class="kc-b">' +
+          (items.length ? items.slice(0, 40).map(card).join('') + (items.length > 40 ? '<div class="small muted" style="padding:6px">+' + (items.length - 40) + ' khách nữa, dùng bộ lọc hoặc dạng bảng</div>' : '') : '<div class="kc-e">Trống</div>') + '</div></section>';
+      }).join('') + '</div>';
+    } else {
+      var rows = list.slice().sort(function (a, b) { return idx[b.stage] - idx[a.stage] || b.score - a.score; }).slice(0, 300);
+      body = '<div class="tbl-wrap"><table><thead><tr><th>Mã khách</th><th>Chặng</th><th>Nghiệp vụ</th><th class="num">Điểm</th><th>Người phụ trách</th><th>Đơn BTC</th><th>Cập nhật</th></tr></thead><tbody>' + rows.map(function (c) {
+        var u = c.sale && V.cfg.roster.filter(function (r) { return r.id === c.sale; })[0];
+        return '<tr class="clk" data-act="journey" data-id="' + c.id + '"><td class="mono">' + esc(c.id) + '</td><td>' + chip(ST[idx[c.stage]].name, c.stage === 'closed' ? 'bad' : idx[c.stage] >= 5 ? 'ok' : idx[c.stage] >= 3 ? 'info' : 'gray') + '</td><td>' + pchip(c.best) + (c.combo ? ' ' + pchip(c.combo) : '') + '</td><td class="num">' + c.score + '</td><td>' + (u ? esc(u.name) : '<span class="muted">Chưa giao</span>') + '</td><td>' + (c.btcOrder ? esc(V.orderStep[c.btcOrder] || c.btcOrder) : '') + '</td><td class="small muted nowrap">' + ago(c.lastAt) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' + (list.length > 300 ? '<p class="small muted">Hiện 300/' + fmt(list.length) + ' khách. Dùng bộ lọc để thu hẹp.</p>' : '');
+    }
+    return head + '<div class="card" style="margin-bottom:14px">' + bar + '<p class="small muted" style="margin:6px 0 0">Số khách đã đi tới ít nhất từng chặng (không tính khách đã đóng) và tỷ lệ chuyển từ chặng trước.</p></div>' + filt + body;
+  }
+  function journey(V, id) {
+    var c = V.cus.filter(function (x) { return x.id === id; })[0]; if (!c) return '';
+    var ST = V.stages, cur = 0; ST.forEach(function (s, i) { if (s.k === c.stage) cur = i; });
+    var steps = ST.slice(0, 7).map(function (s, i) { var st = c.stage === 'closed' ? (i === 0 ? 'done' : '') : i < cur ? 'done' : i === cur ? 'now' : ''; return '<li class="' + st + '"><span>' + (i + 1) + '</span>' + esc(s.name) + '</li>'; }).join('');
+    var u = c.sale && V.cfg.roster.filter(function (r) { return r.id === c.sale; })[0];
+    var tl = c.hist.slice().reverse().map(function (h) {
+      var dw = /^DW\d$/.test(h.who), pu = dw ? null : personByName(V, h.who);
+      return '<li><span class="jt">' + dmy(h.t) + '<br>' + hhmm(h.t) + '</span><span class="ja">' + (dw ? agSvg(h.who, 30) : photo(pu, 30)) + '</span><div><b>' + esc(dw ? h.who + ' ' + (V.dw.filter(function (d) { return d.id === h.who; })[0] || {}).name : h.who) + '</b><div>' + esc(h.what) + '</div></div></li>';
+    }).join('');
+    return '<div class="jr" role="dialog" aria-modal="true" aria-label="Hành trình khách ' + esc(c.id) + '"><div class="jr-in"><div class="jr-h"><div><span class="ah-k" style="color:var(--violet)">Hành trình 1 khách</span><h3><span class="mono">' + esc(c.id) + '</span> ' + pchip(c.best) + (c.combo ? ' ' + pchip(c.combo) : '') + ' ' + chip(c.score + ' điểm', 'orange') + '</h3></div><button class="btn sm" data-act="jclose" aria-label="Đóng">Đóng ✕</button></div>' +
+      '<ol class="jsteps' + (c.stage === 'closed' ? ' closed' : '') + '">' + steps + '</ol>' + (c.stage === 'closed' ? '<p class="small" style="color:var(--bad);margin:0 0 8px">Đã đóng: ' + esc((V.outcomes[c.status] || [c.btcOrder || ''])[0]) + '</p>' : '') +
+      '<dl class="kv"><dt>Vì sao DW2 chọn</dt><dd>' + esc((c.why || []).join(' · ')) + '</dd><dt>Người phụ trách</dt><dd>' + (u ? esc(u.name) : 'Chưa giao') + '</dd><dt>Số liên hệ</dt><dd class="mono">' + esc(c.phone || 'Không có') + '</dd><dt>Lead BTC</dt><dd>' + (c.sub ? esc(leadSt(c.sub.status)) : 'Chưa gửi') + '</dd><dt>Đơn</dt><dd>' + (c.orders.length ? c.orders.map(function (o) { return esc(o.id) + ' (' + (o.channel || 'SOP') + (o.verified ? ', đã xác minh' : '') + ')'; }).join(', ') : 'Chưa có') + (c.btcOrder ? ' · BTC: ' + esc(V.orderStep[c.btcOrder] || c.btcOrder) : '') + '</dd></dl>' +
+      '<h4 style="margin:14px 0 8px">Dòng thời gian</h4><ul class="jtl">' + tl + '</ul>' + (c.sale ? '<div class="row" style="margin-top:12px"><button class="btn pri" data-act="jconsole" data-id="' + c.id + '">Mở ở Bàn chốt đơn</button></div>' : '') + '</div></div>';
+  }
+
   /* ---------- 11. Sơ đồ tổ chức ---------- */
   function vOrg(V) {
     var R = [['Chọn đợt khách', 'A', 'R', '', 'I', ''], ['Duyệt nội dung gửi khách', 'A', '', 'R', 'I', ''], ['Gửi chiến dịch Zalo, Fanpage', 'A', 'C', 'R', 'I', ''], ['Gọi, tư vấn, chốt đơn', 'A', '', 'C', 'R', 'R (Wi-Fi 7, Camera)'], ['Lên đơn SOP/AM, xác minh', 'A', '', '', 'R', 'R'], ['Lắp đặt sau chốt', 'I', '', 'C', 'C', 'R'], ['Khiếu nại khách', 'A', '', 'R', 'C', 'C'], ['Trần credit, dừng LLM', 'R/A', 'C', '', '', ''], ['Log minh chứng, báo cáo BTC', 'A', 'R', '', '', '']];
@@ -452,12 +512,12 @@
   }
 
   /* ---------- render ---------- */
-  var VIEWS = { 'tong-quan': vHome, 'phong-dw': vRoom, 'du-lieu': vData, 'chien-dich': vCamp, 'ban-chot': vConsole, credit: vCredit, 'bang-diem': vBoard, 'tuan-thu': vComply, 'hieu-qua': vImpact, 'to-chuc': vOrg, 'quan-tri': vAdmin, 'cai-dat': vSettings };
+  var VIEWS = { 'tong-quan': vHome, 'phong-dw': vRoom, 'du-lieu': vData, 'chien-dich': vCamp, 'ban-chot': vConsole, credit: vCredit, 'bang-diem': vBoard, 'tuan-thu': vComply, 'hieu-qua': vImpact, pipeline: vPipe, 'to-chuc': vOrg, 'quan-tri': vAdmin, 'cai-dat': vSettings };
   function render() {
     if (!UI.V) return;
     shell(); topbar();
     var m = $('#main'), y = window.scrollY;
-    m.innerHTML = aiStrip(UI.V) + VIEWS[UI.view](UI.V);
+    m.innerHTML = aiStrip(UI.V) + VIEWS[UI.view](UI.V) + (UI.journey && UI.view === 'pipeline' ? journey(UI.V, UI.journey) : '');
     window.scrollTo(0, y);
   }
   function typing() { var a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $('#main').contains(a); }
@@ -468,11 +528,18 @@
 
   /* ---------- sự kiện ---------- */
   document.addEventListener('click', function (e) {
+    if (e.target.classList && e.target.classList.contains('jr')) { UI.journey = null; render(); return; }
     var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); setView(g.getAttribute('data-go')); return; }
     var a = e.target.closest('[data-act]'); if (!a || a.tagName === 'SELECT' || a.type === 'file') return;
     var k = a.getAttribute('data-act'), id = a.getAttribute('data-id'), V = UI.V;
     if (ACTPERM[k] && V && !can(V, ACTPERM[k])) { var me = actor(V); toast(me.name + ' (' + V.roleName[me.role] + ') chưa có quyền "' + (V.perms.filter(function (x) { return x[0] === ACTPERM[k]; })[0] || [0, ACTPERM[k]])[1] + '". Đổi người thao tác ở Quản trị hệ thống.', true); return; }
     if (k === 'admintab') { UI.adminTab = id; render(); return; }
+    if (k === 'pview') { UI.pview = id; render(); return; }
+    if (k === 'pfq') { UI.pf = UI.pf || {}; UI.pf.q = $('#pq').value; UI.dirty = false; render(); return; }
+    if (k === 'journey') { UI.journey = id; render(); var j = document.querySelector('.jr-in'); if (j) j.focus && j.setAttribute('tabindex', '-1'), j.focus(); return; }
+    if (k === 'jclose') { UI.journey = null; render(); return; }
+    if (k === 'jconsole') { var cc = V.cus.filter(function (x) { return x.id === id; })[0]; UI.journey = null; if (cc) { UI.sale = cc.sale; UI.cur = id; } setView('ban-chot'); return; }
+    if (k === 'sync') return act('sync', function () { return call('sync', {}); }, function (r) { return 'Đã đồng bộ ' + r.items + ' số với BTC'; });
     if (k === 'dwtoggle') { var on = a.getAttribute('data-on') === '1'; return act('dw' + id, function () { return call('dw', { id: id, on: on, by: actor(V).name }); }, (on ? 'Đã bật lại ' : 'Đã tạm dừng ') + id); }
     if (k === 'perms') {
       var pm = {}; Object.keys(V.roleName).forEach(function (r) { pm[r] = []; });
@@ -529,6 +596,7 @@
     var k = a.getAttribute('data-act');
     if (k === 'salesel') { UI.sale = a.value; UI.cur = null; UI.reveal = false; render(); }
     if (k === 'dwfilter') { UI.dwFilter = a.value; render(); }
+    if (k === 'pf') { UI.pf = UI.pf || {}; UI.pf[a.getAttribute('data-f')] = a.value; UI.dirty = false; render(); }
     if (k === 'actor') { lsSet('tlh4_actor', a.value); render(); toast('Đang thao tác với tư cách ' + actor(UI.V).name); }
     if (k === 'upload' && a.files && a.files[0] && !can(UI.V, 'data')) { toast('Người đang thao tác chưa có quyền nạp dữ liệu', true); a.value = ''; return; }
     if (k === 'upload' && a.files && a.files[0]) {
@@ -541,7 +609,8 @@
   });
   document.addEventListener('input', function (e) { if ($('#main').contains(e.target)) UI.dirty = true; });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { document.body.classList.remove('menu'); closeWelcome(); }
+    if (e.key === 'Escape') { document.body.classList.remove('menu'); closeWelcome(); if (UI.journey) { UI.journey = null; render(); } }
+    if (e.key === 'Enter' && e.target.id === 'pq') { var bq = $('[data-act="pfq"]'); if (bq) bq.click(); }
     if (e.key === 'Enter' && e.target.id === 'asq') { var b = $('[data-act="assist"]'); if (b) b.click(); }
   });
   window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== UI.view && TITLE[h]) setView(h); });

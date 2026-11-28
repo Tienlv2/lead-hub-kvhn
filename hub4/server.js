@@ -69,6 +69,7 @@ const adapter = {
   biz: (ep, p) => CFG.bizMode === 'live' ? live.biz(ep, p) : mock.biz(ep, p),
   submit: p => CFG.bizMode === 'live' ? live.submit(p) : mock.submit(p),
   submissions: () => CFG.bizMode === 'live' ? live.submissions() : mock.submissions(),
+  get mockOrder() { return CFG.bizMode === 'live' ? null : mock.mockOrder; },
   load: async () => { try { return JSON.parse(fs.readFileSync(STATE_F, 'utf8')); } catch (e) { return null; } },
   loadRows: async () => { try { return JSON.parse(fs.readFileSync(ROWS_F, 'utf8')); } catch (e) { return null; } },
   save: S => { clearTimeout(saveT); saveT = setTimeout(() => { fs.writeFileSync(STATE_F + '.tmp', JSON.stringify(S)); fs.renameSync(STATE_F + '.tmp', STATE_F); }, 300); },

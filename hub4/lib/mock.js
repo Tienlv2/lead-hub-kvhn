@@ -62,7 +62,8 @@
         return { ok: true, status: 200, json: { status: 200, set_attributes: { items: [] } } };
       },
       submit: async function (phone) { await wait(80); subs[phone] = { phone: phone, status: R() < 0.93 ? 'lead' : 'not_lead', created_at: new Date(now()).toISOString() }; return { ok: true, status: 201, json: { phone: phone, status: 'checking' } }; },
-      submissions: async function () { await wait(80); return { ok: true, status: 200, json: { items: Object.keys(subs).map(function (k) { return subs[k]; }), total: Object.keys(subs).length } }; }
+      mockOrder: function (phone) { if (subs[phone]) { subs[phone].status = 'lead'; subs[phone].order_status = 'created'; subs[phone].ostep = 0; } },
+      submissions: async function () { await wait(80); var ST = ['created', 'paid', 'deployment_ticket', 'appointment', 'activated']; Object.keys(subs).forEach(function (k) { var x = subs[k]; if (x.order_status && x.ostep < 4 && R() < 0.6) { x.ostep++; x.order_status = ST[x.ostep]; } }); return { ok: true, status: 200, json: { items: Object.keys(subs).map(function (k) { return subs[k]; }), total: Object.keys(subs).length } }; }
     };
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
