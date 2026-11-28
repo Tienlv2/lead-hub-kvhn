@@ -19,12 +19,12 @@
   };
   var ROSTER = [
     { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2' },
-    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Trưởng nhóm sale · ca sáng', photo: 'quyennt79' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Trưởng phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
-    { id: 'u4', name: 'Đinh Hữu Cường', role: 'tech', title: 'Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'cuongdh14' },
+    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
+    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14' },
     { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22' },
     { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Kỹ thuật lắp đặt · tư vấn Camera', photo: 'thangcv' },
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'thangcv' },
     { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2' }
   ];
   /* 5 phòng ban, khớp 5 tầng kiến trúc và sơ đồ tổ chức */
@@ -32,7 +32,7 @@
     { key: 'data', name: 'Phòng Dữ liệu & Phân tích', short: 'Dữ liệu & Phân tích', tier: 'Tầng 1–2', dws: ['DW1', 'DW2'], role: 'ops', prop: 'server', job: 'Làm sạch 20.000+ khách, chấm điểm 4 nghiệp vụ, chọn đợt' },
     { key: 'mkt', name: 'Phòng Marketing số', short: 'Marketing số', tier: 'Tầng 3', dws: ['DW3', 'DW4'], role: 'cs', prop: 'phone', job: 'Soạn tin theo phân khúc, gửi Zalo, đăng Fanpage' },
     { key: 'sale', name: 'Phòng Kinh doanh', short: 'Kinh doanh', tier: 'Tầng 4', dws: ['DW5', 'DW6'], role: 'sale', prop: 'chart', job: 'Kịch bản từng khách, giao khách, gọi chốt, lên đơn SOP/AM' },
-    { key: 'tech', name: 'Phòng Kỹ thuật', short: 'Kỹ thuật kiêm tư vấn', tier: 'Tầng 4 · tư vấn, lắp đặt', dws: [], role: 'tech', prop: 'tools', job: 'Tư vấn kỹ thuật khách Wi-Fi 7, Camera (DW6 giao); nhận lịch lắp sau chốt' },
+    { key: 'tech', name: 'Phòng Kỹ thuật', short: 'Kỹ thuật (kiêm tư vấn)', tier: 'Tầng 4 · tư vấn, lắp đặt', dws: [], role: 'tech', prop: 'tools', job: 'Tư vấn kỹ thuật khách Wi-Fi 7, Camera (DW6 giao); nhận lịch lắp sau chốt' },
     { key: 'ctrl', name: 'Phòng Kiểm soát & Báo cáo', short: 'Kiểm soát & Báo cáo', tier: 'Tầng 5', dws: ['DW7', 'DW8'], role: 'lead', prop: 'shield', job: 'Chặn vi phạm, trần credit, bảng điểm, log minh chứng' }
   ];
   var N = 0;
@@ -71,7 +71,7 @@
     var W = 1200, H = 760, cx = 600, cy = 400;
     var POS = { data: [600, 150], mkt: [215, 300], sale: [985, 300], ctrl: [330, 640], tech: [870, 640] }, pos = DEPTS.map(function (d) { return POS[d.key]; });
     var txt = dark ? '#E7EDF6' : '#14243D';
-    var out = '<svg class="dvmap" viewBox="0 96 ' + W + ' ' + (H - 90) + '" role="img" aria-label="Sơ đồ 5 phòng ban Digital Worker quanh lõi Thăng Long Hub" font-family="Be Vietnam Pro, system-ui, sans-serif">' +
+    var out = '<svg class="dvmap" viewBox="0 96 ' + W + ' ' + (H - 40) + '" role="img" aria-label="Sơ đồ 5 phòng ban Digital Worker quanh lõi Thăng Long Hub" font-family="Be Vietnam Pro, system-ui, sans-serif">' +
       '<defs><linearGradient id="dvTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F8FF"/><stop offset="1" stop-color="#C9DAFF"/></linearGradient><linearGradient id="dvSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6D8FE8"/><stop offset="1" stop-color="#2F4FC9"/></linearGradient>' +
       '<radialGradient id="dvGlow"><stop offset="0" stop-color="#22D3EE" stop-opacity=".55"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient><linearGradient id="dvCyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#60A5FA"/><stop offset=".5" stop-color="#E0F2FE"/><stop offset="1" stop-color="#3B82F6"/></linearGradient>' +
       '<linearGradient id="dvLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs>' +
@@ -97,12 +97,16 @@
       d.dws.forEach(function (id, j) { out += bot(id, 64, x - 134 + j * 54, y - 6 - (j % 2) * 10); });
       var px0 = d.dws.length ? x - 8 : x - 84;
       ppl.slice(0, 4).forEach(function (u, j) { out += person(u, px0 + j * gap, y + 14 + (n > 2 && j % 2 ? 8 : 0), sc, base); });
-      // nhãn
-      out += '<rect x="' + (x - 128) + '" y="' + (y + 72) + '" width="256" height="44" rx="22" fill="#0B2747" stroke="' + (d.dws[0] ? AG[d.dws[0]][0] : '#F59E0B') + '" stroke-width="2"/>' +
-        '<text x="' + x + '" y="' + (y + 91) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">' + esc(d.short) + '</text>' +
-        '<text x="' + x + '" y="' + (y + 108) + '" text-anchor="middle" font-size="11.5" fill="#93C5FD">' + esc((d.dws.length ? d.dws.join(' · ') + ' · ' : '') + ppl.map(function (u) { return u.name.split(' ').slice(-1)[0]; }).join(', ')) + '</text></g>';
+      // nhãn: tên phòng, DW, họ tên đầy đủ (tự xuống dòng)
+      var names = ppl.map(function (u) { return u.name; }), lines = [], cur = '';
+      names.forEach(function (nm) { var t = cur ? cur + ', ' + nm : nm; if (t.length > 36 && cur) { lines.push(cur); cur = nm; } else cur = t; }); if (cur) lines.push(cur);
+      var ph = 46 + 15 * lines.length, ly = y + 70;
+      out += '<rect x="' + (x - 140) + '" y="' + ly + '" width="280" height="' + ph + '" rx="18" fill="#0B2747" stroke="' + (d.dws[0] ? AG[d.dws[0]][0] : '#F59E0B') + '" stroke-width="2"/>' +
+        '<text x="' + x + '" y="' + (ly + 20) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">' + esc(d.short) + '</text>' +
+        '<text x="' + x + '" y="' + (ly + 37) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FDE68A">' + esc(d.dws.length ? d.dws.map(function (id) { return id + ' ' + AG[id][3]; }).join(' · ') : 'Nhận khách Wi-Fi 7, Camera từ DW6') + '</text>' +
+        lines.map(function (l, k) { return '<text x="' + x + '" y="' + (ly + 54 + 15 * k) + '" text-anchor="middle" font-size="11.5" fill="#93C5FD">' + esc(l) + '</text>'; }).join('') + '</g>';
     });
-    out += '<text x="' + (POS.sale[0] - 28) + '" y="' + (POS.sale[1] + 200) + '" text-anchor="end" font-size="13" font-weight="800" fill="#FDE047">Khách Wi-Fi 7, Camera · lịch lắp</text>';
+    out += '<text x="' + (POS.sale[0] + 18) + '" y="' + (POS.sale[1] + 222) + '" font-size="13" font-weight="800" fill="#FDE047">Khách Wi-Fi 7, Camera</text><text x="' + (POS.sale[0] + 18) + '" y="' + (POS.sale[1] + 239) + '" font-size="13" font-weight="800" fill="#FDE047">→ tư vấn kỹ thuật, lịch lắp</text>';
     return out + '</svg>';
   }
   /* sơ đồ tổ chức */
@@ -114,8 +118,7 @@
     DEPTS.forEach(function (d) {
       var ppl = roster.filter(function (u) { return u.role === d.role; }); if (d.role === 'lead') ppl = lead ? [lead] : [];
       html += '<div class="oc-col"><div class="oc-card oc-dept" style="--dc:' + (d.dws[0] ? AG[d.dws[0]][0] : '#F59E0B') + '"><div class="oc-h"><b>' + esc(d.name) + '</b><span>' + esc(d.tier) + '</span></div>' +
-        '<div class="oc-ppl">' + (ppl[0] ? '<div class="oc-p">' + img(ppl[0], 38) + '<div><b>' + esc(ppl[0].name) + '</b><span>' + (d.role === 'sale' ? 'Trưởng nhóm' : d.role === 'tech' ? 'Trưởng phòng' : 'Phụ trách') + '</span></div></div>' : '') +
-        (ppl.length > 1 ? '<div class="oc-p oc-stack"><span class="st">' + ppl.slice(1).map(function (u) { return img(u, 28); }).join('') + '</span><div><b>' + esc(ppl.slice(1).map(function (u) { return u.name.split(' ').slice(-1)[0]; }).join(', ')) + '</b><span>' + (ppl.length - 1) + (d.role === 'tech' ? ' kỹ thuật kiêm tư vấn' : ' sale chốt đơn') + '</span></div></div>' : '') + '</div>' +
+        '<div class="oc-ppl">' + ppl.map(function (u, j) { return '<div class="oc-p' + (j ? ' oc-m' : '') + '">' + img(u, j ? 28 : 38) + '<div><b>' + esc(u.name) + '</b><span>' + (j ? 'Thành viên' : 'Phụ trách') + '</span></div></div>'; }).join('') + '</div>' +
         (d.dws.length ? '<div class="oc-dw">' + d.dws.map(function (id) { return '<span style="--dc:' + AG[id][0] + '">' + bot(id, 24) + id + ' ' + AG[id][3] + '</span>'; }).join('') + '</div>' : '<div class="oc-dw"><span style="--dc:#CA8A04">' + bot('DW6', 24) + 'Nhận khách Wi-Fi 7, Camera từ DW6</span></div>') +
         '<p>' + esc(d.job) + '</p></div></div>';
     });
@@ -129,7 +132,7 @@
     '.oc-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;position:relative;padding-top:24px}.oc-row::before{content:"";position:absolute;top:0;left:10%;right:10%;border-top:2px solid var(--ocl)}' +
     '.oc-col{position:relative}.oc-col::before{content:"";position:absolute;left:50%;top:-24px;height:24px;border-left:2px solid var(--ocl)}' +
     '.oc-dept{border-top:3px solid var(--dc);height:100%;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 26px -18px var(--dc)}.oc-h b{display:block;font-size:14.5px}.oc-h span{font-size:11.5px;color:var(--ocm);font-weight:700;text-transform:uppercase;letter-spacing:.05em}' +
-    '.oc-ppl{display:flex;flex-direction:column;gap:6px}.oc-p{display:flex;gap:8px;align-items:center}.oc-p b{display:block;font-size:13px;line-height:1.25}.oc-p span{font-size:11.5px;color:var(--ocm)}' +
+    '.oc-ppl{display:flex;flex-direction:column;gap:6px}.oc-p{display:flex;gap:8px;align-items:center}.oc-p b{display:block;font-size:13px;line-height:1.25}.oc-m b{font-size:12.5px}.oc-m span{font-size:11px}.oc-p span{font-size:11.5px;color:var(--ocm)}' +
     '.oc-dw{display:flex;flex-wrap:wrap;gap:6px}.oc-dw span{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--dc);border-radius:8px;padding:2px 8px 2px 3px;font-size:11.5px;font-weight:700;box-shadow:0 0 12px -6px var(--dc)}' +
     '.oc-stack .st{display:flex}.oc-stack .st img+img,.oc-stack .st .oc-ini+.oc-ini{margin-left:-9px}.oc-dept p{margin:0;font-size:12px;color:var(--ocm);line-height:1.4}' +
     '@media (max-width:900px){.oc-row{grid-template-columns:minmax(0,1fr)}.oc-row::before,.oc-col::before{display:none}.oc-lead{min-width:0;width:100%}}';

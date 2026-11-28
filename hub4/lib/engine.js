@@ -42,18 +42,18 @@
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
-  var ROSTER_VER = 4;
+  var ROSTER_VER = 5;
   var ROSTER = [
     { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2' },
-    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Trưởng nhóm sale · ca sáng', photo: 'quyennt79' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Trưởng phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
-    { id: 'u4', name: 'Đinh Hữu Cường', role: 'tech', title: 'Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'cuongdh14' },
+    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
+    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14' },
     { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22' },
     { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Kỹ thuật lắp đặt · tư vấn Camera', photo: 'thangcv' },
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'thangcv' },
     { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2' }
   ];
-  var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật kiêm tư vấn', ops: 'Vận hành' };
+  var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật (kiêm tư vấn)', ops: 'Vận hành' };
   var TECH_PRODUCTS = ['WIFI7', 'CAMERA'];
 
   function defaults(now) {
@@ -341,7 +341,7 @@
       x.hist.push({ t: self.now(), who: 'DW6', what: 'Giao cho ' + s.name });
     });
     if (todo.length) {
-      this.say('DW6', 'Giao ' + todo.length + ' khách cho ' + sales.length + ' người (sale nhận mọi nghiệp vụ, kỹ thuật nhận Wi-Fi 7 và Camera), cân theo tải, điểm cao gọi trước. Mỗi khách có kịch bản riêng do DW5 soạn khi sale mở hồ sơ.', { to: 'human', kind: 'ok' });
+      this.say('DW6', 'Giao ' + todo.length + ' khách cho ' + sales.length + ' người (sale nhận mọi nghiệp vụ, kỹ thuật nhận thêm khách Wi-Fi 7 và Camera), cân theo tải, điểm cao gọi trước. Mỗi khách có kịch bản riêng do DW5 soạn khi sale mở hồ sơ.', { to: 'human', kind: 'ok' });
       this.evidence('DW6', 'assign', null, { n: todo.length, load: load });
     }
     this._save(); return todo.length;
