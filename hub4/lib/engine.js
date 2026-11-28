@@ -37,6 +37,29 @@
     tech: ['sell']
   };
   var LOCKED_DW = ['DW7', 'DW8'];
+  /* Pipeline toàn trình: 1 khách, 1 mã, 8 chặng */
+  var STAGES = [
+    { k: 'picked', name: 'Đã chọn', who: ['DW1', 'DW2'], human: 'ops', desc: 'DW2 chọn theo điểm, DW1 lấy số Cus360' },
+    { k: 'reach', name: 'Đã tiếp cận', who: ['DW4', 'DW6'], human: 'sale', desc: 'Đã nhận tin Zalo, DW6 giao người gọi' },
+    { k: 'care', name: 'Đang chăm sóc', who: ['DW5'], human: 'sale', desc: 'Hẹn gọi lại, chưa nghe máy' },
+    { k: 'lead', name: 'Quan tâm · lead', who: ['DW6'], human: 'sale', desc: 'Khách quan tâm, DW6 đã gửi số BTC' },
+    { k: 'agree', name: 'Đồng ý, chờ đơn', who: ['DW5'], human: 'sale', desc: 'Sale lên đơn qua SOP (App) hoặc AM' },
+    { k: 'order', name: 'Có đơn SOP/AM', who: ['DW6'], human: 'sale', desc: 'DW6 đã xác minh mã đơn' },
+    { k: 'install', name: 'Lắp đặt, kích hoạt', who: ['DW8'], human: 'tech', desc: 'Theo trạng thái đơn trên hệ thống BTC' },
+    { k: 'closed', name: 'Đã đóng', who: ['DW7'], human: 'cs', desc: 'Từ chối, sai số, khiếu nại: dừng liên hệ' }
+  ];
+  var ORDER_STEP = { created: 'Đã tạo đơn', paid: 'Đã thanh toán', deployment_ticket: 'Có phiếu triển khai', appointment: 'Đã hẹn lắp', activated: 'Đã kích hoạt', cancelled: 'Đã hủy', refunded: 'Đã hoàn tiền' };
+  function stageOf(x) {
+    if (['tu_choi', 'sai_so', 'khieu_nai'].indexOf(x.status) > -1 || x.blocked) return 'closed';
+    if (x.btcOrder && /deployment|appointment|activated/.test(x.btcOrder)) return 'install';
+    if (x.btcOrder && /cancel|refund/.test(x.btcOrder)) return 'closed';
+    if (x.orders && x.orders.some(function (o) { return o.verified; })) return 'order';
+    if (x.status === 'dong_y') return 'agree';
+    if (x.status === 'quan_tam') return 'lead';
+    if (x.status === 'hen_lai' || x.status === 'khong_nghe') return 'care';
+    if (x.sale || x.status === 'da_gui_tin') return 'reach';
+    return 'picked';
+  }
   var OUTCOMES = {
     quan_tam: ['Quan tâm, hẹn tư vấn', 'info', true], dong_y: ['Đồng ý, lên đơn SOP/AM', 'ok', true], hen_lai: ['Hẹn gọi lại', 'warn', false],
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
@@ -425,6 +448,7 @@
     if (!x.sub && x.phone) await this._submit(x);
     this.say('DW6', (ok ? 'Đã xác minh' : 'Chưa xác minh được') + ' đơn ' + od.id + ' (lên qua ' + (ch === 'AM' ? 'AM, Affiliate marketing' : 'SOP App') + ') của khách ' + id + ' bằng API tra đơn của BTC.' + (ok ? '' : ' Sale kiểm tra lại mã.'), { kind: ok ? 'ok' : 'warn', cus: id });
     this.evidence('DW6', 'verify_order', id, { order: od.id, kind: od.kind, channel: ch, verified: ok, value: od.value });
+    if (ok && this.ad.mockOrder && x.phone) this.ad.mockOrder(x.phone);
     this._save(); return od;
   };
   P.sync = async function () {
@@ -435,6 +459,8 @@
     Object.values(this.S.cus).forEach(function (x) {
       if (!x.phone || !x.sub) return; var it = byPhone[String(x.phone).replace(/\D/g, '')]; if (!it) return;
       x.sub.status = it.status || it.result || x.sub.status; x.sub.btc = summarize(it); n++;
+      var os = it.order_status || (it.order && it.order.status) || (Array.isArray(it.orders) && it.orders.length ? it.orders[it.orders.length - 1].status : null);
+      if (os && os !== x.btcOrder) { x.btcOrder = String(os); x.hist.push({ t: self.now(), who: 'DW8', what: 'Hệ thống BTC cập nhật trạng thái đơn: ' + (ORDER_STEP[os] || os) }); }
     });
     this.S.lastSync = { t: this.now(), items: items.length, matched: n };
     this.say('DW8', 'Đồng bộ với BTC: ' + items.length + ' số đã gửi, khớp ' + n + ' khách.', { kind: 'info' });
@@ -489,7 +515,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.reveal && opt.reveal === x.sale ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-12), script: x.script || null, contacts: x.contacts, blocked: !!x.blocked };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.reveal && opt.reveal === x.sale ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked };
     });
     var top = [];
     if (this.items.length && opt.top) {
@@ -501,7 +527,7 @@
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
       llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), board: this.leaderboard(), prod: this.productivity(),
-      viol: S.viol.slice(-50), evCount: S.ev.length, audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
+      viol: S.viol.slice(-50), evCount: S.ev.length, audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
     };
   };
   P.health = function () {
