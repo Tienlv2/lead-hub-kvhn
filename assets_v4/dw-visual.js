@@ -20,11 +20,11 @@
   var ROSTER = [
     { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Trưởng nhóm sale · ca sáng', photo: 'quyennt79' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'locpt9' },
-    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Trưởng phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
+    { id: 'u4', name: 'Đinh Hữu Cường', role: 'tech', title: 'Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'cuongdh14' },
     { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22' },
     { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Điều phối kỹ thuật lắp đặt', photo: 'thangcv' },
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Kỹ thuật lắp đặt · tư vấn Camera', photo: 'thangcv' },
     { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2' }
   ];
   /* 5 phòng ban, khớp 5 tầng kiến trúc và sơ đồ tổ chức */
@@ -32,7 +32,7 @@
     { key: 'data', name: 'Phòng Dữ liệu & Phân tích', short: 'Dữ liệu & Phân tích', tier: 'Tầng 1–2', dws: ['DW1', 'DW2'], role: 'ops', prop: 'server', job: 'Làm sạch 20.000+ khách, chấm điểm 4 nghiệp vụ, chọn đợt' },
     { key: 'mkt', name: 'Phòng Marketing số', short: 'Marketing số', tier: 'Tầng 3', dws: ['DW3', 'DW4'], role: 'cs', prop: 'phone', job: 'Soạn tin theo phân khúc, gửi Zalo, đăng Fanpage' },
     { key: 'sale', name: 'Phòng Kinh doanh', short: 'Kinh doanh', tier: 'Tầng 4', dws: ['DW5', 'DW6'], role: 'sale', prop: 'chart', job: 'Kịch bản từng khách, giao khách, gọi chốt, lên đơn SOP/AM' },
-    { key: 'tech', name: 'Phòng Kỹ thuật lắp đặt', short: 'Kỹ thuật lắp đặt', tier: 'Sau chốt đơn', dws: [], role: 'tech', prop: 'tools', job: 'Nhận lịch lắp từ DW6: Wi-Fi 7, Camera, FPT Play' },
+    { key: 'tech', name: 'Phòng Kỹ thuật', short: 'Kỹ thuật kiêm tư vấn', tier: 'Tầng 4 · tư vấn, lắp đặt', dws: [], role: 'tech', prop: 'tools', job: 'Tư vấn kỹ thuật khách Wi-Fi 7, Camera (DW6 giao); nhận lịch lắp sau chốt' },
     { key: 'ctrl', name: 'Phòng Kiểm soát & Báo cáo', short: 'Kiểm soát & Báo cáo', tier: 'Tầng 5', dws: ['DW7', 'DW8'], role: 'lead', prop: 'shield', job: 'Chặn vi phạm, trần credit, bảng điểm, log minh chứng' }
   ];
   var N = 0;
@@ -102,7 +102,7 @@
         '<text x="' + x + '" y="' + (y + 91) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">' + esc(d.short) + '</text>' +
         '<text x="' + x + '" y="' + (y + 108) + '" text-anchor="middle" font-size="11.5" fill="#93C5FD">' + esc((d.dws.length ? d.dws.join(' · ') + ' · ' : '') + ppl.map(function (u) { return u.name.split(' ').slice(-1)[0]; }).join(', ')) + '</text></g>';
     });
-    out += '<text x="' + (POS.sale[0] + 34) + '" y="' + (POS.sale[1] + 210) + '" font-size="13" font-weight="800" fill="#FDE047">Đơn SOP/AM → lịch lắp</text>';
+    out += '<text x="' + (POS.sale[0] - 28) + '" y="' + (POS.sale[1] + 200) + '" text-anchor="end" font-size="13" font-weight="800" fill="#FDE047">Khách Wi-Fi 7, Camera · lịch lắp</text>';
     return out + '</svg>';
   }
   /* sơ đồ tổ chức */
@@ -114,9 +114,9 @@
     DEPTS.forEach(function (d) {
       var ppl = roster.filter(function (u) { return u.role === d.role; }); if (d.role === 'lead') ppl = lead ? [lead] : [];
       html += '<div class="oc-col"><div class="oc-card oc-dept" style="--dc:' + (d.dws[0] ? AG[d.dws[0]][0] : '#F59E0B') + '"><div class="oc-h"><b>' + esc(d.name) + '</b><span>' + esc(d.tier) + '</span></div>' +
-        '<div class="oc-ppl">' + (ppl[0] ? '<div class="oc-p">' + img(ppl[0], 38) + '<div><b>' + esc(ppl[0].name) + '</b><span>' + (d.role === 'sale' ? 'Trưởng nhóm' : 'Phụ trách') + '</span></div></div>' : '') +
-        (ppl.length > 1 ? '<div class="oc-p oc-stack"><span class="st">' + ppl.slice(1).map(function (u) { return img(u, 28); }).join('') + '</span><div><b>' + esc(ppl.slice(1).map(function (u) { return u.name.split(' ').slice(-1)[0]; }).join(', ')) + '</b><span>' + (ppl.length - 1) + ' sale chốt đơn</span></div></div>' : '') + '</div>' +
-        (d.dws.length ? '<div class="oc-dw">' + d.dws.map(function (id) { return '<span style="--dc:' + AG[id][0] + '">' + bot(id, 24) + id + ' ' + AG[id][3] + '</span>'; }).join('') + '</div>' : '<div class="oc-dw"><span style="--dc:#F59E0B">Nhận việc từ DW6</span></div>') +
+        '<div class="oc-ppl">' + (ppl[0] ? '<div class="oc-p">' + img(ppl[0], 38) + '<div><b>' + esc(ppl[0].name) + '</b><span>' + (d.role === 'sale' ? 'Trưởng nhóm' : d.role === 'tech' ? 'Trưởng phòng' : 'Phụ trách') + '</span></div></div>' : '') +
+        (ppl.length > 1 ? '<div class="oc-p oc-stack"><span class="st">' + ppl.slice(1).map(function (u) { return img(u, 28); }).join('') + '</span><div><b>' + esc(ppl.slice(1).map(function (u) { return u.name.split(' ').slice(-1)[0]; }).join(', ')) + '</b><span>' + (ppl.length - 1) + (d.role === 'tech' ? ' kỹ thuật kiêm tư vấn' : ' sale chốt đơn') + '</span></div></div>' : '') + '</div>' +
+        (d.dws.length ? '<div class="oc-dw">' + d.dws.map(function (id) { return '<span style="--dc:' + AG[id][0] + '">' + bot(id, 24) + id + ' ' + AG[id][3] + '</span>'; }).join('') + '</div>' : '<div class="oc-dw"><span style="--dc:#CA8A04">' + bot('DW6', 24) + 'Nhận khách Wi-Fi 7, Camera từ DW6</span></div>') +
         '<p>' + esc(d.job) + '</p></div></div>';
     });
     return html + '</div></div>';

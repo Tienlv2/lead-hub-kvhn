@@ -42,18 +42,19 @@
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
-  var ROSTER_VER = 3;
+  var ROSTER_VER = 4;
   var ROSTER = [
     { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Trưởng nhóm sale · ca sáng', photo: 'quyennt79' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'locpt9' },
-    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Trưởng phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
+    { id: 'u4', name: 'Đinh Hữu Cường', role: 'tech', title: 'Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'cuongdh14' },
     { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22' },
     { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Điều phối kỹ thuật lắp đặt', photo: 'thangcv' },
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Kỹ thuật lắp đặt · tư vấn Camera', photo: 'thangcv' },
     { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2' }
   ];
-  var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật', ops: 'Vận hành' };
+  var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật kiêm tư vấn', ops: 'Vận hành' };
+  var TECH_PRODUCTS = ['WIFI7', 'CAMERA'];
 
   function defaults(now) {
     return {
@@ -323,7 +324,8 @@
   };
 
   /* ---------- DW6 Điều phối: giao khách cho sale ---------- */
-  P.sales = function () { return this.S.cfg.roster.filter(function (u) { return u.role === 'sale' && u.on !== false; }); };
+  /* người nhận khách: sale nhận mọi nghiệp vụ; kỹ thuật kiêm tư vấn nhận Wi-Fi 7, Camera */
+  P.sales = function () { return this.S.cfg.roster.filter(function (u) { return (u.role === 'sale' || u.role === 'tech') && u.on !== false; }); };
   P.assign = async function (waveId) {
     if (this.S.cfg.dwOff && this.S.cfg.dwOff.DW6) { this.say('DW7', 'DW6 đang tạm dừng: Chỉ huy tự giao khách cho sale.', { kind: 'warn' }); return 0; }
     var sales = this.sales(); if (!sales.length) return 0;
@@ -333,12 +335,13 @@
     var todo = all.filter(function (x) { return !x.sale && x.phone && (!waveId || x.wave === waveId); }).sort(function (a, b) { return b.score - a.score; });
     var self = this;
     todo.forEach(function (x) {
-      var s = sales.slice().sort(function (a, b) { return load[a.id] - load[b.id]; })[0];
+      var pool = sales.filter(function (u) { return u.role === 'sale' || TECH_PRODUCTS.indexOf(x.best) > -1; });
+      var s = (pool.length ? pool : sales).slice().sort(function (a, b) { return load[a.id] - load[b.id]; })[0];
       x.sale = s.id; x.assignedAt = self.now(); x.dueAt = self.now() + self.S.cfg.slaMin * 60e3; load[s.id]++;
       x.hist.push({ t: self.now(), who: 'DW6', what: 'Giao cho ' + s.name });
     });
     if (todo.length) {
-      this.say('DW6', 'Giao ' + todo.length + ' khách cho ' + sales.length + ' sale, cân theo tải, điểm cao gọi trước. Mỗi khách có kịch bản riêng do DW5 soạn khi sale mở hồ sơ.', { to: 'human', kind: 'ok' });
+      this.say('DW6', 'Giao ' + todo.length + ' khách cho ' + sales.length + ' người (sale nhận mọi nghiệp vụ, kỹ thuật nhận Wi-Fi 7 và Camera), cân theo tải, điểm cao gọi trước. Mỗi khách có kịch bản riêng do DW5 soạn khi sale mở hồ sơ.', { to: 'human', kind: 'ok' });
       this.evidence('DW6', 'assign', null, { n: todo.length, load: load });
     }
     this._save(); return todo.length;

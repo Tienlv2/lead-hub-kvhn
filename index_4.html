@@ -721,18 +721,19 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
-  var ROSTER_VER = 3;
+  var ROSTER_VER = 4;
   var ROSTER = [
     { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Trưởng nhóm sale · ca sáng', photo: 'quyennt79' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'locpt9' },
-    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Trưởng phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
+    { id: 'u4', name: 'Đinh Hữu Cường', role: 'tech', title: 'Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'cuongdh14' },
     { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22' },
     { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Điều phối kỹ thuật lắp đặt', photo: 'thangcv' },
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Kỹ thuật lắp đặt · tư vấn Camera', photo: 'thangcv' },
     { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2' }
   ];
-  var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật', ops: 'Vận hành' };
+  var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật kiêm tư vấn', ops: 'Vận hành' };
+  var TECH_PRODUCTS = ['WIFI7', 'CAMERA'];
 
   function defaults(now) {
     return {
@@ -1002,7 +1003,8 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
   };
 
   /* ---------- DW6 Điều phối: giao khách cho sale ---------- */
-  P.sales = function () { return this.S.cfg.roster.filter(function (u) { return u.role === 'sale' && u.on !== false; }); };
+  /* người nhận khách: sale nhận mọi nghiệp vụ; kỹ thuật kiêm tư vấn nhận Wi-Fi 7, Camera */
+  P.sales = function () { return this.S.cfg.roster.filter(function (u) { return (u.role === 'sale' || u.role === 'tech') && u.on !== false; }); };
   P.assign = async function (waveId) {
     if (this.S.cfg.dwOff && this.S.cfg.dwOff.DW6) { this.say('DW7', 'DW6 đang tạm dừng: Chỉ huy tự giao khách cho sale.', { kind: 'warn' }); return 0; }
     var sales = this.sales(); if (!sales.length) return 0;
@@ -1012,12 +1014,13 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
     var todo = all.filter(function (x) { return !x.sale && x.phone && (!waveId || x.wave === waveId); }).sort(function (a, b) { return b.score - a.score; });
     var self = this;
     todo.forEach(function (x) {
-      var s = sales.slice().sort(function (a, b) { return load[a.id] - load[b.id]; })[0];
+      var pool = sales.filter(function (u) { return u.role === 'sale' || TECH_PRODUCTS.indexOf(x.best) > -1; });
+      var s = (pool.length ? pool : sales).slice().sort(function (a, b) { return load[a.id] - load[b.id]; })[0];
       x.sale = s.id; x.assignedAt = self.now(); x.dueAt = self.now() + self.S.cfg.slaMin * 60e3; load[s.id]++;
       x.hist.push({ t: self.now(), who: 'DW6', what: 'Giao cho ' + s.name });
     });
     if (todo.length) {
-      this.say('DW6', 'Giao ' + todo.length + ' khách cho ' + sales.length + ' sale, cân theo tải, điểm cao gọi trước. Mỗi khách có kịch bản riêng do DW5 soạn khi sale mở hồ sơ.', { to: 'human', kind: 'ok' });
+      this.say('DW6', 'Giao ' + todo.length + ' khách cho ' + sales.length + ' người (sale nhận mọi nghiệp vụ, kỹ thuật nhận Wi-Fi 7 và Camera), cân theo tải, điểm cao gọi trước. Mỗi khách có kịch bản riêng do DW5 soạn khi sale mở hồ sơ.', { to: 'human', kind: 'ok' });
       this.evidence('DW6', 'assign', null, { n: todo.length, load: load });
     }
     this._save(); return todo.length;
@@ -1337,11 +1340,11 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
   var ROSTER = [
     { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Trưởng nhóm sale · ca sáng', photo: 'quyennt79' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'locpt9' },
-    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Trưởng phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
+    { id: 'u4', name: 'Đinh Hữu Cường', role: 'tech', title: 'Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'cuongdh14' },
     { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22' },
     { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Điều phối kỹ thuật lắp đặt', photo: 'thangcv' },
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Kỹ thuật lắp đặt · tư vấn Camera', photo: 'thangcv' },
     { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2' }
   ];
   /* 5 phòng ban, khớp 5 tầng kiến trúc và sơ đồ tổ chức */
@@ -1349,7 +1352,7 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
     { key: 'data', name: 'Phòng Dữ liệu & Phân tích', short: 'Dữ liệu & Phân tích', tier: 'Tầng 1–2', dws: ['DW1', 'DW2'], role: 'ops', prop: 'server', job: 'Làm sạch 20.000+ khách, chấm điểm 4 nghiệp vụ, chọn đợt' },
     { key: 'mkt', name: 'Phòng Marketing số', short: 'Marketing số', tier: 'Tầng 3', dws: ['DW3', 'DW4'], role: 'cs', prop: 'phone', job: 'Soạn tin theo phân khúc, gửi Zalo, đăng Fanpage' },
     { key: 'sale', name: 'Phòng Kinh doanh', short: 'Kinh doanh', tier: 'Tầng 4', dws: ['DW5', 'DW6'], role: 'sale', prop: 'chart', job: 'Kịch bản từng khách, giao khách, gọi chốt, lên đơn SOP/AM' },
-    { key: 'tech', name: 'Phòng Kỹ thuật lắp đặt', short: 'Kỹ thuật lắp đặt', tier: 'Sau chốt đơn', dws: [], role: 'tech', prop: 'tools', job: 'Nhận lịch lắp từ DW6: Wi-Fi 7, Camera, FPT Play' },
+    { key: 'tech', name: 'Phòng Kỹ thuật', short: 'Kỹ thuật kiêm tư vấn', tier: 'Tầng 4 · tư vấn, lắp đặt', dws: [], role: 'tech', prop: 'tools', job: 'Tư vấn kỹ thuật khách Wi-Fi 7, Camera (DW6 giao); nhận lịch lắp sau chốt' },
     { key: 'ctrl', name: 'Phòng Kiểm soát & Báo cáo', short: 'Kiểm soát & Báo cáo', tier: 'Tầng 5', dws: ['DW7', 'DW8'], role: 'lead', prop: 'shield', job: 'Chặn vi phạm, trần credit, bảng điểm, log minh chứng' }
   ];
   var N = 0;
@@ -1419,7 +1422,7 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
         '<text x="' + x + '" y="' + (y + 91) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">' + esc(d.short) + '</text>' +
         '<text x="' + x + '" y="' + (y + 108) + '" text-anchor="middle" font-size="11.5" fill="#93C5FD">' + esc((d.dws.length ? d.dws.join(' · ') + ' · ' : '') + ppl.map(function (u) { return u.name.split(' ').slice(-1)[0]; }).join(', ')) + '</text></g>';
     });
-    out += '<text x="' + (POS.sale[0] + 34) + '" y="' + (POS.sale[1] + 210) + '" font-size="13" font-weight="800" fill="#FDE047">Đơn SOP/AM → lịch lắp</text>';
+    out += '<text x="' + (POS.sale[0] - 28) + '" y="' + (POS.sale[1] + 200) + '" text-anchor="end" font-size="13" font-weight="800" fill="#FDE047">Khách Wi-Fi 7, Camera · lịch lắp</text>';
     return out + '</svg>';
   }
   /* sơ đồ tổ chức */
@@ -1431,9 +1434,9 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
     DEPTS.forEach(function (d) {
       var ppl = roster.filter(function (u) { return u.role === d.role; }); if (d.role === 'lead') ppl = lead ? [lead] : [];
       html += '<div class="oc-col"><div class="oc-card oc-dept" style="--dc:' + (d.dws[0] ? AG[d.dws[0]][0] : '#F59E0B') + '"><div class="oc-h"><b>' + esc(d.name) + '</b><span>' + esc(d.tier) + '</span></div>' +
-        '<div class="oc-ppl">' + (ppl[0] ? '<div class="oc-p">' + img(ppl[0], 38) + '<div><b>' + esc(ppl[0].name) + '</b><span>' + (d.role === 'sale' ? 'Trưởng nhóm' : 'Phụ trách') + '</span></div></div>' : '') +
-        (ppl.length > 1 ? '<div class="oc-p oc-stack"><span class="st">' + ppl.slice(1).map(function (u) { return img(u, 28); }).join('') + '</span><div><b>' + esc(ppl.slice(1).map(function (u) { return u.name.split(' ').slice(-1)[0]; }).join(', ')) + '</b><span>' + (ppl.length - 1) + ' sale chốt đơn</span></div></div>' : '') + '</div>' +
-        (d.dws.length ? '<div class="oc-dw">' + d.dws.map(function (id) { return '<span style="--dc:' + AG[id][0] + '">' + bot(id, 24) + id + ' ' + AG[id][3] + '</span>'; }).join('') + '</div>' : '<div class="oc-dw"><span style="--dc:#F59E0B">Nhận việc từ DW6</span></div>') +
+        '<div class="oc-ppl">' + (ppl[0] ? '<div class="oc-p">' + img(ppl[0], 38) + '<div><b>' + esc(ppl[0].name) + '</b><span>' + (d.role === 'sale' ? 'Trưởng nhóm' : d.role === 'tech' ? 'Trưởng phòng' : 'Phụ trách') + '</span></div></div>' : '') +
+        (ppl.length > 1 ? '<div class="oc-p oc-stack"><span class="st">' + ppl.slice(1).map(function (u) { return img(u, 28); }).join('') + '</span><div><b>' + esc(ppl.slice(1).map(function (u) { return u.name.split(' ').slice(-1)[0]; }).join(', ')) + '</b><span>' + (ppl.length - 1) + (d.role === 'tech' ? ' kỹ thuật kiêm tư vấn' : ' sale chốt đơn') + '</span></div></div>' : '') + '</div>' +
+        (d.dws.length ? '<div class="oc-dw">' + d.dws.map(function (id) { return '<span style="--dc:' + AG[id][0] + '">' + bot(id, 24) + id + ' ' + AG[id][3] + '</span>'; }).join('') + '</div>' : '<div class="oc-dw"><span style="--dc:#CA8A04">' + bot('DW6', 24) + 'Nhận khách Wi-Fi 7, Camera từ DW6</span></div>') +
         '<p>' + esc(d.job) + '</p></div></div>';
     });
     return html + '</div></div>';
@@ -1756,7 +1759,7 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
 
   /* ---------- 5. Bàn chốt đơn ---------- */
   function vConsole(V) {
-    var sales = V.cfg.roster.filter(function (u) { return u.role === 'sale'; });
+    var sales = V.cfg.roster.filter(function (u) { return u.role === 'sale' || u.role === 'tech'; });
     if (!UI.sale || !sales.some(function (s) { return s.id === UI.sale; })) UI.sale = sales[0] ? sales[0].id : null;
     var mine = V.cus.filter(function (c) { return c.sale === UI.sale; });
     var open = mine.filter(function (c) { return !V.outcomes[c.status] || c.status === 'hen_lai' || c.status === 'khong_nghe'; }).sort(function (a, b) { return b.score - a.score; });
@@ -1764,7 +1767,7 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
     if (!UI.cur || !mine.some(function (c) { return c.id === UI.cur; })) UI.cur = open[0] ? open[0].id : (mine[0] ? mine[0].id : null);
     var cs = sales.filter(function (x) { return x.id === UI.sale; })[0];
     var pick = '<div class="row salepick">' + photo(cs, 46) + '<label class="field" style="min-width:220px"><span>Đang xem bàn của</span><select data-act="salesel" class="inp">' + sales.map(function (s) { var n = V.cus.filter(function (c) { return c.sale === s.id && !V.outcomes[c.status]; }).length; return '<option value="' + s.id + '"' + (s.id === UI.sale ? ' selected' : '') + '>' + esc(s.name) + ' · ' + n + ' chờ gọi</option>'; }).join('') + '</select></label></div>';
-    var head = '<div class="page-h"><div><h2>Bàn chốt đơn (DW5, DW6 + sale)</h2><p>DW6 giao khách theo tải, điểm cao gọi trước. Mở khách là có kịch bản riêng; khách hỏi gì, gõ vào ô gợi ý để DW5 đề xuất câu trả lời. Sale là người quyết và chịu trách nhiệm cuộc gọi.</p></div><span class="sp"></span>' + pick + '</div>';
+    var head = '<div class="page-h"><div><h2>Bàn chốt đơn (DW5, DW6 + sale, kỹ thuật)</h2><p>DW6 giao khách theo tải, điểm cao gọi trước. Mở khách là có kịch bản riêng; khách hỏi gì, gõ vào ô gợi ý để DW5 đề xuất câu trả lời. Sale là người quyết và chịu trách nhiệm cuộc gọi.</p></div><span class="sp"></span>' + pick + '</div>';
     if (!mine.length) return head + '<div class="empty">Chưa có khách được giao. Gửi một đợt ở mục Nội dung và chiến dịch.</div>';
     var q = function (c) {
       var due = c.dueAt ? c.dueAt - Date.now() : null, late = due != null && due < 0 && !V.outcomes[c.status];
@@ -1837,13 +1840,13 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
     var lab = { analyze: 'Phân tích, lọc tệp', write: 'Soạn tin theo phân khúc', script: 'Soạn kịch bản từng khách', report: 'Tổng hợp báo cáo', assign: 'Chia khách, theo dõi' };
     var rows = Object.keys(p.manual).map(function (x) { return '<tr><td>' + lab[x] + '</td><td class="num">' + fmt(Math.round(p.manual[x])) + ' phút</td><td class="num">' + (p.ai[x] < 1 ? '< 1' : fmt(Math.round(p.ai[x]))) + ' phút</td></tr>'; }).join('');
     var sc = UI.scale || { branches: 9, cusPer: 20000, regions: 7 };
-    var perBranchCredit = 11.4, staffPer = 4;
+    var perBranchCredit = 11.4, staffPer = 5;
     return '<div class="page-h"><div><h2>Hiệu quả và nhân rộng</h2><p>Trả lời câu hỏi 3 và 5 của BGK: thay đổi trước và sau, đo bằng log hệ thống; điều kiện để chạy tại chi nhánh khác.</p></div></div>' +
-      '<div class="grid g4">' + kpi('Giờ công tiết kiệm', fmt(Math.round(p.savedHours)) + ' giờ', 'Trên khối lượng đội đã chạy') + kpi('Chi phí nhân công tương đương', vnd(p.manualCost), 'Theo ' + fmt(b.salaryPerHour) + ' đ/giờ') + kpi('Chi phí AI', usd(p.aiCostUsd, 2), 'Gồm cả lượt gọi thử') + kpi('Khách mỗi sale', fmt(k.picked && V.cfg.roster.filter(function (u) { return u.role === 'sale'; }).length ? Math.round(k.picked / V.cfg.roster.filter(function (u) { return u.role === 'sale'; }).length) : 0), 'Không phải tự lọc, tự soạn', 'hl') + '</div>' +
+      '<div class="grid g4">' + kpi('Giờ công tiết kiệm', fmt(Math.round(p.savedHours)) + ' giờ', 'Trên khối lượng đội đã chạy') + kpi('Chi phí nhân công tương đương', vnd(p.manualCost), 'Theo ' + fmt(b.salaryPerHour) + ' đ/giờ') + kpi('Chi phí AI', usd(p.aiCostUsd, 2), 'Gồm cả lượt gọi thử') + kpi('Khách mỗi người gọi', fmt(k.picked ? Math.round(k.picked / Math.max(1, V.cfg.roster.filter(function (u) { return u.role === 'sale' || u.role === 'tech'; }).length)) : 0), 'Không phải tự lọc, tự soạn', 'hl') + '</div>' +
       '<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Trước và sau: thời gian cho cùng khối lượng việc</h3><div class="tbl-wrap"><table><thead><tr><th>Công đoạn</th><th class="num">Con người làm</th><th class="num">Digital Worker</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="small muted">Định mức thủ công (chỉnh ở Cài đặt): ' + b.analyzeMinPer1000 + ' phút/1.000 dòng, ' + b.writeMinPerMsg + ' phút/tin, ' + b.scriptMinPerCus + ' phút/kịch bản, ' + b.reportMinPerDay + ' phút báo cáo/ngày. Thời gian DW lấy từ log.</p></div>' +
       '<div class="card"><h3>Mô phỏng nhân rộng</h3><div class="grid g3"><label class="field"><span>Số chi nhánh</span><input type="number" min="1" id="scB" value="' + sc.branches + '"></label><label class="field"><span>Khách/chi nhánh</span><input type="number" min="1000" step="1000" id="scC" value="' + sc.cusPer + '"></label><label class="field"><span>Số vùng</span><input type="number" min="1" id="scR" value="' + sc.regions + '"></label></div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="scale">Tính</button></div>' +
       '<dl class="kv" style="margin-top:12px"><dt>Khách được phân tích</dt><dd>' + fmt(sc.branches * sc.cusPer) + '</dd><dt>Credit LLM mỗi đợt 3,5 ngày</dt><dd>' + usd(sc.branches * perBranchCredit, 0) + ' (≈ $' + perBranchCredit + '/chi nhánh)</dd><dt>Sale cần cho 1 đợt</dt><dd>' + fmt(sc.branches * staffPer) + ' người (4/chi nhánh)</dd><dt>Thời gian dựng thêm 1 chi nhánh</dt><dd>1 ngày: nạp tệp, khai báo đội, email SOP</dd></dl></div></div>' +
-      '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Vì sao nhân rộng được</h3><ul class="small" style="margin:0;padding-left:18px"><li>Dữ liệu theo đúng cấu trúc Cus360 toàn quốc: không phải viết lại.</li><li>Luật chấm điểm, hạn mức, trần credit là cấu hình, không phải code.</li><li>Chạy trên 1 laptop, không cần thư viện ngoài; dễ đưa lên máy chủ nội bộ.</li><li>Chỉ dùng hạ tầng FTEL: LLM nội bộ, Cus360, SOP (App, Zalo, Fanpage), AM (Affiliate marketing).</li></ul></div><div class="card"><h3>Điều kiện cần</h3><ul class="small" style="margin:0;padding-left:18px"><li>Email FTEL kết nối Zalo OA, Fanpage trên portal-sop.fpt.vn.</li><li>Quyền Cus360 cho tệp khách của chi nhánh.</li><li>4 sale/chi nhánh cho mỗi đợt, 1 người duyệt nội dung.</li><li>Bảng giá, chính sách ưu đãi chính thức nạp vào kho tri thức DW5.</li></ul></div><div class="card"><h3>Rủi ro và cách giảm</h3><ul class="small" style="margin:0;padding-left:18px"><li>LLM bịa thông tin: DW7 chặn con số, cam kết; người duyệt mẫu.</li><li>Làm phiền khách: 1 lần/ngày, khiếu nại thì dừng.</li><li>Vượt ngân sách: trần cứng, công tắc dừng.</li><li>Lộ dữ liệu: số điện thoại chỉ nằm trên máy đội, LLM không nhận PII.</li></ul></div></div>' +
+      '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Vì sao nhân rộng được</h3><ul class="small" style="margin:0;padding-left:18px"><li>Dữ liệu theo đúng cấu trúc Cus360 toàn quốc: không phải viết lại.</li><li>Luật chấm điểm, hạn mức, trần credit là cấu hình, không phải code.</li><li>Chạy trên 1 laptop, không cần thư viện ngoài; dễ đưa lên máy chủ nội bộ.</li><li>Chỉ dùng hạ tầng FTEL: LLM nội bộ, Cus360, SOP (App, Zalo, Fanpage), AM (Affiliate marketing).</li></ul></div><div class="card"><h3>Điều kiện cần</h3><ul class="small" style="margin:0;padding-left:18px"><li>Email FTEL kết nối Zalo OA, Fanpage trên portal-sop.fpt.vn.</li><li>Quyền Cus360 cho tệp khách của chi nhánh.</li><li>5 người nhận khách/chi nhánh (2 sale, 3 kỹ thuật kiêm tư vấn), 1 người duyệt nội dung.</li><li>Bảng giá, chính sách ưu đãi chính thức nạp vào kho tri thức DW5.</li></ul></div><div class="card"><h3>Rủi ro và cách giảm</h3><ul class="small" style="margin:0;padding-left:18px"><li>LLM bịa thông tin: DW7 chặn con số, cam kết; người duyệt mẫu.</li><li>Làm phiền khách: 1 lần/ngày, khiếu nại thì dừng.</li><li>Vượt ngân sách: trần cứng, công tắc dừng.</li><li>Lộ dữ liệu: số điện thoại chỉ nằm trên máy đội, LLM không nhận PII.</li></ul></div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Lộ trình triển khai</h3><div class="tbl-wrap"><table><thead><tr><th>Giai đoạn</th><th>Phạm vi</th><th>Mục tiêu</th></tr></thead><tbody><tr><td><b>Chung kết</b> 30/11–03/12</td><td>Đội Hà Nội, 8 người, tệp BTC</td><td>Chứng minh lead, đơn, credit/đơn, 0 lỗi tuân thủ</td></tr><tr><td><b>Tháng 1</b></td><td>9 chi nhánh KVHN</td><td>Chạy hằng tuần, nối kho tri thức giá, CSKH chặng 2</td></tr><tr><td><b>Quý 1</b></td><td>7 vùng toàn quốc</td><td>Máy chủ nội bộ, phân quyền theo chi nhánh, báo cáo tập trung</td></tr></tbody></table></div></div>';
   }
 
@@ -1864,7 +1867,7 @@ table.raci input[type=checkbox]{width:18px;height:18px;accent-color:var(--orange
 
   /* ---------- 11. Sơ đồ tổ chức ---------- */
   function vOrg(V) {
-    var R = [['Chọn đợt khách', 'A', 'R', '', 'I', ''], ['Duyệt nội dung gửi khách', 'A', '', 'R', 'I', ''], ['Gửi chiến dịch Zalo, Fanpage', 'A', 'C', 'R', 'I', ''], ['Gọi, tư vấn, chốt đơn', 'A', '', 'C', 'R', 'I'], ['Lên đơn SOP/AM, xác minh', 'A', '', '', 'R', 'I'], ['Lắp đặt sau chốt', 'I', '', 'C', 'C', 'R'], ['Khiếu nại khách', 'A', '', 'R', 'C', 'C'], ['Trần credit, dừng LLM', 'R/A', 'C', '', '', ''], ['Log minh chứng, báo cáo BTC', 'A', 'R', '', '', '']];
+    var R = [['Chọn đợt khách', 'A', 'R', '', 'I', ''], ['Duyệt nội dung gửi khách', 'A', '', 'R', 'I', ''], ['Gửi chiến dịch Zalo, Fanpage', 'A', 'C', 'R', 'I', ''], ['Gọi, tư vấn, chốt đơn', 'A', '', 'C', 'R', 'R (Wi-Fi 7, Camera)'], ['Lên đơn SOP/AM, xác minh', 'A', '', '', 'R', 'R'], ['Lắp đặt sau chốt', 'I', '', 'C', 'C', 'R'], ['Khiếu nại khách', 'A', '', 'R', 'C', 'C'], ['Trần credit, dừng LLM', 'R/A', 'C', '', '', ''], ['Log minh chứng, báo cáo BTC', 'A', 'R', '', '', '']];
     var ppl = function (role) { return V.cfg.roster.filter(function (u) { return u.role === role; }).map(function (u) { return u.name.split(' ').slice(-1)[0]; }).join(', '); };
     return '<div class="page-h"><div><h2>Sơ đồ tổ chức: 8 người, 8 Digital Worker</h2><p>Mỗi phòng có người phụ trách và Digital Worker đi kèm. Chỉ huy chịu trách nhiệm cuối cùng; AI không tự quyết việc gửi tin ra ngoài hay lên đơn.</p></div></div>' +
       '<section class="space"><div class="dvwrap">' + (window.DWVisual ? DWVisual.org({ base: ASSET, roster: V.cfg.roster }) : '') + '</div></section>' +
