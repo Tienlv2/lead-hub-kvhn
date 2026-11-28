@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+/*
+ * Thăng Long Hub v4 · server chạy trên laptop của đội (Node >= 18, không cần cài thư viện).
+ *   node hub4/server.js            -> mở http://localhost:8787
+ * Khóa API của đội đặt trong hub4/.env (không commit). Dữ liệu khách và số điện thoại chỉ nằm trong hub4/data/.
+ */
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const Engine = require('./lib/engine.js');
+const Mock = require('./lib/mock.js');
+const H = require('./lib/core.js');
+const { readAny } = require('./lib/xlsx.js');
+
+const DIR = __dirname, DATA = path.join(DIR, 'data');
+fs.mkdirSync(DATA, { recursive: true });
+
+/* ---------- cấu hình ---------- */
+function loadEnv() {
+  const f = path.join(DIR, '.env'), env = {};
+  if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach(l => { const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(l); if (m && !l.trim().startsWith('#')) env[m[1]] = m[2].replace(/^["']|["']$/g, ''); });
+  return Object.assign({}, env, process.env);
+}
+const ENV = loadEnv();
+const CFG = {
+  port: +(ENV.PORT || 8787), host: ENV.HOST || '127.0.0.1', pin: ENV.ACCESS_PIN || '',
+  base: (ENV.BTC_BASE || 'https://api.chungket.aithucchien.ftel.info/api').replace(/\/$/, ''),
+  key: ENV.BTC_API_KEY || '', llmMode: ENV.LLM_MODE || (ENV.BTC_API_KEY ? 'live' : 'mock'), bizMode: ENV.BIZ_MODE || 'mock'
+};
+
+/* ---------- giới hạn 60 yêu cầu/phút của BTC (để dư an toàn 55) ---------- */
+function limiter(perMin) {
+  const q = []; return async function () {
+    for (;;) { const t = Date.now(); while (q.length && t - q[0] > 60000) q.shift(); if (q.length < perMin) { q.push(t); return; } await new Promise(r => setTimeout(r, 60000 - (t - q[0]) + 20)); }
+  };
+}
+const limLLM = limiter(55), limBiz = limiter(55);
+
+async function call(method, url, body, lim, timeoutMs) {
+  await lim();
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), timeoutMs || 120000);
+  try {
+    const r = await fetch(url, { method, signal: ctl.signal, headers: { Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch (e) {}
+    return { ok: r.ok, status: r.status, json, text: json ? '' : text.slice(0, 300) };
+  } catch (e) { return { ok: false, status: 0, json: null, text: e.name === 'AbortError' ? 'Hết thời gian chờ' : e.message }; }
+  finally { clearTimeout(to); }
+}
+
+/* ---------- adapter: thật hoặc giả lập theo từng nhóm ---------- */
+const mock = Mock.create({ mode: 'mock', delay: 120 });
+const live = {
+  llm: body => call('POST', CFG.base + '/chat/completions', body, limLLM, 180000),
+  biz: (ep, payload) => call('POST', CFG.base + '/business/' + ep, payload, limBiz, 90000),
+  submit: phone => call('POST', CFG.base + '/team/submissions', { phone }, limBiz, 30000),
+  submissions: async () => {
+    const all = []; let page = 1;
+    for (;;) { const r = await call('GET', CFG.base + '/team/submissions?page=' + page + '&page_size=200', null, limBiz, 30000); if (!r.ok) return page === 1 ? r : { ok: true, json: { items: all } }; const it = (r.json && r.json.items) || []; all.push(...it); if (!it.length || all.length >= (r.json.total || 0) || page > 50) break; page++; }
+    return { ok: true, json: { items: all, total: all.length } };
+  }
+};
+const STATE_F = path.join(DATA, 'state.json'), ROWS_F = path.join(DATA, 'rows.json'), EV_F = path.join(DATA, 'evidence.jsonl');
+let saveT = null;
+const adapter = {
+  get mode() { return { llm: CFG.llmMode, biz: CFG.bizMode, server: true, keySet: !!CFG.key }; },
+  now: () => Date.now(),
+  llm: body => CFG.llmMode === 'live' ? live.llm(body) : mock.llm(body),
+  biz: (ep, p) => CFG.bizMode === 'live' ? live.biz(ep, p) : mock.biz(ep, p),
+  submit: p => CFG.bizMode === 'live' ? live.submit(p) : mock.submit(p),
+  submissions: () => CFG.bizMode === 'live' ? live.submissions() : mock.submissions(),
+  load: async () => { try { return JSON.parse(fs.readFileSync(STATE_F, 'utf8')); } catch (e) { return null; } },
+  loadRows: async () => { try { return JSON.parse(fs.readFileSync(ROWS_F, 'utf8')); } catch (e) { return null; } },
+  save: S => { clearTimeout(saveT); saveT = setTimeout(() => { fs.writeFileSync(STATE_F + '.tmp', JSON.stringify(S)); fs.renameSync(STATE_F + '.tmp', STATE_F); }, 300); },
+  appendEvidence: e => fs.appendFile(EV_F, JSON.stringify(e) + '\n', () => {})
+};
+const E = new Engine(adapter);
+
+/* ---------- HTTP ---------- */
+const STATIC = { '/': path.join(DIR, '..', 'index_4.html'), '/index_4.html': path.join(DIR, '..', 'index_4.html'), '/index_3.2.html': path.join(DIR, '..', 'index_3.2.html') };
+function send(res, code, obj, type) {
+  const body = typeof obj === 'string' || Buffer.isBuffer(obj) ? obj : JSON.stringify(obj);
+  res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.end(body);
+}
+function readBody(req, limit) {
+  return new Promise((ok, bad) => { const ch = []; let n = 0; req.on('data', d => { n += d.length; if (n > (limit || 60e6)) { bad(new Error('File quá lớn')); req.destroy(); } else ch.push(d); }); req.on('end', () => ok(Buffer.concat(ch))); req.on('error', bad); });
+}
+async function json(req) { const b = await readBody(req, 2e6); return b.length ? JSON.parse(b.toString('utf8')) : {}; }
+
+const ROUTES = {
+  'GET /api/health': async () => ({ ok: true, mode: adapter.mode, base: CFG.base, inContest: E.inContest(), rows: E.rows.length }),
+  'GET /api/view': async (req, u) => E.view({ top: +(u.searchParams.get('top') || 0), reveal: u.searchParams.get('reveal') || null, feed: +(u.searchParams.get('feed') || 200) }),
+  'POST /api/data/upload': async (req, u) => {
+    const buf = await readBody(req), name = u.searchParams.get('name') || 'upload.xlsx';
+    const r = readAny(buf, name); fs.writeFileSync(ROWS_F, JSON.stringify(r.rows));
+    return { sheet: r.sheet, summary: await E.loadRows(r.rows, name + ' · ' + r.sheet) };
+  },
+  'POST /api/data/synth': async req => { const b = await json(req); const rows = H.synth(Math.min(50000, +b.n || 2000), +b.seed || 2026); fs.writeFileSync(ROWS_F, JSON.stringify(rows)); return { summary: await E.loadRows(rows, 'Dữ liệu giả lập ' + rows.length) }; },
+  'POST /api/wave': async req => E.makeWave(await json(req)),
+  'POST /api/content': async req => E.genContent((await json(req)).wave),
+  'POST /api/approve': async req => { const b = await json(req); return E.approve(b.tpl, b.text, b.by); },
+  'POST /api/launch': async req => { const b = await json(req); return E.launch(b.wave, b.channel); },
+  'POST /api/fbpost': async req => E.fbPost((await json(req)).tpl),
+  'POST /api/assign': async () => ({ n: await E.assign() }),
+  'POST /api/script': async req => E.script((await json(req)).id),
+  'POST /api/assist': async req => { const b = await json(req); return E.assist(b.id, b.text); },
+  'POST /api/outcome': async req => { const b = await json(req); return E.outcome(b.id, b); },
+  'POST /api/order': async req => { const b = await json(req); return E.order(b.id, b); },
+  'POST /api/sync': async () => E.sync(),
+  'POST /api/settings': async req => E.settings(await json(req)),
+  'POST /api/mode': async req => { const b = await json(req); if (b.llm) CFG.llmMode = b.llm === 'live' && CFG.key ? 'live' : 'mock'; if (b.biz) CFG.bizMode = b.biz === 'live' && CFG.key ? 'live' : 'mock'; E.say('DW7', 'Chế độ kết nối: LLM ' + CFG.llmMode + ', Business API ' + CFG.bizMode + '.', { kind: 'info' }); E.evidence('human', 'mode', null, { llm: CFG.llmMode, biz: CFG.bizMode }); return adapter.mode; },
+  'POST /api/reset': async req => { const b = await json(req); if (b.confirm !== 'XOA') throw new Error('Cần xác nhận'); E.reset(); return { ok: true }; },
+  'GET /api/evidence.jsonl': async () => ({ __raw: fs.existsSync(EV_F) ? fs.readFileSync(EV_F) : '', type: 'application/x-ndjson; charset=utf-8' })
+};
+
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (CFG.pin && u.pathname.startsWith('/api/') && req.headers['x-pin'] !== CFG.pin) return send(res, 401, { error: 'Cần mã PIN truy cập' });
+  if (req.method === 'GET' && STATIC[u.pathname]) {
+    const f = STATIC[u.pathname]; if (!fs.existsSync(f)) return send(res, 404, 'Chưa build index_4.html: chạy node hub4/build.js', 'text/plain; charset=utf-8');
+    return send(res, 200, fs.readFileSync(f), 'text/html; charset=utf-8');
+  }
+  const h = ROUTES[req.method + ' ' + u.pathname];
+  if (!h) return send(res, 404, { error: 'Không có đường dẫn' });
+  try { const out = await h(req, u); if (out && out.__raw != null) return send(res, 200, out.__raw, out.type); send(res, 200, out == null ? {} : out); }
+  catch (e) { send(res, 400, { error: e.message }); }
+});
+
+E.init().then(() => {
+  server.listen(CFG.port, CFG.host, () => {
+    console.log('Thăng Long Hub v4 · http://' + (CFG.host === '0.0.0.0' ? 'localhost' : CFG.host) + ':' + CFG.port);
+    console.log('LLM: ' + CFG.llmMode + ' · Business API: ' + CFG.bizMode + ' · Khóa API: ' + (CFG.key ? 'đã cấu hình' : 'CHƯA có (chạy giả lập)'));
+    console.log('Dữ liệu: ' + (E.rows.length ? E.rows.length + ' khách' : 'chưa nạp') + ' · Thời gian thi: ' + (E.inContest() ? 'ĐANG TÍNH CREDIT' : 'ngoài giờ thi (gọi thử)'));
+  });
+});

@@ -1,0 +1,70 @@
+/*
+ * Adapter giả lập: dùng cho chế độ demo (không có server) và chạy thử khi BTC chưa mở phần Thi đấu.
+ * Không gọi mạng. Số điện thoại sinh ra là số giả, đánh dấu MOCK.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'));
+  else root.HubMock = factory(root.HubCore);
+})(typeof self !== 'undefined' ? self : this, function (H) {
+  'use strict';
+  var TXT = {
+    FPT_PLAY: { t: 'Xem thể thao đỉnh cao cùng FPT Play', m: 'Chào @gender @name, FPT Telecom cảm ơn anh/chị đã đồng hành cùng Internet FPT. Gia đình mình có thể xem trọn các giải bóng đá, thể thao lớn và kho phim đặc sắc trên FPT Play ngay trên đường truyền đang dùng. Ưu đãi dành riêng cho khách hàng thân thiết, nhân viên sẽ báo chi tiết. Anh/chị trả lời "PLAY" để được tư vấn nhé!', p: 'Mùa giải mới đã sẵn sàng trên FPT Play! Khách hàng đang dùng Internet FPT tại Hà Nội có thể kích hoạt nhanh, xem thể thao trực tiếp, phim truyện và chương trình thiếu nhi trên mọi thiết bị trong nhà. Nhắn tin cho Fanpage để được tư vấn gói phù hợp với gia đình bạn.' },
+    CAMERA: { t: 'An tâm trông nhà với FPT Camera', m: 'Chào @gender @name, FPT Telecom gợi ý giải pháp FPT Camera giúp anh/chị theo dõi nhà, cửa hàng mọi lúc qua điện thoại, lưu trữ Cloud an toàn, cảnh báo khi có chuyển động. Lắp trên đường truyền FPT đang dùng, kỹ thuật viên hỗ trợ tận nơi. Ưu đãi dành riêng cho khách hàng thân thiết, nhân viên sẽ báo chi tiết. Trả lời "CAM" để được tư vấn ạ!', p: 'FPT Camera: an tâm trông nhà, trông cửa hàng từ xa. Xem trực tiếp trên điện thoại, lưu trữ Cloud, cảnh báo chuyển động thông minh. Khách hàng đang dùng Internet FPT tại Hà Nội được kỹ thuật viên khảo sát và lắp đặt tận nơi. Nhắn Fanpage để đặt lịch.' },
+    WIFI7: { t: 'Nâng cấp Wi-Fi 7, mạng khỏe cả nhà', m: 'Chào @gender @name, khu vực nhà mình đã sẵn sàng hạ tầng mới của FPT Telecom. Nâng cấp lên thiết bị Wi-Fi 7 giúp kết nối ổn định hơn, phủ sóng tốt hơn, nhiều thiết bị dùng cùng lúc vẫn mượt. Ưu đãi dành riêng cho khách hàng thân thiết, nhân viên sẽ báo chi tiết. Anh/chị trả lời "WIFI7" để kỹ thuật viên hẹn lịch nhé!', p: 'Hạ tầng thế hệ mới của FPT Telecom đã phủ nhiều phường tại Hà Nội. Nâng cấp thiết bị Wi-Fi 7 để mạng ổn định, phủ sóng rộng, cả nhà học tập, làm việc, giải trí cùng lúc. Nhắn Fanpage để kiểm tra địa chỉ của bạn.' },
+    GIU_CHAN: { t: 'Tri ân khách hàng thân thiết', m: 'Chào @gender @name, FPT Telecom trân trọng cảm ơn anh/chị đã tin dùng dịch vụ. Chúng tôi có chương trình tri ân dành riêng cho khách hàng thân thiết khi gia hạn hoặc nâng cấp dịch vụ, kèm kiểm tra chất lượng đường truyền miễn phí tại nhà. Nhân viên sẽ liên hệ báo chi tiết. Anh/chị trả lời "TRIAN" để được hỗ trợ sớm ạ!', p: 'Tri ân khách hàng thân thiết của FPT Telecom Hà Nội: kiểm tra chất lượng đường truyền tại nhà, tư vấn gói phù hợp nhu cầu, ưu đãi khi gia hạn. Nhắn Fanpage để được hỗ trợ.' }
+  };
+  function create(opt) {
+    opt = opt || {};
+    var R = H.rng(opt.seed || 99), now = opt.now || function () { return Date.now(); };
+    var subs = {};
+    function usage(body, outBase) { var pin = Math.ceil(JSON.stringify(body.messages).length / 2.2) + 260; return { prompt_tokens: pin, completion_tokens: Math.round(outBase * (0.8 + R() * 0.5)), total_tokens: 0 }; }
+    function reply(name, args, body, out) { return { ok: true, status: 200, json: { choices: [{ message: { role: 'assistant', content: '', tool_calls: [{ function: { name: name, arguments: JSON.stringify(args) } }] }, finish_reason: 'tool_calls' }], usage: usage(body, out) } }; }
+    return {
+      mode: opt.mode || 'demo',
+      now: now,
+      llm: async function (body) {
+        await wait(opt.delay == null ? 350 : opt.delay);
+        var name = body.tool_choice.function.name, u = body.messages[body.messages.length - 1].content;
+        if (name === 'soan_tin') {
+          var k = (u.match(/Nghiệp vụ chính: ([^(]+)/) || [])[1] || ''; var key = /Play/.test(k) ? 'FPT_PLAY' : /Camera/.test(k) ? 'CAMERA' : /Wi-Fi/.test(k) ? 'WIFI7' : 'GIU_CHAN';
+          return reply(name, { tin_nhan: TXT[key].m, tieu_de: TXT[key].t, bai_fanpage: TXT[key].p }, body, 640);
+        }
+        if (name === 'kich_ban') {
+          var play = /FPT Play/.test(u.split('Nghiệp vụ đề xuất')[1] || ''), wifi = /Wi-Fi 7/.test(u.split('Nghiệp vụ đề xuất')[1] || ''), cam = /Camera/.test(u.split('Nghiệp vụ đề xuất')[1] || '');
+          var prod = wifi ? 'thiết bị Wi-Fi 7' : play ? 'FPT Play' : cam ? 'FPT Camera' : 'chương trình tri ân khách hàng thân thiết';
+          return reply(name, {
+            mo_dau: 'Dạ em chào anh/chị, em gọi từ FPT Telecom Hà Nội. Em thấy nhà mình đang dùng Internet FPT' + (/rớt phiên/.test(u) ? ' và thời gian gần đây đường truyền hay bị rớt' : '') + ', em xin phép 2 phút giới thiệu ' + prod + ' ạ.',
+            kham_pha: ['Nhà mình hiện có khoảng bao nhiêu thiết bị dùng mạng cùng lúc ạ?', wifi ? 'Anh/chị hay bị chập chờn ở phòng nào trong nhà?' : play ? 'Gia đình mình hay xem thể thao hay phim truyện nhiều hơn ạ?' : 'Anh/chị có cần theo dõi nhà hoặc cửa hàng khi vắng nhà không ạ?'],
+            loi_ich: wifi ? ['Kết nối ổn định hơn, nhiều thiết bị dùng cùng lúc vẫn mượt', 'Tận dụng hạ tầng mới đã sẵn sàng tại khu vực'] : play ? ['Xem trực tiếp các giải thể thao lớn', 'Dùng ngay trên đường truyền FPT đang có'] : ['Xem trực tiếp qua điện thoại, lưu trữ Cloud', 'Kỹ thuật viên lắp đặt tận nơi'],
+            xu_ly: ['Nếu anh/chị bận, em xin phép hẹn lại khung giờ thuận tiện ạ.', 'Về chi phí, em sẽ báo đúng chính sách ưu đãi hiện hành dành cho khách hàng thân thiết ạ.'],
+            chot: 'Nếu anh/chị đồng ý, em lên đơn và hẹn kỹ thuật viên qua trong 24 giờ tới nhé ạ?'
+          }, body, 700);
+        }
+        if (name === 'goi_y') {
+          var q = (u.split('Khách vừa nói:')[1] || '').toLowerCase(), it = 'khac', hand = false, tl = 'Dạ, em cảm ơn anh/chị đã chia sẻ. Em xin phép tư vấn thêm để anh/chị chọn phương án phù hợp nhất ạ.';
+          if (/giá|bao nhiêu|tiền/.test(q)) { it = 'hoi_gia'; tl = 'Dạ, chi phí em sẽ báo chính xác theo chính sách ưu đãi hiện hành cho khách hàng thân thiết. Anh/chị cho em xin khung giờ thuận tiện để em báo chi tiết nhé ạ.'; }
+          if (/được|đồng ý|lắp|ok|làm luôn/.test(q)) { it = 'dong_y_mua'; tl = 'Dạ em cảm ơn anh/chị. Em lên đơn ngay và hẹn kỹ thuật viên qua lắp đặt, anh/chị muốn khung sáng hay chiều ạ?'; }
+          if (/rẻ hơn|nhà mạng|bên kia|chỗ khác/.test(q)) { it = 'tu_choi'; tl = 'Dạ em hiểu ạ. Với khách hàng đang dùng FPT, nhà mình được giữ nguyên đường truyền, không phải lắp lại, và có ưu đãi riêng. Em gửi anh/chị thông tin chi tiết để tham khảo nhé.'; }
+          if (/bực|khiếu nại|tổng đài|không ai|chán|tệ/.test(q)) { it = 'khieu_nai'; hand = true; tl = 'Dạ em rất xin lỗi vì trải nghiệm chưa tốt. Em chuyển ngay bộ phận chăm sóc khách hàng và kỹ thuật xử lý dứt điểm cho anh/chị trong hôm nay ạ.'; }
+          return reply(name, { tra_loi: tl, y_dinh: it, chuyen_nguoi: hand, ly_do: hand ? 'Khách bức xúc về chất lượng dịch vụ' : '' }, body, 260);
+        }
+        return reply(name, {}, body, 200);
+      },
+      biz: async function (ep, payload) {
+        await wait(opt.delay == null ? 200 : opt.delay / 2);
+        if (ep === 'ai_thuc_chien/cus360/data-ai') {
+          var data = (payload.hash_ids || []).filter(function () { return R() < 0.93; }).map(function (id) { return { hash_id: id, phone: '09' + String(Math.floor(R() * 1e8)).padStart(8, '0'), name: 'Khách ' + id.slice(-3), gender: R() < 0.5 ? 'Nam' : 'Nữ', _mock: true }; });
+          return { ok: true, status: 200, json: { status: 200, status_description: 'MOCK', set_attributes: { data: data }, tracing_id: 'mock-' + Math.floor(R() * 1e9) } };
+        }
+        if (ep === 'ai_thuc_chien/campaigns/create') return { ok: true, status: 200, json: { status: 202, status_description: 'pending_data (MOCK)', set_attributes: { campaign_id: Math.floor(R() * 1e5) }, tracing_id: 'mock-' + Math.floor(R() * 1e9) } };
+        if (ep === 'ai_thuc_chien/fb/posts/create') return { ok: true, status: 200, json: { status: 200, status_description: 'MOCK', set_attributes: { post_id: 'mock_' + Math.floor(R() * 1e9) }, tracing_id: 'mock' } };
+        if (ep === 'ai_thuc_chien/saleplatform/order-detail') return { ok: true, status: 200, json: { status: 200, set_attributes: { Code: 200, Data: { Total: [264000, 330000, 440000, 660000, 1188000][Math.floor(R() * 5)] } }, tracing_id: 'mock' } };
+        return { ok: true, status: 200, json: { status: 200, set_attributes: { items: [] } } };
+      },
+      submit: async function (phone) { await wait(80); subs[phone] = { phone: phone, status: R() < 0.93 ? 'lead' : 'not_lead', created_at: new Date(now()).toISOString() }; return { ok: true, status: 201, json: { phone: phone, status: 'checking' } }; },
+      submissions: async function () { await wait(80); return { ok: true, status: 200, json: { items: Object.keys(subs).map(function (k) { return subs[k]; }), total: Object.keys(subs).length } }; }
+    };
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  return { create: create, TXT: TXT };
+});
