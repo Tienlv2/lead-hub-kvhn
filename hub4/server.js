@@ -108,6 +108,7 @@ const ROUTES = {
   'POST /api/outcome': async req => { const b = await json(req); return E.outcome(b.id, b); },
   'POST /api/order': async req => { const b = await json(req); return E.order(b.id, b); },
   'POST /api/sync': async () => E.sync(),
+  'POST /api/dw': async req => { const b = await json(req); return E.setDw(b.id, b.on, b.by); },
   'POST /api/settings': async req => E.settings(await json(req)),
   'POST /api/mode': async req => { const b = await json(req); if (b.llm) CFG.llmMode = b.llm === 'live' && CFG.key ? 'live' : 'mock'; if (b.biz) CFG.bizMode = b.biz === 'live' && CFG.key ? 'live' : 'mock'; E.say('DW7', 'Chế độ kết nối: LLM ' + CFG.llmMode + ', Business API ' + CFG.bizMode + '.', { kind: 'info' }); E.evidence('human', 'mode', null, { llm: CFG.llmMode, biz: CFG.bizMode }); return adapter.mode; },
   'POST /api/reset': async req => { const b = await json(req); if (b.confirm !== 'XOA') throw new Error('Cần xác nhận'); E.reset(); return { ok: true }; },
@@ -117,6 +118,12 @@ const ROUTES = {
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   if (CFG.pin && u.pathname.startsWith('/api/') && req.headers['x-pin'] !== CFG.pin) return send(res, 401, { error: 'Cần mã PIN truy cập' });
+  if (req.method === 'GET' && u.pathname.startsWith('/assets_v4/')) {
+    const root = path.join(DIR, '..', 'assets_v4'), f = path.normalize(path.join(root, decodeURIComponent(u.pathname.slice('/assets_v4/'.length))));
+    if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, 'Không có file', 'text/plain; charset=utf-8');
+    res.writeHead(200, { 'Content-Type': /\.png$/i.test(f) ? 'image/png' : /\.js$/i.test(f) ? 'text/javascript; charset=utf-8' : 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(fs.readFileSync(f));
+  }
   if (req.method === 'GET' && STATIC[u.pathname]) {
     const f = STATIC[u.pathname]; if (!fs.existsSync(f)) return send(res, 404, 'Chưa build index_4.html: chạy node hub4/build.js', 'text/plain; charset=utf-8');
     return send(res, 200, fs.readFileSync(f), 'text/html; charset=utf-8');

@@ -44,6 +44,7 @@ hub4/
   server.js       HTTP + adapter LLM/Business API thật của BTC, giới hạn 55 yêu cầu/phút
   web/            giao diện; node hub4/build.js ghép thành ../index_4.html
   data/           (không commit) dữ liệu khách, state.json, evidence.jsonl
+../assets_v4/     poster đội, ảnh 8 thành viên (lấy từ Hub 3.2, dùng chung cho app và slide)
 ```
 
 ## Điểm kỹ thuật chính
@@ -63,4 +64,4 @@ hub4/
 - Định dạng phản hồi của `cus360/data-ai` và `team/submissions`. Code đọc linh hoạt theo tên trường, nhưng cần chạy thử 1 lần khi BTC mở phần Thi đấu.
 - Giá tham chiếu từng sản phẩm, nhập ở Cài đặt, dùng để ước tính doanh thu.
 - Định mức thủ công dùng để so sánh trước và sau.
-- Phân vai 8 người.
+- Phân vai 8 người (mặc định: Hằng là sale ca chiều, Vân phụ trách vận hành hệ thống và dữ liệu).

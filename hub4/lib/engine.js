@@ -15,31 +15,46 @@
   var MODEL = 'hosted_vllm/Qwen/Qwen3.5-35B-A3B-FP8';
   var DW = [
     { id: 'DW1', name: 'Dữ liệu số', layer: 1, layerName: 'Dữ liệu', auto: 'Tự động', job: 'Làm sạch 20.000+ dòng, loại khách CSAT 1–2, lấy liên hệ có kiểm soát từ Cus360 (chỉ cho khách đã chọn)', ownerRole: 'ops' },
-    { id: 'DW2', name: 'Phân tích số', layer: 2, layerName: 'Phân tích', auto: 'Tự động, người duyệt đợt', job: 'Chấm điểm 4 nghiệp vụ cho từng khách, gợi ý combo, chọn đợt tiếp cận theo hạn mức', ownerRole: 'lead' },
+    { id: 'DW2', name: 'Phân tích số', layer: 2, layerName: 'Phân tích', auto: 'Tự động, người duyệt đợt', job: 'Chấm điểm 4 nghiệp vụ cho từng khách, gợi ý combo, chọn đợt tiếp cận theo hạn mức', ownerRole: 'ops' },
     { id: 'DW3', name: 'Nội dung số', layer: 3, layerName: 'Tiếp cận', auto: 'AI soạn, người duyệt', job: 'Soạn tin Zalo, bài Fanpage theo từng phân khúc bằng LLM nội bộ BTC', ownerRole: 'cs' },
     { id: 'DW4', name: 'Tiếp cận số', layer: 3, layerName: 'Tiếp cận', auto: 'Tự động', job: 'Tạo chiến dịch Zalo megapush, đăng Fanpage qua SOP, giới hạn 1 lần/khách/ngày', ownerRole: 'cs' },
     { id: 'DW5', name: 'Tư vấn số', layer: 4, layerName: 'Chuyển đổi', auto: 'AI gợi ý, sale quyết', job: 'Soạn kịch bản gọi cho từng khách, gợi ý trả lời khi khách hỏi, nhận diện ý định', ownerRole: 'sale' },
-    { id: 'DW6', name: 'Điều phối số', layer: 4, layerName: 'Chuyển đổi', auto: 'Tự động', job: 'Giao khách cho sale theo tải, đếm SLA, gửi số lên BTC khi khách quan tâm, xác minh đơn sale lên qua SOP (App) hoặc AM', ownerRole: 'lead' },
+    { id: 'DW6', name: 'Điều phối số', layer: 4, layerName: 'Chuyển đổi', auto: 'Tự động', job: 'Giao khách cho sale theo tải, đếm SLA, gửi số lên BTC khi khách quan tâm, xác minh đơn sale lên qua SOP (App) hoặc AM', ownerRole: 'sale' },
     { id: 'DW7', name: 'Kiểm soát số', layer: 5, layerName: 'Kiểm soát', auto: 'Tự động, có quyền dừng', job: 'Chặn nội dung vi phạm, che dữ liệu cá nhân trước khi gọi LLM, trần credit tự ngắt', ownerRole: 'lead' },
-    { id: 'DW8', name: 'Thư ký số', layer: 5, layerName: 'Kiểm soát', auto: 'Tự động', job: 'Tổng hợp phễu, chi phí, bảng điểm BTC, log minh chứng theo mã khách', ownerRole: 'ops' }
+    { id: 'DW8', name: 'Thư ký số', layer: 5, layerName: 'Kiểm soát', auto: 'Tự động', job: 'Tổng hợp phễu, chi phí, bảng điểm BTC, log minh chứng theo mã khách', ownerRole: 'lead' }
   ];
   var LAYERS = ['', 'Dữ liệu', 'Phân tích', 'Tiếp cận', 'Chuyển đổi', 'Kiểm soát'];
+  /* Phân quyền theo vai trò (khi triển khai thật: đăng nhập tài khoản công ty) */
+  var PERMS = [
+    ['wave', 'Duyệt và tạo đợt khách'], ['content', 'Soạn, duyệt nội dung'], ['launch', 'Gửi chiến dịch, giao sale'], ['sell', 'Gọi khách, xem số, lên đơn'],
+    ['budget', 'Trần credit, công tắc dừng'], ['dw', 'Bật/tạm dừng Digital Worker'], ['config', 'Cấu hình kết nối, kênh SOP'], ['users', 'Quản lý người dùng, phân quyền'], ['data', 'Nạp dữ liệu, xóa dữ liệu'], ['audit', 'Xem, xuất log minh chứng']
+  ];
+  var ROLE_PERMS = {
+    lead: ['wave', 'content', 'launch', 'sell', 'budget', 'dw', 'config', 'users', 'data', 'audit'],
+    ops: ['wave', 'dw', 'config', 'data', 'audit'],
+    cs: ['content', 'launch', 'sell', 'audit'],
+    sale: ['sell'],
+    tech: ['sell']
+  };
+  var LOCKED_DW = ['DW7', 'DW8'];
   var OUTCOMES = {
     quan_tam: ['Quan tâm, hẹn tư vấn', 'info', true], dong_y: ['Đồng ý, lên đơn SOP/AM', 'ok', true], hen_lai: ['Hẹn gọi lại', 'warn', false],
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
+  var ROSTER_VER = 5;
   var ROSTER = [
-    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối' },
-    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Sale chốt đơn · ca sáng' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'sale', title: 'Sale chốt đơn · ca sáng' },
-    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều' },
-    { id: 'u5', name: 'Trần Hồng Vân', role: 'sale', title: 'Sale chốt đơn · ca chiều' },
-    { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'tech', title: 'Điều phối kỹ thuật lắp đặt' },
-    { id: 'u8', name: 'Nguyễn Thị Thu Hằng', role: 'ops', title: 'Vận hành hệ thống, dữ liệu' }
+    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2' },
+    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
+    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14' },
+    { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22' },
+    { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17' },
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'thangcv' },
+    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2' }
   ];
-  var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật', ops: 'Vận hành' };
+  var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật (kiêm tư vấn)', ops: 'Vận hành' };
+  var TECH_PRODUCTS = ['WIFI7', 'CAMERA'];
 
   function defaults(now) {
     return {
@@ -47,7 +62,7 @@
       cfg: {
         budget: 12, softPct: 0.8, kill: false, priceIn: 3, priceOut: 24, prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 150, quota: { FPT_PLAY: 50, CAMERA: 25, WIFI7: 50, GIU_CHAN: 25 }, submitPolicy: 'engaged', slaMin: 15,
-        sopEmail: '', zaloPageId: '', fbPageId: '', roster: ROSTER.slice(), maxPerDay: 1,
+        sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
         baseline: { analyzeMinPer1000: 90, writeMinPerMsg: 6, scriptMinPerCus: 5, reportMinPerDay: 60, salaryPerHour: 85000, contactPerSaleDay: 50 },
         others: [
@@ -72,6 +87,9 @@
     var st = this.ad.load ? await this.ad.load() : null;
     this.S = st && st.v === 4 ? st : defaults(this.ad.now());
     var base = defaults(this.ad.now()).cfg;
+    if (!this.S.cfg.perms) this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS));
+    if (!this.S.cfg.dwOff) this.S.cfg.dwOff = {};
+    if (this.S.cfg.rosterVer !== ROSTER_VER) { this.S.cfg.roster = ROSTER.map(function (u) { return Object.assign({}, u); }); this.S.cfg.rosterVer = ROSTER_VER; }
     Object.keys(base).forEach(function (k) { if (this.S.cfg[k] == null) this.S.cfg[k] = base[k]; }, this);
     if (this.ad.loadRows) { var rows = await this.ad.loadRows(); if (rows && rows.length) this._index(rows); }
     return this;
@@ -79,6 +97,19 @@
   P._save = function () { if (this.ad.save) this.ad.save(this.S); };
   P._id = function (p) { return p + (this.S.seq++); };
   P.now = function () { return this.ad.now(); };
+  P._dwOn = function (id) {
+    if (this.S.cfg.dwOff && this.S.cfg.dwOff[id] && LOCKED_DW.indexOf(id) < 0) {
+      var d = DW.filter(function (x) { return x.id === id; })[0];
+      throw new Error(id + ' ' + (d ? d.name : '') + ' đang tạm dừng. Bật lại ở Quản trị hệ thống.');
+    }
+  };
+  P.setDw = function (id, on, by) {
+    if (LOCKED_DW.indexOf(id) > -1) throw new Error(id + ' là lớp kiểm soát bắt buộc, không được tắt');
+    this.S.cfg.dwOff = this.S.cfg.dwOff || {}; this.S.cfg.dwOff[id] = !on;
+    this.say(id, on ? 'Đã hoạt động trở lại theo lệnh của ' + (by || 'quản trị') + '.' : 'Tạm dừng theo lệnh của ' + (by || 'quản trị') + '. Việc của em chuyển cho con người xử lý.', { kind: on ? 'ok' : 'warn' });
+    this.evidence('human', 'dw_toggle', null, { dw: id, on: !!on, by: by || null });
+    this._save(); return this.S.cfg.dwOff;
+  };
   P.inContest = function () { var t = this.now(); return t >= Date.parse(this.S.cfg.contestStart) && t < Date.parse(this.S.cfg.contestEnd); };
 
   /* ---------- phòng chat DW + log minh chứng ---------- */
@@ -154,6 +185,7 @@
   /* ---------- DW2 + DW1: tạo đợt, lấy liên hệ ---------- */
   P.makeWave = async function (o) {
     o = o || {};
+    this._dwOn('DW2'); this._dwOn('DW1');
     if (!this.items.length) throw new Error('Chưa nạp dữ liệu khách hàng');
     var skip = {}; Object.keys(this.S.cus).forEach(function (k) { skip[k] = 1; });
     var w = H.pickWave(this.items, { size: o.size || this.S.cfg.waveSize, quota: o.quota || this.S.cfg.quota, skip: skip, products: o.products });
@@ -187,6 +219,7 @@
   var TOOL_MSG = { type: 'function', function: { name: 'soan_tin', description: 'Trả về một mẫu tin Zalo cho cả phân khúc', parameters: { type: 'object', properties: { tin_nhan: { type: 'string', description: 'Tin Zalo 3–4 câu ngắn, bắt đầu "Chào @gender @name,". Nêu 2 lợi ích và mời khách trả lời tin.' }, tieu_de: { type: 'string', description: 'Tiêu đề ngắn' }, bai_fanpage: { type: 'string', description: 'Bài Fanpage 4–6 câu, không cá nhân hóa' } }, required: ['tin_nhan', 'tieu_de', 'bai_fanpage'] } } };
   var SYS_MSG = 'Bạn là DW Nội dung số của FPT Telecom Khu vực Hà Nội. Viết tiếng Việt chuẩn mực, thân thiện, xưng "FPT Telecom". Chỉ nói về sản phẩm, dịch vụ của FPT Telecom. Tuyệt đối không nhắc tên nhà mạng hay dịch vụ khác. Không bịa giá hay khuyến mại cụ thể: viết "ưu đãi dành riêng cho khách hàng thân thiết, nhân viên sẽ báo chi tiết". Không yêu cầu khách cung cấp CCCD hay mật khẩu. Không đưa con số (số kênh, tốc độ, phần trăm, số tháng), không hứa "miễn phí" hay "tặng", không nhắc hạng thành viên. Viết một lần, không cần đếm ký tự, không nháp nhiều phương án.';
   P.genContent = async function (waveId) {
+    this._dwOn('DW3');
     var wave = this.S.waves.filter(function (w) { return w.id === waveId; })[0];
     if (!wave) throw new Error('Không có đợt ' + waveId);
     var groups = {};
@@ -248,6 +281,7 @@
     var wave = this.S.waves.filter(function (w) { return w.id === waveId; })[0];
     if (!wave) throw new Error('Không có đợt');
     var tpls = this.S.tpls.filter(function (t) { return t.wave === waveId && t.status === 'da_duyet'; });
+    if (channel !== 'call') this._dwOn('DW4');
     if (!tpls.length && channel !== 'call') throw new Error('Chưa có mẫu nào được duyệt');
     var c = this.S.cfg, day = new Date(this.now()), self = this, made = 0, sent = 0;
     if (channel !== 'call') {
@@ -278,6 +312,7 @@
   P._canContact = function (x) { var d = 24 * 3600e3; return !x.lastContact || this.now() - x.lastContact > d || x.contacts < this.S.cfg.maxPerDay; };
   P.fbPost = async function (tplId) {
     var t = this.S.tpls.filter(function (x) { return x.id === tplId; })[0];
+    this._dwOn('DW4');
     if (!t || t.status !== 'da_duyet') throw new Error('Mẫu chưa được duyệt');
     var chk = H.compliance(t.post); if (!chk.ok) throw new Error('DW7 chặn bài: ' + chk.issues.map(function (x) { return x.msg; }).join('; '));
     var r = await this.ad.biz('ai_thuc_chien/fb/posts/create', { email: this.S.cfg.sopEmail, pages_id: [String(this.S.cfg.fbPageId)], status: 'visiable', is_allow_message: true, content: t.post });
@@ -289,8 +324,10 @@
   };
 
   /* ---------- DW6 Điều phối: giao khách cho sale ---------- */
-  P.sales = function () { return this.S.cfg.roster.filter(function (u) { return u.role === 'sale' && u.on !== false; }); };
+  /* người nhận khách: sale nhận mọi nghiệp vụ; kỹ thuật kiêm tư vấn nhận Wi-Fi 7, Camera */
+  P.sales = function () { return this.S.cfg.roster.filter(function (u) { return (u.role === 'sale' || u.role === 'tech') && u.on !== false; }); };
   P.assign = async function (waveId) {
+    if (this.S.cfg.dwOff && this.S.cfg.dwOff.DW6) { this.say('DW7', 'DW6 đang tạm dừng: Chỉ huy tự giao khách cho sale.', { kind: 'warn' }); return 0; }
     var sales = this.sales(); if (!sales.length) return 0;
     var load = {}; sales.forEach(function (s) { load[s.id] = 0; });
     var all = Object.values(this.S.cus);
@@ -298,12 +335,13 @@
     var todo = all.filter(function (x) { return !x.sale && x.phone && (!waveId || x.wave === waveId); }).sort(function (a, b) { return b.score - a.score; });
     var self = this;
     todo.forEach(function (x) {
-      var s = sales.slice().sort(function (a, b) { return load[a.id] - load[b.id]; })[0];
+      var pool = sales.filter(function (u) { return u.role === 'sale' || TECH_PRODUCTS.indexOf(x.best) > -1; });
+      var s = (pool.length ? pool : sales).slice().sort(function (a, b) { return load[a.id] - load[b.id]; })[0];
       x.sale = s.id; x.assignedAt = self.now(); x.dueAt = self.now() + self.S.cfg.slaMin * 60e3; load[s.id]++;
       x.hist.push({ t: self.now(), who: 'DW6', what: 'Giao cho ' + s.name });
     });
     if (todo.length) {
-      this.say('DW6', 'Giao ' + todo.length + ' khách cho ' + sales.length + ' sale, cân theo tải, điểm cao gọi trước. Mỗi khách có kịch bản riêng do DW5 soạn khi sale mở hồ sơ.', { to: 'human', kind: 'ok' });
+      this.say('DW6', 'Giao ' + todo.length + ' khách cho ' + sales.length + ' người (sale nhận mọi nghiệp vụ, kỹ thuật nhận thêm khách Wi-Fi 7 và Camera), cân theo tải, điểm cao gọi trước. Mỗi khách có kịch bản riêng do DW5 soạn khi sale mở hồ sơ.', { to: 'human', kind: 'ok' });
       this.evidence('DW6', 'assign', null, { n: todo.length, load: load });
     }
     this._save(); return todo.length;
@@ -314,6 +352,7 @@
   P.script = async function (id) {
     var x = this.S.cus[id], it = this.byId[id]; if (!x) throw new Error('Không có khách');
     if (x.script) return x.script;
+    this._dwOn('DW5');
     var prof = it ? H.promptProfile(it.c, it.r) : 'Nghiệp vụ: ' + H.PRODUCTS[x.best].name;
     var sysS = 'Bạn là DW Tư vấn số, soạn kịch bản gọi cho sale FPT Telecom Hà Nội. Xưng "em", gọi khách "anh/chị". Ngắn, tự nhiên, đúng dữ liệu. Chỉ sản phẩm FPT, không nhắc nhà mạng khác, không bịa giá, không hứa tặng hay miễn phí, không nêu hạng thành viên hay thuật ngữ kỹ thuật nội bộ. Viết một lần, không nháp.';
     var msgs = [{ role: 'system', content: sysS }, { role: 'user', content: 'Hồ sơ khách (ẩn danh):\n' + prof }];
@@ -334,6 +373,7 @@
   var TOOL_ASSIST = { type: 'function', function: { name: 'goi_y', description: 'Gợi ý câu trả lời cho sale', parameters: { type: 'object', properties: { tra_loi: { type: 'string', description: 'Câu sale nên nói, dưới 300 ký tự' }, y_dinh: { type: 'string', enum: ['hoi_gia', 'quan_tam', 'dong_y_mua', 'tu_choi', 'khieu_nai', 'hoi_ky_thuat', 'khac'] }, chuyen_nguoi: { type: 'boolean', description: 'true nếu cần DVKH, kỹ thuật hoặc quản lý xử lý' }, ly_do: { type: 'string' } }, required: ['tra_loi', 'y_dinh', 'chuyen_nguoi'] } } };
   P.assist = async function (id, text) {
     var x = this.S.cus[id], it = this.byId[id]; if (!x) throw new Error('Không có khách');
+    this._dwOn('DW5');
     var clean = String(text || '').replace(/0[35789][\d\s.]{8,11}/g, '[SĐT]').slice(0, 600);
     var prof = it ? H.promptProfile(it.c, it.r) : '';
     var sysA = 'Bạn là DW Tư vấn số hỗ trợ sale FPT Telecom trong cuộc gọi. Chỉ nói về sản phẩm FPT. Khách nhắc nhà mạng khác: không bình luận, quay về lợi ích của FPT. Không bịa giá, không hứa miễn phí hay tặng: nói nhân viên sẽ báo theo chính sách hiện hành. Khách khiếu nại hoặc bức xúc: chuyen_nguoi=true.';
@@ -440,7 +480,7 @@
     Object.keys(patch || {}).forEach(function (k) { if (k in c) c[k] = patch[k]; });
     if (patch && 'kill' in patch) this.say('DW7', patch.kill ? 'Chỉ huy bật công tắc DỪNG: mọi lượt gọi LLM bị từ chối.' : 'Chỉ huy mở lại LLM.', { kind: patch.kill ? 'bad' : 'ok' });
     if (patch && 'budget' in patch) { this._softWarned = false; this.say('DW7', 'Trần ngân sách mới: ' + c.budget + ' USD.', { kind: 'info' }); }
-    this.evidence('human', 'settings', null, { keys: Object.keys(patch || {}) });
+    this.evidence('human', 'settings', null, { keys: Object.keys(patch || {}).filter(function (k) { return k !== '_by'; }), by: patch && patch._by || null });
     this._save(); return c;
   };
 
@@ -461,8 +501,21 @@
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
       llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), board: this.leaderboard(), prod: this.productivity(),
-      viol: S.viol.slice(-50), evCount: S.ev.length, lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
+      viol: S.viol.slice(-50), evCount: S.ev.length, audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
     };
+  };
+  P.health = function () {
+    var ev = this.S.ev, last = function (act) { for (var i = ev.length - 1; i >= 0; i--) if (ev[i].action === act) return ev[i]; return null; };
+    var mode = this.ad.mode || {}, llmMode = typeof mode === 'object' ? mode.llm : 'demo', biz = typeof mode === 'object' ? mode.biz : 'demo';
+    var l = last('llm_call'), c = last('cus360_lookup'), z = last('zalo_campaign'), f = last('fb_post'), s = last('submit_lead'), o = last('verify_order');
+    return [
+      { k: 'LLM nội bộ BTC (Qwen3.5)', mode: llmMode, last: l && l.t, ok: !!l, note: this.S.llm.calls + ' lượt · ' + (this.S.llm.retries || 0) + ' thử lại · ' + this.S.llm.blocked + ' bị chặn' },
+      { k: 'Cus360 data-ai (lấy số liên hệ)', mode: biz, last: c && c.t, ok: !c || !!(c.detail && c.detail.found) },
+      { k: 'SOP Zalo megapush', mode: biz, last: z && z.t, ok: !z || z.detail.status === 'da_tao', note: this.S.cfg.sopEmail ? 'Email SOP: đã khai báo' : 'Chưa khai báo email SOP' },
+      { k: 'SOP Fanpage', mode: biz, last: f && f.t, ok: !f || !!f.detail.ok },
+      { k: 'Gửi số BTC (submissions)', mode: biz, last: s && s.t, ok: !s || !!s.detail.ok },
+      { k: 'Tra đơn (SOP/AM qua API BTC)', mode: biz, last: o && o.t, ok: !o || !!o.detail.verified }
+    ];
   };
   P.reset = function () { this.S = defaults(this.now()); this._save(); };
 
@@ -507,6 +560,6 @@
     return { start_time_frame: day + ' ' + pad(sh) + ':' + pad(sm) + ':00', end_time_frame: day + ' 20:00:00' };
   }
 
-  Engine.DW = DW; Engine.OUTCOMES = OUTCOMES; Engine.ROSTER = ROSTER; Engine.MODEL = MODEL; Engine.extractContacts = extractContacts; Engine.mask = mask;
+  Engine.DW = DW; Engine.PERMS = PERMS; Engine.ROLE_PERMS = ROLE_PERMS; Engine.OUTCOMES = OUTCOMES; Engine.ROSTER = ROSTER; Engine.MODEL = MODEL; Engine.extractContacts = extractContacts; Engine.mask = mask;
   return Engine;
 });

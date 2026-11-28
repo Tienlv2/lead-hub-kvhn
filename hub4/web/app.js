@@ -19,14 +19,52 @@
     call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', credit: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
     board: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
     scale: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>'
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', org: '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/>',
+    admin: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><circle cx="12" cy="11" r="2.5"/><path d="M8.5 16.5a4 4 0 0 1 7 0"/>'
   };
   function ic(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>'; }
+  /* nhận diện chặng 2: AI Agent 8 màu, logo, ảnh đội */
+  var ASSET = 'assets_v4/';
+  var AG = {
+    DW1: { c: '#3B82F6', c2: '#93C5FD', ic: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3', say: 'Em làm sạch tệp, lấy số đúng khách đã chọn' },
+    DW2: { c: '#16A34A', c2: '#4ADE80', ic: 'M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 20V4', say: 'Em chấm điểm 4 nghiệp vụ cho từng khách' },
+    DW3: { c: '#EA580C', c2: '#FDBA74', ic: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', say: 'Em soạn tin theo từng phân khúc' },
+    DW4: { c: '#DB2777', c2: '#F9A8D4', ic: 'M3 11l15-6v14L3 13zM7 13v5a2 2 0 0 0 4 0v-4', say: 'Em gửi Zalo, đăng Fanpage đúng khung giờ' },
+    DW5: { c: '#E11D48', c2: '#FDA4AF', ic: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', say: 'Em soạn kịch bản, gợi ý sale khi khách hỏi' },
+    DW6: { c: '#CA8A04', c2: '#FDE047', ic: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z', say: 'Em giao khách cho sale, gửi số lên BTC' },
+    DW7: { c: '#7C3AED', c2: '#C4B5FD', ic: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', say: 'Em chặn vi phạm, giữ trần ngân sách' },
+    DW8: { c: '#0891B2', c2: '#67E8F9', ic: 'M3 3v18h18M7 16v-4M12 16V8M17 16v-6', say: 'Em tổng hợp phễu, bảng điểm, minh chứng' }
+  };
+  var AGN = 0;
+  function agSvg(id, sz) {
+    var g = AG[id] || AG.DW8, k = 'agr' + (++AGN);
+    return '<svg class="bot" width="' + sz + '" height="' + sz + '" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + g.c2 + '"/><stop offset="1" stop-color="' + g.c + '"/></linearGradient></defs><line x1="32" y1="6" x2="32" y2="13" stroke="' + g.c + '" stroke-width="3" stroke-linecap="round"/><circle class="bot-ant" cx="32" cy="6" r="4" fill="' + g.c2 + '"/><rect x="5" y="25" width="6" height="12" rx="3" fill="' + g.c + '"/><rect x="53" y="25" width="6" height="12" rx="3" fill="' + g.c + '"/><rect x="10" y="13" width="44" height="36" rx="13" fill="url(#' + k + ')"/><rect x="16" y="21" width="32" height="17" rx="8.5" fill="#0B1530"/><circle class="bot-eye" cx="25" cy="29.5" r="3.6" fill="#7DF9FF"/><circle class="bot-eye" cx="39" cy="29.5" r="3.6" fill="#7DF9FF"/><rect x="26" y="42" width="12" height="3" rx="1.5" fill="#fff" opacity=".85"/><circle cx="50" cy="50" r="11" fill="#0B1530" stroke="' + g.c2 + '" stroke-width="2"/><g transform="translate(43 43) scale(.58)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + g.ic + '"/></g></svg>';
+  }
+  function logoSvg() {
+    return '<svg viewBox="0 0 48 48" role="img" aria-label="Thăng Long Hub"><rect width="48" height="48" rx="12" fill="#fff"/><path d="M24 7a17 17 0 0 1 14.7 8.5" stroke="#0A66B2" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M40.4 21.5A17 17 0 0 1 30 39.8" stroke="#F37021" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M24.5 41A17 17 0 0 1 8 27" stroke="#3FA34D" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M8.6 20A17 17 0 0 1 17 9" stroke="#0A66B2" stroke-width="6" fill="none" stroke-linecap="round" opacity=".35"/><circle cx="24" cy="24" r="6" fill="#F37021"/><path d="M24 18v-5M29.2 27l4.3 2.5M18.8 27l-4.3 2.5" stroke="#0B2747" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  }
+  function initials(n) { var p = String(n || '?').trim().split(/\s+/); return (p.length > 1 ? p[p.length - 2].charAt(0) + p[p.length - 1].charAt(0) : p[0].charAt(0)).toUpperCase(); }
+  function photo(u, sz) {
+    if (u && u.photo) return '<img class="ph" src="' + ASSET + 'team/' + esc(u.photo) + '.jpg" alt="" width="' + sz + '" height="' + sz + '" loading="lazy">';
+    return '<span class="ph ini" style="width:' + sz + 'px;height:' + sz + 'px;font-size:' + Math.round(sz * 0.38) + 'px">' + esc(initials(u ? u.name : '?')) + '</span>';
+  }
+  function actor(V) { var id = lsGet('tlh4_actor') || 'u1', r = V.cfg.roster; return r.filter(function (u) { return u.id === id; })[0] || r[0]; }
+  function can(V, p) { var u = actor(V); return !!(u && V.cfg.perms && V.cfg.perms[u.role] && V.cfg.perms[u.role].indexOf(p) > -1); }
+  var ACTPERM = { synth: 'data', upload: 'data', reset: 'data', wave: 'wave', content: 'content', approve: 'content', launch: 'launch', fbpost: 'launch', script: 'sell', assist: 'sell', outcome: 'sell', order: 'sell', reveal: 'sell', budget: 'budget', kill: 'budget', savecfg: 'config', mode: 'config', roster: 'users', perms: 'users', dwtoggle: 'dw' };
+  function byRole(V, role) { return V.cfg.roster.filter(function (u) { return u.role === role; })[0]; }
+  function lastMsg(V, ids) { for (var i = V.feed.length - 1; i >= 0; i--) if (ids.indexOf(V.feed[i].dw) > -1) return V.feed[i]; return null; }
+  function short(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+  var STRIP = { 'quan-tri': ['DW7', 'DW8'], 'du-lieu': ['DW1', 'DW2'], 'chien-dich': ['DW3', 'DW4', 'DW7'], 'ban-chot': ['DW5', 'DW6'], credit: ['DW7'], 'bang-diem': ['DW8'], 'tuan-thu': ['DW7', 'DW8'], 'hieu-qua': ['DW8'], 'cai-dat': ['DW7'] };
+  function aiStrip(V) {
+    var ids = STRIP[UI.view]; if (!ids) return '';
+    var m = lastMsg(V, ids), txt = m ? m.dw + ': ' + m.text : ids[0] + ': ' + AG[ids[0]].say;
+    return '<div class="aistrip"><span class="bots">' + ids.map(function (d) { return agSvg(d, 30); }).join('') + '</span><span class="tx">✨ ' + esc(short(txt, 190)) + '</span><button class="lnk" data-go="phong-dw">Phòng DW →</button></div>';
+  }
   var NAV = [
     ['g', 'Điều hành'], ['tong-quan', 'Trung tâm điều hành', 'home'], ['phong-dw', 'Phòng Digital Worker', 'room'],
     ['g', 'Quy trình bán'], ['du-lieu', 'Dữ liệu và phân tích', 'data'], ['chien-dich', 'Nội dung và chiến dịch', 'camp'], ['ban-chot', 'Bàn chốt đơn', 'call'],
     ['g', 'Kiểm soát'], ['credit', 'Credit và ngân sách', 'credit'], ['bang-diem', 'Bảng điểm BTC', 'board'], ['tuan-thu', 'Tuân thủ và minh chứng', 'shield'],
-    ['g', 'Lãnh đạo'], ['hieu-qua', 'Hiệu quả và nhân rộng', 'scale'], ['cai-dat', 'Cài đặt', 'gear']
+    ['g', 'Lãnh đạo và quản trị'], ['hieu-qua', 'Hiệu quả và nhân rộng', 'scale'], ['to-chuc', 'Sơ đồ tổ chức', 'org'], ['quan-tri', 'Quản trị hệ thống', 'admin'], ['cai-dat', 'Cài đặt vận hành', 'gear']
   ];
   var TABS = ['tong-quan', 'phong-dw', 'chien-dich', 'ban-chot', 'credit'];
   var TITLE = {}; NAV.forEach(function (n) { if (n[0] !== 'g') TITLE[n[0]] = n[1]; });
@@ -59,7 +97,7 @@
       case 'wave': return E.makeWave(b); case 'content': return E.genContent(b.wave); case 'approve': return E.approve(b.tpl, b.text, b.by);
       case 'launch': return E.launch(b.wave, b.channel); case 'fbpost': return E.fbPost(b.tpl); case 'assign': return E.assign();
       case 'script': return E.script(b.id); case 'assist': return E.assist(b.id, b.text); case 'outcome': return E.outcome(b.id, b);
-      case 'order': return E.order(b.id, b); case 'sync': return E.sync(); case 'settings': return E.settings(b);
+      case 'order': return E.order(b.id, b); case 'dw': return E.setDw(b.id, b.on, b.by); case 'sync': return E.sync(); case 'settings': return E.settings(b);
       case 'data/synth': lsSet(LS + '_n', b.n); return E.loadRows(H.synth(+b.n, +b.seed || 2026), 'Dữ liệu giả lập ' + fmt(b.n) + ' khách (demo)');
       case 'reset': E.reset(); lsSet(LS, ''); await E.loadRows(E.rows, 'Dữ liệu giả lập (demo)'); return {};
       case 'mode': throw new Error('Chế độ demo không kết nối API thật');
@@ -94,7 +132,7 @@
       if (n[0] === 'g') return '<div class="grp">' + n[1] + '</div>';
       return '<button data-go="' + n[0] + '"' + (UI.view === n[0] ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + n[1] + '</span>' + navCount(n[0]) + '</button>';
     }).join('');
-    $('#rail').innerHTML = '<div class="brand"><span class="logo" aria-hidden="true">TL</span><div><b>Thăng Long Hub v4</b><span>Digital Worker · KVHN</span></div></div><nav class="nav" aria-label="Điều hướng chính">' + nav + '</nav>' +
+    $('#rail').innerHTML = '<div class="brand"><span class="logo">' + logoSvg() + '</span><div><b>Thăng Long Hub</b><span>v4 · Online KVHN</span></div></div><button class="poster" data-go="tong-quan" aria-label="Đội AI Hà Nội, Hào khí Thăng Long"><img src="' + ASSET + 'doi-hn-s.jpg" alt="" width="440" height="248"></button><nav class="nav" aria-label="Điều hướng chính">' + nav + '</nav>' +
       '<div class="rail-foot">Đội Hà Nội · Chung kết AI Thực chiến 2026<br><a href="index_3.2.html">Mở Hub 3.2 (lead mới, chặng 2)</a></div>';
     $('#tabbar').innerHTML = TABS.map(function (k) { var n = NAV.filter(function (x) { return x[0] === k; })[0]; return '<button data-go="' + k + '"' + (UI.view === k ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + shortName(k) + '</span></button>'; }).join('');
   }
@@ -109,10 +147,11 @@
     var V = UI.V, b = V.budget, mode = V.mode || {};
     var phase = V.inContest ? (V.cfg.demoWindow ? chip('Demo: tính như giờ thi', 'info') : chip('Đang thi: tính credit', 'orange')) : chip('Ngoài giờ thi: gọi thử', 'gray');
     var conn = API.server ? chip('LLM ' + (mode.llm === 'live' ? 'thật' : 'giả lập'), mode.llm === 'live' ? 'ok' : 'warn') + ' ' + chip('API nghiệp vụ ' + (mode.biz === 'live' ? 'thật' : 'giả lập'), mode.biz === 'live' ? 'ok' : 'warn') : chip('Chế độ trình diễn', 'info');
-    $('#top').innerHTML = '<button class="mbtn" data-act="menu" aria-label="Mở menu">' + ic('menu') + '</button><h1>' + esc(TITLE[UI.view]) + '</h1><span class="sp"></span>' +
+    $('#top').innerHTML = '<button class="mbtn" data-act="menu" aria-label="Mở menu">' + ic('menu') + '</button><h1>' + esc(TITLE[UI.view]) + '</h1><button class="aipill hide-sm" data-go="phong-dw"><span class="live"></span>8 Digital Worker đang trực · ' + fmt(todayWork(V)) + ' việc hôm nay</button><span class="sp"></span>' +
       '<span class="hide-sm">' + phase + '</span> <span class="hide-sm">' + conn + '</span> ' + chip('Credit ' + usd(b.spent) + ' / ' + usd(b.budget, 0), b.hard ? 'bad' : b.soft ? 'warn' : 'gray') +
-      (b.kill ? ' ' + chip('LLM đang DỪNG', 'bad') : '') + ' <span class="chip" id="cd" title="Thời điểm chốt kết quả 10:00 03/12">' + countdown() + '</span>';
+      (b.kill ? ' ' + chip('LLM đang DỪNG', 'bad') : '') + ' <button class="whoami" data-go="quan-tri" title="Đang thao tác với tư cách">' + photo(actor(V), 26) + '<span class="hide-sm">' + esc(actor(V).name.split(' ').slice(-2).join(' ')) + '</span></button> <span class="chip" id="cd" title="Thời điểm chốt kết quả 10:00 03/12">' + countdown() + '</span>';
   }
+  function todayWork(V) { var d = new Date(); d.setHours(0, 0, 0, 0); return V.feed.filter(function (m) { return m.t >= d.getTime(); }).length; }
   function countdown() {
     if (!UI.V) return ''; var end = Date.parse(UI.V.cfg.contestEnd), now = Date.now(), d = end - now;
     if (UI.V.cfg.demoWindow) return 'Demo'; if (d <= 0) return 'Đã chốt kết quả';
@@ -138,15 +177,25 @@
     var max = Math.max.apply(null, steps.map(function (s) { return s[1]; }).concat([1]));
     var funnel = steps.map(function (s, i) { var w = s[1] ? Math.max(1.5, Math.sqrt(s[1] / max) * 100) : 0; return '<div class="fr"><span>' + s[0] + '</span><span class="fb"><i class="' + (i >= 7 ? 'btc' : '') + '" style="width:' + w + '%"></i></span><b>' + fmt(s[1]) + '</b></div>'; }).join('');
     return banner(V) +
-      '<div class="next"><div><b>' + esc(ns[0]) + '</b><div class="small">' + esc(ns[1]) + '</div></div><span class="sp"></span><button class="btn pri" data-go="' + ns[2] + '">' + ns[3] + '</button>' + (!API.server ? bb('auto', 'Chạy thử 1 đợt tự động', '', 'data-act="autoplay"') : '') + '</div>' +
+      hero(V, ns) +
       '<div class="grid g4">' +
-      kpi('Lead hợp lệ', fmt(k.lead), k.submitted + ' số đã gửi BTC') + kpi('Đơn chốt', fmt(k.orders), fmt(k.btcOrder) + ' đơn từ tệp BTC (+1,5 điểm/đơn)') +
-      kpi('Tỷ lệ chuyển đổi', k.lead ? pct(k.cr, 1) : '–', 'Đơn ÷ lead hợp lệ') + kpi('Doanh thu', vnd(k.revenue || k.revenueEst), k.revenue ? 'Theo đơn đã xác minh' : 'Ước tính') +
-      kpi('Credit đã dùng', usd(b.spent), 'Bậc ' + b.tier + '/3 · trần ' + usd(b.budget, 0), b.hard ? 'bad' : '') + kpi('Credit mỗi đơn', k.orders ? usd(k.costPerOrder, 3) : '–', 'Mục tiêu: càng thấp càng tốt') +
-      kpi('Điểm thực chiến dự kiến', me ? String(me.total).replace('.', ',') + '/100' : '–', 'Theo công thức Guideline BTC', 'hl') + kpi('Lỗi tuân thủ', fmt(k.violations), fmt(k.prevented) + ' nội dung DW7 đã chặn trước khi gửi') +
+      kpi('Lead hợp lệ', fmt(k.lead), k.submitted + ' số đã gửi BTC', 'k-blue') + kpi('Đơn chốt', fmt(k.orders), fmt(k.btcOrder) + ' đơn từ tệp BTC (+1,5 điểm/đơn)', 'k-green') +
+      kpi('Tỷ lệ chuyển đổi', k.lead ? pct(k.cr, 1) : '–', 'Đơn ÷ lead hợp lệ', 'k-violet') + kpi('Doanh thu', vnd(k.revenue || k.revenueEst), k.revenue ? 'Theo đơn đã xác minh' : 'Ước tính', 'k-orange') +
+      kpi('Credit đã dùng', usd(b.spent), 'Bậc ' + b.tier + '/3 · trần ' + usd(b.budget, 0), b.hard ? 'bad' : 'k-amber') + kpi('Credit mỗi đơn', k.orders ? usd(k.costPerOrder, 3) : '–', 'Mục tiêu: càng thấp càng tốt', 'k-teal') +
+      kpi('Điểm thực chiến dự kiến', me ? String(me.total).replace('.', ',') + '/100' : '–', 'Theo công thức Guideline BTC', 'hl k-orange') + kpi('Lỗi tuân thủ', fmt(k.violations), fmt(k.prevented) + ' nội dung DW7 đã chặn trước khi gửi', 'k-rose') +
       '</div><div class="grid g-side" style="margin-top:14px"><div class="card"><h3>Phễu thực chiến<span class="sp"></span><span class="legend"><span><i style="background:var(--orange)"></i>Đội vận hành</span><span><i style="background:#3FA34D"></i>BTC xác thực</span></span></h3><div class="funnel">' + funnel + '</div></div>' +
       '<div class="card"><h3>Phòng DW: mới nhất<span class="sp"></span><button class="btn sm" data-go="phong-dw">Xem tất cả</button></h3><div class="feed" style="max-height:330px">' + feedHtml(V.feed.slice(-7).reverse(), V) + '</div></div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Ngân sách credit<span class="sp"></span>' + chip(b.counted ? 'Đang tính credit' : 'Gọi thử, chưa tính', b.counted ? 'orange' : 'gray') + '</h3>' + gauge(b) + '</div>';
+  }
+  function botRow(V, sz) {
+    return '<div class="botrow">' + V.dw.map(function (d) {
+      var m = lastMsg(V, [d.id]);
+      return '<div class="ab" style="--dc:' + AG[d.id].c + ';--dc2:' + AG[d.id].c2 + '"><div class="bub"><span>' + esc(short(m ? m.text : AG[d.id].say, 110)) + '</span></div>' + agSvg(d.id, sz) + '<b>' + d.id + '</b><span>' + esc(d.name) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function hero(V, ns) {
+    return '<section class="aihero"><div class="ah-head"><div class="ah-k">✨ Thăng Long Hub v4 · vận hành bằng 8 Digital Worker</div><h2>8/8 Digital Worker <span class="ai-grad-t">đang trực</span></h2><p>Hôm nay đã làm ' + fmt(todayWork(V)) + ' việc. AI xử lý trong luật, con người quyết định việc quan trọng.</p></div>' + botRow(V, 52) +
+      '<div class="ah-next"><div><span class="ah-k">Việc tiếp theo</span><b>' + esc(ns[0]) + '</b><small>' + esc(ns[1]) + '</small></div><span class="sp"></span><button class="btn gbtn" data-go="' + ns[2] + '">' + ns[3] + '</button>' + (!API.server ? bb('auto', '🎬 Chạy thử 1 đợt tự động', 'gbtn2', 'data-act="autoplay"') : '') + '</div></section>';
   }
   function kpi(l, v, t, cls) { return '<div class="card kpi ' + (cls || '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="t">' + t + '</div></div>'; }
   function banner(V) {
@@ -170,22 +219,23 @@
     if (!list.length) return '<div class="empty">Chưa có hoạt động. Nạp dữ liệu để các Digital Worker bắt đầu.</div>';
     return list.map(function (m) {
       var h = m.dw === 'human';
-      return '<div class="msg ' + esc(m.kind) + '"><span class="av' + (h ? ' h' : '') + '">' + esc(h ? 'ND' : m.dw) + '</span><div class="bb"><div class="mh"><b>' + esc(dwName(V, m.dw)) + '</b>' + (m.to ? '<span>→ ' + esc(m.to === 'human' ? 'Con người' : dwName(V, m.to)) + '</span>' : '') + '<span>' + dmy(m.t) + ' ' + hhmm(m.t) + '</span></div><div>' + esc(m.text) + '</div></div></div>';
+      return '<div class="msg ' + esc(m.kind) + '" style="--dc:' + (AG[m.dw] ? AG[m.dw].c : '#F37021') + '"><span class="av' + (h ? ' h' : '') + '">' + (h ? 'ND' : agSvg(m.dw, 34)) + '</span><div class="bb"><div class="mh"><b>' + esc(dwName(V, m.dw)) + '</b>' + (m.to ? '<span>→ ' + esc(m.to === 'human' ? 'Con người' : dwName(V, m.to)) + '</span>' : '') + '<span>' + dmy(m.t) + ' ' + hhmm(m.t) + '</span></div><div>' + esc(m.text) + '</div></div></div>';
     }).join('');
   }
   function vRoom(V) {
     var L = V.llm.byDw || {}, roster = V.cfg.roster, lastBy = {};
     V.feed.forEach(function (m) { lastBy[m.dw] = m; });
-    var owner = function (role) { var u = roster.filter(function (x) { return x.role === role; })[0]; return u ? u.name : V.roleName[role]; };
+    var owner = function (role) { var u = byRole(V, role); return u ? photo(u, 22) + ' <b>' + esc(u.name) + '</b>' : '<b>' + esc(V.roleName[role]) + '</b>'; };
     var layers = [1, 2, 3, 4, 5].map(function (n) {
       return '<div class="layer"><h4>Tầng ' + n + ' · ' + V.layers[n] + '</h4>' + V.dw.filter(function (d) { return d.layer === n; }).map(function (d) {
         var st = L[d.id] || { calls: 0, cost: 0 }, lm = lastBy[d.id], live = lm && Date.now() - lm.t < 20e3;
-        return '<div class="dw' + (live ? ' live' : '') + '"><div class="hd"><span class="av">' + d.id + '</span><div><b>' + esc(d.name) + '</b><div class="small muted">' + esc(d.auto) + '</div></div></div><p>' + esc(d.job) + '</p><div class="ft"><span>Người phụ trách: <b style="color:var(--ink2)">' + esc(owner(d.ownerRole)) + '</b></span>' + (st.calls ? '<span>· ' + st.calls + ' lượt LLM · ' + usd(st.cost, 3) + '</span>' : '') + '</div></div>';
+        return '<div class="dw' + (live ? ' live' : '') + '" style="--dc:' + AG[d.id].c + ';--dc2:' + AG[d.id].c2 + '"><div class="hd">' + agSvg(d.id, 46) + '<div><span class="dwid">' + d.id + '</span><b>' + esc(d.name) + '</b><div class="auto">' + esc(d.auto) + '</div></div></div><p>' + esc(d.job) + '</p><div class="ft"><span class="own">' + owner(d.ownerRole) + '</span>' + (st.calls ? '<span>' + st.calls + ' lượt LLM · ' + usd(st.cost, 3) + '</span>' : '') + '</div></div>';
       }).join('') + '</div>';
     }).join('');
     var feed = V.feed.slice().reverse().filter(function (m) { return !UI.dwFilter || m.dw === UI.dwFilter || m.to === UI.dwFilter; });
     return '<div class="page-h"><div><h2>Đội 8 Digital Worker, kiến trúc 5 tầng</h2><p>Mỗi DW một việc, một người chịu trách nhiệm. Các DW trao đổi trong phòng chat dưới đây; mọi bước đều ghi log minh chứng theo mã khách để BTC kiểm tra.</p></div></div>' +
-      '<div class="layers">' + layers + '</div>' +
+      '<section class="space"><div class="sp-head"><span class="ah-k">Tòa nhà nhân sự số</span><b>5 phòng ban quanh lõi Thăng Long Hub: AI Agent và người cùng làm việc</b><span class="swipe">Vuốt ngang để xem đủ sơ đồ →</span></div><div class="dvwrap">' + (window.DWVisual ? DWVisual.deptMap({ base: ASSET, roster: V.cfg.roster }) : '') + '</div></section>' +
+      '<section class="space" style="margin-top:14px"><div class="sp-head"><span class="ah-k">Chi tiết 5 tầng</span><b>Mỗi DW một việc, một người chịu trách nhiệm</b></div><div class="layers">' + layers + '</div></section>' +
       '<div class="card" style="margin-top:14px"><h3>Phòng chat Digital Worker<span class="sp"></span><label class="sr" for="dwf">Lọc theo DW</label><select id="dwf" class="inp" style="width:auto" data-act="dwfilter"><option value="">Tất cả</option>' + V.dw.map(function (d) { return '<option value="' + d.id + '"' + (UI.dwFilter === d.id ? ' selected' : '') + '>' + d.id + ' ' + esc(d.name) + '</option>'; }).join('') + '<option value="human"' + (UI.dwFilter === 'human' ? ' selected' : '') + '>Con người</option></select></h3><div class="feed">' + feedHtml(feed.slice(0, 150), V) + '</div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Con người làm gì, DW làm gì</h3><div class="tbl-wrap"><table><thead><tr><th>Công đoạn</th><th>Trước đây (con người)</th><th>Bây giờ</th><th>Người còn làm</th></tr></thead><tbody>' +
       [['Lọc tệp 20.000 khách', 'Lọc Excel thủ công, theo cảm tính', 'DW1, DW2 tự động trong vài giây', 'Chỉ huy duyệt đợt'], ['Soạn tin, kịch bản', 'Mỗi sale tự viết, chất lượng không đều', 'DW3, DW5 soạn theo từng phân khúc, từng khách', 'DVKH duyệt mẫu'], ['Gửi tin', 'Nhắn tay từng khách', 'DW4 tạo chiến dịch Zalo, đăng Fanpage', 'Bỏ hẳn'], ['Chia khách cho sale', 'Trưởng nhóm chia tay', 'DW6 giao theo tải, đếm SLA', 'Bỏ hẳn'], ['Gọi, tư vấn, chốt', 'Sale', 'Sale, có DW5 gợi ý; lên đơn qua SOP (App) hoặc AM', 'Sale (con người quyết)'], ['Báo cáo, đối soát', 'Cuối ngày gom số', 'DW8 cập nhật liên tục, log minh chứng', 'Bỏ hẳn'], ['Kiểm soát nội dung, chi phí', 'Không có', 'DW7 chặn vi phạm, trần credit tự ngắt', 'Chỉ huy xử lý ngoại lệ']]
@@ -227,7 +277,7 @@
     var si = WSTEP.map(function (s) { return s[0]; }).indexOf(w.status);
     var steps = '<ol class="steps">' + WSTEP.map(function (s, i) { return '<li class="' + (i < si ? 'done' : i === si ? 'now' : '') + '">' + (i + 1) + '. ' + s[1] + '</li>'; }).join('') + '</ol>';
     var tp = V.tpls.filter(function (t) { return t.wave === w.id; });
-    var approver = (V.cfg.roster.filter(function (u) { return u.role === 'cs'; })[0] || {}).name || 'DVKH';
+    var approver = actor(V).name;
     var cards = tp.length ? tp.map(function (t) {
       var st = { cho_duyet: ['Chờ duyệt', 'warn'], da_duyet: ['Đã duyệt', 'ok'], bi_chan: ['DW7 chặn', 'bad'], loi: ['Lỗi soạn', 'bad'] }[t.status] || [t.status, 'gray'];
       var issues = t.check && t.check.issues.length ? '<ul class="small" style="margin:6px 0;padding-left:18px">' + t.check.issues.map(function (x) { return '<li class="' + (x.level === 'block' ? '' : 'muted') + '">' + esc((x.part ? x.part + ': ' : '') + x.msg) + '</li>'; }).join('') + '</ul>' : (t.check ? '<p class="small" style="color:var(--ok);margin:6px 0">DW7: không phát hiện vi phạm.</p>' : '');
@@ -249,14 +299,15 @@
 
   /* ---------- 5. Bàn chốt đơn ---------- */
   function vConsole(V) {
-    var sales = V.cfg.roster.filter(function (u) { return u.role === 'sale'; });
+    var sales = V.cfg.roster.filter(function (u) { return u.role === 'sale' || u.role === 'tech'; });
     if (!UI.sale || !sales.some(function (s) { return s.id === UI.sale; })) UI.sale = sales[0] ? sales[0].id : null;
     var mine = V.cus.filter(function (c) { return c.sale === UI.sale; });
     var open = mine.filter(function (c) { return !V.outcomes[c.status] || c.status === 'hen_lai' || c.status === 'khong_nghe'; }).sort(function (a, b) { return b.score - a.score; });
     var done = mine.filter(function (c) { return open.indexOf(c) < 0; });
     if (!UI.cur || !mine.some(function (c) { return c.id === UI.cur; })) UI.cur = open[0] ? open[0].id : (mine[0] ? mine[0].id : null);
-    var pick = '<div class="row"><label class="field" style="min-width:220px"><span>Đang xem bàn của</span><select data-act="salesel" class="inp">' + sales.map(function (s) { var n = V.cus.filter(function (c) { return c.sale === s.id && !V.outcomes[c.status]; }).length; return '<option value="' + s.id + '"' + (s.id === UI.sale ? ' selected' : '') + '>' + esc(s.name) + ' · ' + n + ' chờ gọi</option>'; }).join('') + '</select></label></div>';
-    var head = '<div class="page-h"><div><h2>Bàn chốt đơn (DW5, DW6 + sale)</h2><p>DW6 giao khách theo tải, điểm cao gọi trước. Mở khách là có kịch bản riêng; khách hỏi gì, gõ vào ô gợi ý để DW5 đề xuất câu trả lời. Sale là người quyết và chịu trách nhiệm cuộc gọi.</p></div><span class="sp"></span>' + pick + '</div>';
+    var cs = sales.filter(function (x) { return x.id === UI.sale; })[0];
+    var pick = '<div class="row salepick">' + photo(cs, 46) + '<label class="field" style="min-width:220px"><span>Đang xem bàn của</span><select data-act="salesel" class="inp">' + sales.map(function (s) { var n = V.cus.filter(function (c) { return c.sale === s.id && !V.outcomes[c.status]; }).length; return '<option value="' + s.id + '"' + (s.id === UI.sale ? ' selected' : '') + '>' + esc(s.name) + ' · ' + n + ' chờ gọi</option>'; }).join('') + '</select></label></div>';
+    var head = '<div class="page-h"><div><h2>Bàn chốt đơn (DW5, DW6 + sale, kỹ thuật)</h2><p>DW6 giao khách theo tải, điểm cao gọi trước. Mở khách là có kịch bản riêng; khách hỏi gì, gõ vào ô gợi ý để DW5 đề xuất câu trả lời. Sale là người quyết và chịu trách nhiệm cuộc gọi.</p></div><span class="sp"></span>' + pick + '</div>';
     if (!mine.length) return head + '<div class="empty">Chưa có khách được giao. Gửi một đợt ở mục Nội dung và chiến dịch.</div>';
     var q = function (c) {
       var due = c.dueAt ? c.dueAt - Date.now() : null, late = due != null && due < 0 && !V.outcomes[c.status];
@@ -329,20 +380,20 @@
     var lab = { analyze: 'Phân tích, lọc tệp', write: 'Soạn tin theo phân khúc', script: 'Soạn kịch bản từng khách', report: 'Tổng hợp báo cáo', assign: 'Chia khách, theo dõi' };
     var rows = Object.keys(p.manual).map(function (x) { return '<tr><td>' + lab[x] + '</td><td class="num">' + fmt(Math.round(p.manual[x])) + ' phút</td><td class="num">' + (p.ai[x] < 1 ? '< 1' : fmt(Math.round(p.ai[x]))) + ' phút</td></tr>'; }).join('');
     var sc = UI.scale || { branches: 9, cusPer: 20000, regions: 7 };
-    var perBranchCredit = 11.4, staffPer = 4;
+    var perBranchCredit = 11.4, staffPer = 5;
     return '<div class="page-h"><div><h2>Hiệu quả và nhân rộng</h2><p>Trả lời câu hỏi 3 và 5 của BGK: thay đổi trước và sau, đo bằng log hệ thống; điều kiện để chạy tại chi nhánh khác.</p></div></div>' +
-      '<div class="grid g4">' + kpi('Giờ công tiết kiệm', fmt(Math.round(p.savedHours)) + ' giờ', 'Trên khối lượng đội đã chạy') + kpi('Chi phí nhân công tương đương', vnd(p.manualCost), 'Theo ' + fmt(b.salaryPerHour) + ' đ/giờ') + kpi('Chi phí AI', usd(p.aiCostUsd, 2), 'Gồm cả lượt gọi thử') + kpi('Khách mỗi sale', fmt(k.picked && V.cfg.roster.filter(function (u) { return u.role === 'sale'; }).length ? Math.round(k.picked / V.cfg.roster.filter(function (u) { return u.role === 'sale'; }).length) : 0), 'Không phải tự lọc, tự soạn', 'hl') + '</div>' +
+      '<div class="grid g4">' + kpi('Giờ công tiết kiệm', fmt(Math.round(p.savedHours)) + ' giờ', 'Trên khối lượng đội đã chạy') + kpi('Chi phí nhân công tương đương', vnd(p.manualCost), 'Theo ' + fmt(b.salaryPerHour) + ' đ/giờ') + kpi('Chi phí AI', usd(p.aiCostUsd, 2), 'Gồm cả lượt gọi thử') + kpi('Khách mỗi người gọi', fmt(k.picked ? Math.round(k.picked / Math.max(1, V.cfg.roster.filter(function (u) { return u.role === 'sale' || u.role === 'tech'; }).length)) : 0), 'Không phải tự lọc, tự soạn', 'hl') + '</div>' +
       '<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Trước và sau: thời gian cho cùng khối lượng việc</h3><div class="tbl-wrap"><table><thead><tr><th>Công đoạn</th><th class="num">Con người làm</th><th class="num">Digital Worker</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="small muted">Định mức thủ công (chỉnh ở Cài đặt): ' + b.analyzeMinPer1000 + ' phút/1.000 dòng, ' + b.writeMinPerMsg + ' phút/tin, ' + b.scriptMinPerCus + ' phút/kịch bản, ' + b.reportMinPerDay + ' phút báo cáo/ngày. Thời gian DW lấy từ log.</p></div>' +
       '<div class="card"><h3>Mô phỏng nhân rộng</h3><div class="grid g3"><label class="field"><span>Số chi nhánh</span><input type="number" min="1" id="scB" value="' + sc.branches + '"></label><label class="field"><span>Khách/chi nhánh</span><input type="number" min="1000" step="1000" id="scC" value="' + sc.cusPer + '"></label><label class="field"><span>Số vùng</span><input type="number" min="1" id="scR" value="' + sc.regions + '"></label></div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="scale">Tính</button></div>' +
       '<dl class="kv" style="margin-top:12px"><dt>Khách được phân tích</dt><dd>' + fmt(sc.branches * sc.cusPer) + '</dd><dt>Credit LLM mỗi đợt 3,5 ngày</dt><dd>' + usd(sc.branches * perBranchCredit, 0) + ' (≈ $' + perBranchCredit + '/chi nhánh)</dd><dt>Sale cần cho 1 đợt</dt><dd>' + fmt(sc.branches * staffPer) + ' người (4/chi nhánh)</dd><dt>Thời gian dựng thêm 1 chi nhánh</dt><dd>1 ngày: nạp tệp, khai báo đội, email SOP</dd></dl></div></div>' +
-      '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Vì sao nhân rộng được</h3><ul class="small" style="margin:0;padding-left:18px"><li>Dữ liệu theo đúng cấu trúc Cus360 toàn quốc: không phải viết lại.</li><li>Luật chấm điểm, hạn mức, trần credit là cấu hình, không phải code.</li><li>Chạy trên 1 laptop, không cần thư viện ngoài; dễ đưa lên máy chủ nội bộ.</li><li>Chỉ dùng hạ tầng FTEL: LLM nội bộ, Cus360, SOP (App, Zalo, Fanpage), AM (Affiliate marketing).</li></ul></div><div class="card"><h3>Điều kiện cần</h3><ul class="small" style="margin:0;padding-left:18px"><li>Email FTEL kết nối Zalo OA, Fanpage trên portal-sop.fpt.vn.</li><li>Quyền Cus360 cho tệp khách của chi nhánh.</li><li>4 sale/chi nhánh cho mỗi đợt, 1 người duyệt nội dung.</li><li>Bảng giá, chính sách ưu đãi chính thức nạp vào kho tri thức DW5.</li></ul></div><div class="card"><h3>Rủi ro và cách giảm</h3><ul class="small" style="margin:0;padding-left:18px"><li>LLM bịa thông tin: DW7 chặn con số, cam kết; người duyệt mẫu.</li><li>Làm phiền khách: 1 lần/ngày, khiếu nại thì dừng.</li><li>Vượt ngân sách: trần cứng, công tắc dừng.</li><li>Lộ dữ liệu: số điện thoại chỉ nằm trên máy đội, LLM không nhận PII.</li></ul></div></div>' +
+      '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Vì sao nhân rộng được</h3><ul class="small" style="margin:0;padding-left:18px"><li>Dữ liệu theo đúng cấu trúc Cus360 toàn quốc: không phải viết lại.</li><li>Luật chấm điểm, hạn mức, trần credit là cấu hình, không phải code.</li><li>Chạy trên 1 laptop, không cần thư viện ngoài; dễ đưa lên máy chủ nội bộ.</li><li>Chỉ dùng hạ tầng FTEL: LLM nội bộ, Cus360, SOP (App, Zalo, Fanpage), AM (Affiliate marketing).</li></ul></div><div class="card"><h3>Điều kiện cần</h3><ul class="small" style="margin:0;padding-left:18px"><li>Email FTEL kết nối Zalo OA, Fanpage trên portal-sop.fpt.vn.</li><li>Quyền Cus360 cho tệp khách của chi nhánh.</li><li>5 người nhận khách/chi nhánh (4 sale, 1 kỹ thuật kiêm tư vấn), 1 người duyệt nội dung.</li><li>Bảng giá, chính sách ưu đãi chính thức nạp vào kho tri thức DW5.</li></ul></div><div class="card"><h3>Rủi ro và cách giảm</h3><ul class="small" style="margin:0;padding-left:18px"><li>LLM bịa thông tin: DW7 chặn con số, cam kết; người duyệt mẫu.</li><li>Làm phiền khách: 1 lần/ngày, khiếu nại thì dừng.</li><li>Vượt ngân sách: trần cứng, công tắc dừng.</li><li>Lộ dữ liệu: số điện thoại chỉ nằm trên máy đội, LLM không nhận PII.</li></ul></div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Lộ trình triển khai</h3><div class="tbl-wrap"><table><thead><tr><th>Giai đoạn</th><th>Phạm vi</th><th>Mục tiêu</th></tr></thead><tbody><tr><td><b>Chung kết</b> 30/11–03/12</td><td>Đội Hà Nội, 8 người, tệp BTC</td><td>Chứng minh lead, đơn, credit/đơn, 0 lỗi tuân thủ</td></tr><tr><td><b>Tháng 1</b></td><td>9 chi nhánh KVHN</td><td>Chạy hằng tuần, nối kho tri thức giá, CSKH chặng 2</td></tr><tr><td><b>Quý 1</b></td><td>7 vùng toàn quốc</td><td>Máy chủ nội bộ, phân quyền theo chi nhánh, báo cáo tập trung</td></tr></tbody></table></div></div>';
   }
 
   /* ---------- 10. Cài đặt ---------- */
   function vSettings(V) {
     var c = V.cfg, m = V.mode || {};
-    var roster = c.roster.map(function (u, i) { return '<tr><td><input class="inp" data-r="' + i + '" data-f="name" value="' + esc(u.name) + '" aria-label="Họ tên"></td><td><select class="inp" data-r="' + i + '" data-f="role" aria-label="Vai trò">' + Object.keys(V.roleName).map(function (k) { return '<option value="' + k + '"' + (u.role === k ? ' selected' : '') + '>' + V.roleName[k] + '</option>'; }).join('') + '</select></td><td><input class="inp" data-r="' + i + '" data-f="title" value="' + esc(u.title) + '" aria-label="Ghi chú"></td></tr>'; }).join('');
+    var roster = c.roster.map(function (u, i) { return '<tr><td style="width:52px">' + photo(u, 36) + '</td><td><input class="inp" data-r="' + i + '" data-f="name" value="' + esc(u.name) + '" aria-label="Họ tên"></td><td><select class="inp" data-r="' + i + '" data-f="role" aria-label="Vai trò">' + Object.keys(V.roleName).map(function (k) { return '<option value="' + k + '"' + (u.role === k ? ' selected' : '') + '>' + V.roleName[k] + '</option>'; }).join('') + '</select></td><td><input class="inp" data-r="' + i + '" data-f="title" value="' + esc(u.title) + '" aria-label="Ghi chú"></td></tr>'; }).join('');
     return '<div class="page-h"><div><h2>Cài đặt</h2><p>Khóa API của đội chỉ nằm trong file <span class="mono">hub4/.env</span> trên laptop, không hiện ở giao diện.</p></div></div>' +
       (API.server ? '<div class="card"><h3>Kết nối</h3><div class="row">' + chip('Khóa API: ' + (m.keySet ? 'đã cấu hình' : 'chưa có'), m.keySet ? 'ok' : 'bad') + '<label class="field" style="width:200px"><span>LLM</span><select id="mLlm"><option value="live"' + (m.llm === 'live' ? ' selected' : '') + '>Thật (LLM BTC)</option><option value="mock"' + (m.llm !== 'live' ? ' selected' : '') + '>Giả lập</option></select></label><label class="field" style="width:220px"><span>API nghiệp vụ</span><select id="mBiz"><option value="live"' + (m.biz === 'live' ? ' selected' : '') + '>Thật (Cus360, SOP, gửi số)</option><option value="mock"' + (m.biz !== 'live' ? ' selected' : '') + '>Giả lập</option></select></label>' + bb('mode', 'Áp dụng', 'pri', 'data-act="mode" style="align-self:flex-end"') + '</div></div>' : '') +
       '<div class="card" style="margin-top:14px"><h3>Kênh SOP</h3><div class="grid g3"><label class="field"><span>Email FTEL đã kết nối SOP</span><input id="sopEmail" type="email" value="' + esc(c.sopEmail) + '" placeholder="ten@fpt.com"></label><label class="field"><span>Zalo page_id (từ ai_thuc_chien/pages)</span><input id="zaloPageId" value="' + esc(c.zaloPageId) + '"></label><label class="field"><span>Fanpage page_id</span><input id="fbPageId" value="' + esc(c.fbPageId) + '"></label></div></div>' +
@@ -350,17 +401,63 @@
       '<h3 style="margin-top:14px">Giá tham chiếu để ước tính doanh thu (đ/đơn)</h3><div class="grid g4">' + H.PRODUCT_KEYS.map(function (k) { return '<label class="field"><span>' + H.PRODUCTS[k].name + '</span><input id="pr_' + k + '" type="number" min="0" step="1000" value="' + (c.prices[k] || 0) + '"></label>'; }).join('') + '</div><p class="small muted">Doanh thu chính thức lấy từ hệ thống BTC; giá này chỉ để ước tính khi đơn chưa xác minh.</p>' +
       '<h3 style="margin-top:14px">Định mức thủ công (để so sánh trước/sau)</h3><div class="grid g4">' + [['analyzeMinPer1000', 'Phút lọc 1.000 dòng'], ['writeMinPerMsg', 'Phút soạn 1 tin'], ['scriptMinPerCus', 'Phút soạn 1 kịch bản'], ['salaryPerHour', 'Chi phí 1 giờ công (đ)']].map(function (f) { return '<label class="field"><span>' + f[1] + '</span><input id="bl_' + f[0] + '" type="number" min="0" value="' + c.baseline[f[0]] + '"></label>'; }).join('') + '</div>' +
       '<div class="row" style="margin-top:12px">' + bb('cfg', 'Lưu cài đặt', 'pri', 'data-act="savecfg"') + '</div></div>' +
-      '<div class="card" style="margin-top:14px"><h3>Đội 8 người<span class="sp"></span>' + bb('roster', 'Lưu đội', 'sm pri', 'data-act="roster"') + '</h3><p class="sub">Đề xuất phân vai: 1 chỉ huy, 4 sale, 1 DVKH, 1 kỹ thuật, 1 vận hành. Đội chỉnh theo thực tế.</p><div class="tbl-wrap"><table><thead><tr><th>Họ tên</th><th>Vai trò</th><th>Ghi chú</th></tr></thead><tbody>' + roster + '</tbody></table></div></div>' +
+      '<div class="card" style="margin-top:14px"><h3>Đội 8 người, phân quyền</h3><p class="sub">Đã chuyển sang Quản trị hệ thống.</p><button class="btn sm" data-go="quan-tri">Mở Quản trị hệ thống</button></div>' +
       '<div class="card" style="margin-top:14px"><h3>Dữ liệu vận hành</h3><p class="small muted">Xóa toàn bộ đợt, mẫu, lịch sử khách, log trên máy này. Không xóa được dữ liệu đã gửi lên BTC.</p>' + bb('reset', 'Xóa dữ liệu vận hành', 'danger', 'data-act="reset"') + '</div>';
   }
 
+  /* ---------- 11. Sơ đồ tổ chức ---------- */
+  function vOrg(V) {
+    var R = [['Chọn đợt khách', 'A', 'R', '', 'I', ''], ['Duyệt nội dung gửi khách', 'A', '', 'R', 'I', ''], ['Gửi chiến dịch Zalo, Fanpage', 'A', 'C', 'R', 'I', ''], ['Gọi, tư vấn, chốt đơn', 'A', '', 'C', 'R', 'R (Wi-Fi 7, Camera)'], ['Lên đơn SOP/AM, xác minh', 'A', '', '', 'R', 'R'], ['Lắp đặt sau chốt', 'I', '', 'C', 'C', 'R'], ['Khiếu nại khách', 'A', '', 'R', 'C', 'C'], ['Trần credit, dừng LLM', 'R/A', 'C', '', '', ''], ['Log minh chứng, báo cáo BTC', 'A', 'R', '', '', '']];
+    var ppl = function (role) { return V.cfg.roster.filter(function (u) { return u.role === role; }).map(function (u) { return u.name; }).join(', '); };
+    return '<div class="page-h"><div><h2>Sơ đồ tổ chức: 8 người, 8 Digital Worker</h2><p>Mỗi phòng có người phụ trách và Digital Worker đi kèm. Chỉ huy chịu trách nhiệm cuối cùng; AI không tự quyết việc gửi tin ra ngoài hay lên đơn.</p></div></div>' +
+      '<section class="space"><div class="dvwrap">' + (window.DWVisual ? DWVisual.org({ base: ASSET, roster: V.cfg.roster }) : '') + '</div></section>' +
+      '<div class="card" style="margin-top:14px"><h3>Ma trận trách nhiệm (RACI)</h3><p class="sub">R: thực hiện · A: chịu trách nhiệm cuối · C: được hỏi ý kiến · I: được thông báo</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Việc</th><th>Chỉ huy<br><span class="muted">' + esc(ppl('lead')) + '</span></th><th>Dữ liệu<br><span class="muted">' + esc(ppl('ops')) + '</span></th><th>Marketing, DVKH<br><span class="muted">' + esc(ppl('cs')) + '</span></th><th>Kinh doanh<br><span class="muted">' + esc(ppl('sale')) + '</span></th><th>Kỹ thuật<br><span class="muted">' + esc(ppl('tech')) + '</span></th></tr></thead><tbody>' +
+      R.map(function (r) { return '<tr><td><b>' + r[0] + '</b></td>' + r.slice(1).map(function (x) { return '<td class="rc">' + (x ? '<span class="rx rx-' + x.charAt(0) + '">' + x + '</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
+  }
+
+  /* ---------- 12. Quản trị hệ thống ---------- */
+  function vAdmin(V) {
+    var tab = UI.adminTab || 'users', me = actor(V), c = V.cfg;
+    var tabs = [['users', 'Người dùng và phân quyền'], ['dw', 'Digital Worker'], ['conn', 'Kết nối và bảo mật'], ['log', 'Nhật ký quản trị']];
+    var head = '<div class="page-h"><div><h2>Quản trị hệ thống</h2><p>Phân quyền theo vai trò, bật hoặc tạm dừng từng Digital Worker, theo dõi kết nối và nhật ký thao tác của con người.</p></div><span class="sp"></span><div class="row whobox">' + photo(me, 44) + '<label class="field" style="min-width:230px"><span>Đang thao tác với tư cách</span><select data-act="actor" class="inp">' + c.roster.map(function (u) { return '<option value="' + u.id + '"' + (u.id === me.id ? ' selected' : '') + '>' + esc(u.name) + ' · ' + esc(V.roleName[u.role]) + '</option>'; }).join('') + '</select></label></div></div>' +
+      '<div class="row" role="tablist" style="margin-bottom:14px">' + tabs.map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="btn sm' + (t[0] === tab ? ' pri' : '') + '" data-act="admintab" data-id="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    var body = '';
+    if (tab === 'users') {
+      var roster = c.roster.map(function (u, i) { return '<tr><td style="width:52px">' + photo(u, 36) + '</td><td><input class="inp" data-r="' + i + '" data-f="name" value="' + esc(u.name) + '" aria-label="Họ tên"></td><td><select class="inp" data-r="' + i + '" data-f="role" aria-label="Vai trò">' + Object.keys(V.roleName).map(function (k) { return '<option value="' + k + '"' + (u.role === k ? ' selected' : '') + '>' + V.roleName[k] + '</option>'; }).join('') + '</select></td><td><input class="inp" data-r="' + i + '" data-f="title" value="' + esc(u.title) + '" aria-label="Nhiệm vụ"></td></tr>'; }).join('');
+      var roles = Object.keys(V.roleName);
+      var matrix = V.perms.map(function (p) { return '<tr><td><b>' + esc(p[1]) + '</b></td>' + roles.map(function (r) { var on = c.perms[r] && c.perms[r].indexOf(p[0]) > -1; return '<td class="rc"><input type="checkbox" data-pr="' + r + '" data-pp="' + p[0] + '"' + (on ? ' checked' : '') + (can(V, 'users') ? '' : ' disabled') + ' aria-label="' + esc(V.roleName[r] + ': ' + p[1]) + '"></td>'; }).join('') + '</tr>'; }).join('');
+      body = '<div class="card"><h3>Đội 8 người<span class="sp"></span>' + bb('roster', 'Lưu đội', 'sm pri', 'data-act="roster"') + '</h3><div class="tbl-wrap"><table><thead><tr><th></th><th>Họ tên</th><th>Vai trò</th><th>Nhiệm vụ</th></tr></thead><tbody>' + roster + '</tbody></table></div></div>' +
+        '<div class="card" style="margin-top:14px"><h3>Ma trận phân quyền<span class="sp"></span>' + bb('perms', 'Lưu phân quyền', 'sm pri', 'data-act="perms"') + '</h3><p class="sub">Nút bấm ở các trang tự kiểm tra quyền của người đang thao tác. Khi triển khai chính thức, đăng nhập bằng tài khoản công ty thay cho ô chọn ở trên.</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Quyền</th>' + roles.map(function (r) { return '<th class="rc">' + esc(V.roleName[r]) + '</th>'; }).join('') + '</tr></thead><tbody>' + matrix + '</tbody></table></div></div>';
+    } else if (tab === 'dw') {
+      var L = V.llm.byDw || {};
+      body = '<div class="card"><h3>Trạng thái 8 Digital Worker</h3><p class="sub">Tạm dừng một DW thì việc của DW đó chuyển cho con người; DW7 Kiểm soát số và DW8 Thư ký số là lớp bắt buộc, luôn bật.</p><div class="tbl-wrap"><table><thead><tr><th>Digital Worker</th><th>Mức tự chủ</th><th>Người phụ trách</th><th class="num">Lượt LLM</th><th class="num">Chi phí</th><th>Trạng thái</th></tr></thead><tbody>' +
+        V.dw.map(function (d) {
+          var off = c.dwOff && c.dwOff[d.id], locked = V.lockedDw.indexOf(d.id) > -1, u = byRole(V, d.ownerRole), st = L[d.id] || { calls: 0, cost: 0 };
+          return '<tr><td><div class="row" style="flex-wrap:nowrap">' + agSvg(d.id, 34) + '<div><b>' + d.id + ' ' + esc(d.name) + '</b><div class="small muted">' + esc(d.job) + '</div></div></div></td><td class="small">' + esc(d.auto) + '</td><td><div class="row" style="flex-wrap:nowrap">' + photo(u, 26) + '<span class="small">' + esc(u ? u.name : '') + '</span></div></td><td class="num">' + fmt(st.calls) + '</td><td class="num">' + usd(st.cost, 3) + '</td><td>' +
+            (locked ? chip('Luôn bật', 'ok') : (off ? chip('Tạm dừng', 'bad') + ' ' + bb('dw' + d.id, 'Bật lại', 'sm pri', 'data-act="dwtoggle" data-id="' + d.id + '" data-on="1"') : chip('Đang chạy', 'ok') + ' ' + bb('dw' + d.id, 'Tạm dừng', 'sm', 'data-act="dwtoggle" data-id="' + d.id + '" data-on="0"'))) + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+    } else if (tab === 'conn') {
+      var m = V.mode || {};
+      body = '<div class="card"><h3>Kết nối hệ thống</h3><div class="tbl-wrap"><table><thead><tr><th>Kết nối</th><th>Chế độ</th><th>Lần gọi gần nhất</th><th>Tình trạng</th><th>Ghi chú</th></tr></thead><tbody>' +
+        V.health.map(function (h) { var md = h.mode === 'live' ? chip('Thật', 'ok') : h.mode === 'mock' ? chip('Giả lập', 'warn') : chip('Trình diễn', 'info'); return '<tr><td><b>' + esc(h.k) + '</b></td><td>' + md + '</td><td class="small">' + (h.last ? dmy(Date.parse(h.last)) + ' ' + hhmm(Date.parse(h.last)) : 'Chưa gọi') + '</td><td>' + (h.last ? (h.ok ? chip('Ổn', 'ok') : chip('Có lỗi', 'bad')) : chip('Chờ', 'gray')) + '</td><td class="small muted">' + esc(h.note || '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
+        '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Khóa API</h3><p class="small">' + (API.server ? (m.keySet ? chip('Đã cấu hình trong hub4/.env', 'ok') : chip('Chưa có khóa', 'bad')) : chip('Bản trình diễn không dùng khóa', 'info')) + '</p><p class="small muted">Khóa chỉ nằm trên laptop của đội, không hiện ở giao diện, không gửi cho trình duyệt.</p></div>' +
+        '<div class="card"><h3>Dữ liệu khách hàng</h3><ul class="small" style="margin:0;padding-left:18px"><li>Số điện thoại lưu trong <span class="mono">hub4/data/</span> trên máy đội.</li><li>Giao diện che số; chỉ hiện khi sale bấm gọi.</li><li>LLM chỉ nhận hồ sơ ẩn danh, không họ tên, SĐT, giới tính, tuổi.</li></ul></div>' +
+        '<div class="card"><h3>Truy cập</h3><ul class="small" style="margin:0;padding-left:18px"><li>Mặc định chỉ máy chạy server truy cập được.</li><li>Cho sale dùng điện thoại cùng Wi-Fi: bật <span class="mono">HOST=0.0.0.0</span> kèm <span class="mono">ACCESS_PIN</span>.</li><li>Giới hạn 55 yêu cầu/phút tới BTC, dưới mức 60.</li></ul></div></div>';
+    } else {
+      var LAB = { approve_template: 'Duyệt mẫu tin', call_outcome: 'Ghi kết quả cuộc gọi', settings: 'Đổi cài đặt', mode: 'Đổi chế độ kết nối', dw_toggle: 'Bật/tạm dừng DW', budget_block: 'DW7 chặn vì chạm trần' };
+      body = '<div class="card"><h3>Nhật ký quản trị<span class="sp"></span><a class="btn sm" ' + (API.server ? 'href="api/evidence.jsonl" download="minh-chung-dw.jsonl"' : 'href="#" data-act="evdl"') + '>Tải toàn bộ log</a></h3><div class="tbl-wrap"><table><thead><tr><th>Lúc</th><th>Thao tác</th><th>Người</th><th>Chi tiết</th></tr></thead><tbody>' +
+        (V.audit.length ? V.audit.map(function (e) { var d = e.detail || {}; return '<tr><td class="nowrap small">' + dmy(Date.parse(e.t)) + ' ' + hhmm(Date.parse(e.t)) + '</td><td><b>' + esc(LAB[e.action] || e.action) + '</b></td><td class="small">' + esc(d.by || (e.dw === 'human' ? 'Con người' : e.dw)) + '</td><td class="small muted">' + esc(JSON.stringify(Object.assign({}, d, { by: undefined })).slice(0, 160)) + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="muted">Chưa có thao tác.</td></tr>') + '</tbody></table></div></div>';
+    }
+    return head + body;
+  }
+
   /* ---------- render ---------- */
-  var VIEWS = { 'tong-quan': vHome, 'phong-dw': vRoom, 'du-lieu': vData, 'chien-dich': vCamp, 'ban-chot': vConsole, credit: vCredit, 'bang-diem': vBoard, 'tuan-thu': vComply, 'hieu-qua': vImpact, 'cai-dat': vSettings };
+  var VIEWS = { 'tong-quan': vHome, 'phong-dw': vRoom, 'du-lieu': vData, 'chien-dich': vCamp, 'ban-chot': vConsole, credit: vCredit, 'bang-diem': vBoard, 'tuan-thu': vComply, 'hieu-qua': vImpact, 'to-chuc': vOrg, 'quan-tri': vAdmin, 'cai-dat': vSettings };
   function render() {
     if (!UI.V) return;
     shell(); topbar();
     var m = $('#main'), y = window.scrollY;
-    m.innerHTML = VIEWS[UI.view](UI.V);
+    m.innerHTML = aiStrip(UI.V) + VIEWS[UI.view](UI.V);
     window.scrollTo(0, y);
   }
   function typing() { var a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $('#main').contains(a); }
@@ -374,7 +471,18 @@
     var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); setView(g.getAttribute('data-go')); return; }
     var a = e.target.closest('[data-act]'); if (!a || a.tagName === 'SELECT' || a.type === 'file') return;
     var k = a.getAttribute('data-act'), id = a.getAttribute('data-id'), V = UI.V;
+    if (ACTPERM[k] && V && !can(V, ACTPERM[k])) { var me = actor(V); toast(me.name + ' (' + V.roleName[me.role] + ') chưa có quyền "' + (V.perms.filter(function (x) { return x[0] === ACTPERM[k]; })[0] || [0, ACTPERM[k]])[1] + '". Đổi người thao tác ở Quản trị hệ thống.', true); return; }
+    if (k === 'admintab') { UI.adminTab = id; render(); return; }
+    if (k === 'dwtoggle') { var on = a.getAttribute('data-on') === '1'; return act('dw' + id, function () { return call('dw', { id: id, on: on, by: actor(V).name }); }, (on ? 'Đã bật lại ' : 'Đã tạm dừng ') + id); }
+    if (k === 'perms') {
+      var pm = {}; Object.keys(V.roleName).forEach(function (r) { pm[r] = []; });
+      document.querySelectorAll('[data-pr]').forEach(function (cb) { if (cb.checked) pm[cb.getAttribute('data-pr')].push(cb.getAttribute('data-pp')); });
+      if (pm.lead.indexOf('users') < 0) { toast('Chỉ huy phải giữ quyền quản lý người dùng', true); return; }
+      return act('perms', function () { return call('settings', { perms: pm, _by: actor(V).name }); }, 'Đã lưu phân quyền');
+    }
     if (k === 'menu') { document.body.classList.toggle('menu'); return; }
+    if (k === 'wl-close') { closeWelcome(); return; }
+    if (k === 'wl-go') { closeWelcome(); setView(a.getAttribute('data-v')); if (a.getAttribute('data-auto')) setTimeout(function () { var b = document.querySelector('[data-act="autoplay"]'); if (b) b.click(); }, 400); return; }
     if (k === 'scrim') { document.body.classList.remove('menu'); return; }
     if (k === 'synth') return act('synth', function () { return call('data/synth', { n: +$('#synthN').value }); }, 'Đã sinh dữ liệu giả lập');
     if (k === 'wave') {
@@ -383,7 +491,7 @@
     }
     if (k === 'wavesel') { UI.waveSel = id; render(); return; }
     if (k === 'content') return act('content', function () { return call('content', { wave: id }); }, function (r) { return 'DW3 đã soạn ' + r.filter(function (t) { return t.status === 'cho_duyet'; }).length + ' mẫu'; });
-    if (k === 'approve') { var tx = $('#tx_' + id); return act('ap' + id, function () { return call('approve', { tpl: id, text: tx ? tx.value : null }); }, 'Đã duyệt mẫu ' + id); }
+    if (k === 'approve') { var tx = $('#tx_' + id); return act('ap' + id, function () { return call('approve', { tpl: id, text: tx ? tx.value : null, by: actor(V).name }); }, 'Đã duyệt mẫu ' + id); }
     if (k === 'fbpost') return act('fb' + id, function () { return call('fbpost', { tpl: id }); }, 'Đã gửi bài Fanpage');
     if (k === 'launch') { var ch = a.getAttribute('data-ch'); return act(ch === 'call' ? 'launch2' : 'launch', function () { return call('launch', { wave: id, channel: ch }); }, function (r) { return ch === 'call' ? 'Đã giao khách cho sale' : 'Đã tạo ' + r.campaigns + ' chiến dịch, gửi ' + r.sent + ' khách'; }); }
     if (k === 'cur') { UI.cur = id; UI.reveal = false; render(); if (innerWidth < 900) { var d = $('.console > .grid'); if (d) d.scrollIntoView({ behavior: 'smooth' }); } return; }
@@ -402,7 +510,7 @@
     if (k === 'roster') {
       var ro = V.cfg.roster.map(function (u) { return Object.assign({}, u); });
       document.querySelectorAll('[data-r][data-f]').forEach(function (inp) { ro[+inp.getAttribute('data-r')][inp.getAttribute('data-f')] = inp.value; });
-      return act('roster', function () { return call('settings', { roster: ro }); }, 'Đã lưu đội');
+      return act('roster', function () { return call('settings', { roster: ro, _by: actor(V).name }); }, 'Đã lưu đội');
     }
     if (k === 'savecfg') {
       var c = V.cfg, prices = {}, bl = Object.assign({}, c.baseline);
@@ -421,6 +529,8 @@
     var k = a.getAttribute('data-act');
     if (k === 'salesel') { UI.sale = a.value; UI.cur = null; UI.reveal = false; render(); }
     if (k === 'dwfilter') { UI.dwFilter = a.value; render(); }
+    if (k === 'actor') { lsSet('tlh4_actor', a.value); render(); toast('Đang thao tác với tư cách ' + actor(UI.V).name); }
+    if (k === 'upload' && a.files && a.files[0] && !can(UI.V, 'data')) { toast('Người đang thao tác chưa có quyền nạp dữ liệu', true); a.value = ''; return; }
     if (k === 'upload' && a.files && a.files[0]) {
       var f = a.files[0];
       act('upload', async function () {
@@ -431,10 +541,27 @@
   });
   document.addEventListener('input', function (e) { if ($('#main').contains(e.target)) UI.dirty = true; });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') document.body.classList.remove('menu');
+    if (e.key === 'Escape') { document.body.classList.remove('menu'); closeWelcome(); }
     if (e.key === 'Enter' && e.target.id === 'asq') { var b = $('[data-act="assist"]'); if (b) b.click(); }
   });
   window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== UI.view && TITLE[h]) setView(h); });
+
+  /* màn chào (mỗi phiên 1 lần), theo phong cách chặng 2 */
+  function welcome() {
+    var V = UI.V; if (!V) return;
+    try { if (sessionStorage.getItem('tlh4_hi')) return; sessionStorage.setItem('tlh4_hi', '1'); } catch (e) {}
+    var sm = V.summary || { total: 0, eligible: 0, combo: 0 }, k = V.kpi;
+    var w = document.createElement('div'); w.className = 'welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Chào mừng');
+    w.innerHTML = '<div class="wl-in"><button class="wl-x" data-act="wl-close" aria-label="Đóng">Bỏ qua ✕</button>' +
+      '<img class="wl-poster" src="' + ASSET + 'doi-hn.jpg" alt="Đội AI Hà Nội, Hào khí Thăng Long" width="1672" height="941">' +
+      '<div class="ah-k" style="text-align:center">✨ Thăng Long Hub v4 · Chung kết AI Thực chiến 2026</div><h2>Xin chào đội Hà Nội,<br><span class="ai-grad-t">8 Digital Worker đã sẵn sàng</span></h2>' +
+      '<p>Dữ liệu số làm sạch tệp, Phân tích số chấm điểm, Nội dung số soạn tin, Tiếp cận số gửi Zalo, Tư vấn số kèm sale, Điều phối số giao khách, Kiểm soát số giữ luật và ngân sách, Thư ký số báo cáo.</p>' + botRow(V, 48) +
+      '<div class="wl-stats"><div><b>' + fmt(sm.total) + '</b><span>khách đã phân tích</span></div><div><b>' + fmt(sm.eligible) + '</b><span>khách đủ điều kiện</span></div><div><b>' + fmt(sm.combo) + '</b><span>khách bán được combo</span></div><div><b>' + fmt(k.orders) + '</b><span>đơn đã chốt</span></div><div><b>' + usd(V.budget.spent) + '</b><span>credit đã dùng</span></div></div>' +
+      '<div class="wl-btns"><button class="btn gbtn" data-act="wl-close">Bắt đầu làm việc</button><button class="btn gbtn3" data-act="wl-go" data-v="phong-dw">✨ Xem Phòng Digital Worker</button>' + (!API.server ? '<button class="btn gbtn2" data-act="wl-go" data-v="tong-quan" data-auto="1">🎬 Chạy thử 1 đợt tự động</button>' : '') + '</div></div>';
+    document.body.appendChild(w); document.body.classList.add('wl-open');
+    var b = w.querySelector('.gbtn'); if (b) b.focus({ preventScroll: true }); w.scrollTop = 0;
+  }
+  function closeWelcome() { var w = document.querySelector('.welcome'); if (w) w.remove(); document.body.classList.remove('wl-open'); }
 
   /* chạy thử 1 đợt (chế độ trình diễn) */
   async function autoplay() {
@@ -458,9 +585,11 @@
   /* khởi động */
   (async function () {
     var h = location.hash.slice(1); if (TITLE[h]) UI.view = h;
+    if (window.DWVisual) { var st = document.createElement('style'); st.textContent = DWVisual.CSS; document.head.appendChild(st); }
     $('#main').innerHTML = '<div class="empty">Đang kết nối…</div>';
     await connect();
     await refresh(true);
+    welcome();
     setInterval(function () { if (!document.hidden) { if (API.server) refresh(false); else { var cd = $('#cd'); if (cd) cd.textContent = countdown(); } } }, API.server ? 5000 : 30000);
   })();
 })();
