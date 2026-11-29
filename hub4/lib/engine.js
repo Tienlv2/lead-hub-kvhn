@@ -83,7 +83,7 @@
     return {
       v: 4,
       cfg: {
-        budget: 12, softPct: 0.8, kill: false, priceIn: 3, priceOut: 24, prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 3, priceOut: 24, prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 150, quota: { FPT_PLAY: 50, CAMERA: 25, WIFI7: 50, GIU_CHAN: 25 }, submitPolicy: 'engaged', slaMin: 15,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -571,7 +571,7 @@
     x.hist.push({ t: this.now(), who: saleName(this, x.sale), what: meta[0] + (o.note ? ': ' + o.note : '') });
     this.evidence('human', 'call_outcome', id, { outcome: o.outcome, sale: x.sale });
     if (o.outcome === 'khieu_nai') { this.say('DW6', 'Khách ' + id + ' khiếu nại: dừng mọi liên hệ bán hàng, chuyển ' + this.owner('cs') + '.', { kind: 'bad', cus: id }); x.blocked = true; }
-    var shouldSubmit = x.phone && !x.sub && (this.S.cfg.submitPolicy === 'all_contacted' ? ['khong_nghe', 'sai_so'].indexOf(o.outcome) < 0 : meta[2]);
+    var pol = this.S.cfg.submitPolicy, shouldSubmit = x.phone && !x.sub && o.outcome !== 'khieu_nai' && (pol === 'all_contacted' ? ['khong_nghe', 'sai_so'].indexOf(o.outcome) < 0 : pol === 'engaged_callback' ? (meta[2] || o.outcome === 'hen_lai') : meta[2]);
     if (shouldSubmit) await this._submit(x);
     if (o.orderId || o.regId) await this.order(id, o);
     this._save(); return x;
