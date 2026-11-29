@@ -1227,7 +1227,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
       var cost = (u.prompt_tokens * c.priceIn + u.completion_tokens * c.priceOut) / 1e6;
       total += cost; usage.prompt_tokens += u.prompt_tokens; usage.completion_tokens += u.completion_tokens;
       L.calls++; L.inTok += u.prompt_tokens; L.outTok += u.completion_tokens;
-      if (counted) { L.counted++; L.cost += cost; } else { L.practice++; L.practiceCost += cost; }
+      if (counted) { L.counted++; L.cost += cost; L.cTok = (L.cTok || 0) + u.prompt_tokens + u.completion_tokens; } else { L.practice++; L.practiceCost += cost; }
       L.byDw[dw] = L.byDw[dw] || { calls: 0, cost: 0, tok: 0, retry: 0 }; L.byDw[dw].calls++; L.byDw[dw].cost += cost; L.byDw[dw].tok += u.prompt_tokens + u.completion_tokens;
       var ch = d.choices && d.choices[0] || {}, msg = ch.message || {}; finish = ch.finish_reason || '';
       args = parseArgs(msg);
@@ -2823,6 +2823,24 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
   }
 
   /* ---------- 7. Bảng điểm BTC ---------- */
+  /* Số liệu cho 11 ô KQ cuối slide_chung_ket.html (định dạng vi-VN, không có PII) */
+  function slideKQ(V) {
+    var k = V.kpi, L = V.llm || {}, sm = V.summary || { total: 0 }, spent = V.budget ? V.budget.spent : k.credit;
+    var tok = L.cTok != null ? L.cTok : (L.inTok || 0) + (L.outTok || 0);
+    return {
+      phanTich: fmt(sm.total), tiepCan: fmt(k.msg), lead: fmt(k.lead), don: fmt(k.orders), cr: k.lead ? pct(k.cr, 1) : '–',
+      doanhThu: k.revenue ? vnd(k.revenue) : '0 đ', credit: usd(spent), creditDon: k.orders ? usd(spent / k.orders, 3) : '–',
+      tokenDon: k.orders ? fmt(Math.round(tok / k.orders)) : '–', loi: fmt(k.violations), chan: fmt(k.prevented)
+    };
+  }
+  function slideKQText(V) { var q = slideKQ(V); return 'var KQ = { ' + Object.keys(q).map(function (x) { return x + ": '" + String(q[x]).replace(/'/g, '') + "'"; }).join(', ') + ' };'; }
+  function slideExport(V) {
+    var q = slideKQ(V), lab = { phanTich: 'Khách đã phân tích', tiepCan: 'Đã tiếp cận', lead: 'Lead hợp lệ', don: 'Đơn chốt', cr: 'Chuyển đổi (đơn/lead)', doanhThu: 'Doanh thu đã lên tiền', credit: 'Credit tính điểm', creditDon: 'Credit mỗi đơn', tokenDon: 'Token mỗi đơn', loi: 'Lỗi tuân thủ', chan: 'DW7 đã chặn' };
+    return '<div class="card" style="margin-top:14px"><h3>Xuất số liệu cho slide<span class="sp"></span><button class="btn pri sm" data-act="kqcopy">Sao chép dòng KQ</button></h3>' +
+      '<p class="small muted" style="margin:0 0 10px">Lúc chốt 10:00 03/12: bấm Sao chép, mở <span class="mono">slide_chung_ket.html</span>, thay dòng <span class="mono">var KQ = …</span> ở cuối file. Số lấy trực tiếp từ Hub, không chứa dữ liệu khách.</p>' +
+      '<div class="tbl-wrap"><table><tbody>' + Object.keys(q).map(function (x) { return '<tr><td>' + lab[x] + '</td><td class="num"><b>' + esc(q[x]) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<label class="sr" for="kqtxt">Dòng KQ để dán vào slide</label><textarea id="kqtxt" class="inp mono" readonly rows="3" style="width:100%;margin-top:10px;font-size:12px">' + esc(slideKQText(V)) + '</textarea></div>';
+  }
   function vBoard(V) {
     var T = V.board.slice().sort(function (a, b) { return b.total - a.total; });
     var rows = T.map(function (t, i) {
@@ -2834,7 +2852,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     return '<div class="page-h"><div><h2>Bảng điểm thực chiến (40% tổng điểm)</h2><p>Tính đúng công thức Guideline BTC: chuẩn hóa theo đội cao nhất, cộng 1,5 điểm cho mỗi đơn từ tệp BTC, áp trần theo bậc credit, trừ 1 điểm mỗi lỗi tuân thủ. Nhập số các đội khác từ leaderboard để thử chiến lược.</p></div></div>' +
       '<div class="card"><h3>Xếp hạng dự kiến</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Đội</th><th class="num">Lead</th><th class="num">Đơn</th><th class="num">Đơn BTC</th><th class="num">Doanh thu</th><th class="num">Credit</th><th class="num">KD /40</th><th class="num">Credit /50</th><th class="num">Tuân thủ /10</th><th class="num">Tổng</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Số liệu các đội khác (từ leaderboard)<span class="sp"></span>' + bb('others', 'Cập nhật', 'pri sm', 'data-act="others"') + '</h3><div class="tbl-wrap"><table><thead><tr><th>Đội</th><th>Lead</th><th>Đơn</th><th>Đơn BTC</th><th>Doanh thu (đ)</th><th>Credit ($)</th><th>Lỗi</th></tr></thead><tbody>' + others + '</tbody></table></div></div>' +
-      '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Đòn bẩy 1: đơn từ tệp BTC</h3><p class="small">Mỗi đơn +1,5 điểm trước khi chuẩn hóa. Toàn bộ khách của Hub v4 đến từ tệp BTC, nên mọi đơn đều được thưởng.</p></div><div class="card"><h3>Đòn bẩy 2: 1 lead, nhiều đơn</h3><p class="small">Tỷ lệ chuyển đổi được phép vượt 100%. DW2 gợi ý combo, ví dụ Wi-Fi 7 kèm FPT Play, để một khách ra 2 đơn.</p></div><div class="card"><h3>Đòn bẩy 3: đơn trên credit (35 điểm)</h3><p class="small">Chỉ gửi số khách đã quan tâm để giữ tỷ lệ cao; tiêu vừa đủ $10 để lên bậc 3, không hơn nhiều.</p></div></div>';
+      '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Đòn bẩy 1: đơn từ tệp BTC</h3><p class="small">Mỗi đơn +1,5 điểm trước khi chuẩn hóa. Toàn bộ khách của Hub v4 đến từ tệp BTC, nên mọi đơn đều được thưởng.</p></div><div class="card"><h3>Đòn bẩy 2: 1 lead, nhiều đơn</h3><p class="small">Tỷ lệ chuyển đổi được phép vượt 100%. DW2 gợi ý combo, ví dụ Wi-Fi 7 kèm FPT Play, để một khách ra 2 đơn.</p></div><div class="card"><h3>Đòn bẩy 3: đơn trên credit (35 điểm)</h3><p class="small">Chỉ gửi số khách đã quan tâm để giữ tỷ lệ cao; tiêu vừa đủ $10 để lên bậc 3, không hơn nhiều.</p></div></div>' + slideExport(V);
   }
 
   /* ---------- 8. Tuân thủ ---------- */
@@ -3213,6 +3231,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     if (k === 'fbinbox') return act('fbinbox', function () { return call('fb/inbox', {}); }, function (r) { return 'Đọc ' + r.posts + ' bài, ' + r.added + ' bình luận mới' + (r.phones ? ', ' + r.phones + ' khách để lại số' : ''); });
     if (k === 'ibreply') return act('ibr' + id, function () { return call('fb/reply', { id: id }); }, 'DW5 đã soạn câu trả lời');
     if (k === 'iblead') return act('ibl' + id, function () { return call('fb/lead', { id: id }); }, function (r) { return 'Đã đưa khách ' + r.id + ' vào hàng gọi'; });
+    if (k === 'kqcopy') { var kt = slideKQText(V), ta = $('#kqtxt'); if (navigator.clipboard) navigator.clipboard.writeText(kt).then(function () { toast('Đã sao chép, dán vào slide_chung_ket.html'); }, function () { if (ta) ta.select(); toast('Trình duyệt chặn sao chép: chọn sẵn chữ, bấm Ctrl+C', true); }); else if (ta) { ta.select(); toast('Bấm Ctrl+C để sao chép', true); } return; }
     if (k === 'ibcopy') { var ib = (V.inbox || []).filter(function (x) { return x.id === id; })[0]; if (ib && navigator.clipboard) navigator.clipboard.writeText(ib.reply).then(function () { toast('Đã sao chép, dán trên SOP Chat'); }, function () { toast('Không sao chép được', true); }); return; }
     if (k === 'archdemo') { archDemo(); return; }
     if (k === 'archev') { archPlayPath(actOf(id)[2]); return; }

@@ -48,7 +48,7 @@ Lỗi lớn đã sửa trong phiên trước (để không lặp lại):
 2. **Nạp lại HNI.xlsx** trên laptop sau khi cập nhật bản #17; kiểm tra đủ điều kiện ≈ 4.179, giữ chân 197.
 3. **Tài khoản 8 người:** Chỉ huy đặt mật khẩu ban đầu ở Quản trị, mỗi người đổi ngay.
 4. **Sale dùng điện thoại:** `.env` đặt `HOST=0.0.0.0` và **bắt buộc** `ACCESS_PIN`.
-5. **03/12 10:00:** điền 11 ô `KQ` cuối `slide_chung_ket.html` (phân tích, tiếp cận, lead, đơn, CR, doanh thu, credit, credit/đơn, token/đơn, lỗi, chặn). Đề xuất chưa làm: nút "Xuất số liệu cho slide" trong Hub.
+5. **03/12 10:00:** điền 11 ô `KQ` cuối `slide_chung_ket.html` (phân tích, tiếp cận, lead, đơn, CR, doanh thu, credit, credit/đơn, token/đơn, lỗi, chặn). Dùng **Bảng điểm BTC → Xuất số liệu cho slide → Sao chép dòng KQ**, rồi thay dòng `var KQ = …` cuối slide. Token/đơn chỉ đếm lượt gọi trong giờ thi (`llm.cTok`, ghi từ bản này trở đi; state cũ thì lấy tổng token).
 6. Credit: trần mặc định 12 USD; muốn đạt trần điểm cao nhất cần dùng ≥ 10 USD (bậc 3). Không tạo lượt gọi vô nghĩa (Guideline cấm).
 
 ## 5. Quy tắc an toàn (bắt buộc)
