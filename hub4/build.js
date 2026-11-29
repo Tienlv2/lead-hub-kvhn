@@ -10,6 +10,7 @@ let html = r('web/app.html')
   .replace('/*__ENGINE__*/', () => safe(r('lib/engine.js')))
   .replace('/*__MOCK__*/', () => safe(r('lib/mock.js')))
   .replace('/*__VISUAL__*/', () => safe(r('../assets_v4/dw-visual.js')))
+  .replace('/*__SVISUAL__*/', () => safe(r('../assets_v4/slide-visual.js')))
   .replace('/*__APP__*/', () => safe(r('web/app.js')));
 fs.writeFileSync(path.join(D, '..', 'index_4.html'), html);
 console.log('index_4.html: ' + (html.length / 1024).toFixed(0) + ' KB');

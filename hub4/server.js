@@ -172,6 +172,7 @@ const ROUTES = {
   'POST /api/fbpost': async (req, u, me) => { need(me, 'launch'); return E.fbPost((await json(req)).tpl); },
   'POST /api/assign': async (req, u, me) => { need(me, 'launch'); return { n: await E.assign() }; },
   'POST /api/script': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.script(b.id); },
+  'POST /api/report': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.reportWrong(b.id, b.what, b.note, me.name); },
   'POST /api/assist': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.assist(b.id, b.text); },
   'POST /api/outcome': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.outcome(b.id, b); },
   'POST /api/order': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.order(b.id, b); },

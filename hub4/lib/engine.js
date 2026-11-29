@@ -396,6 +396,18 @@
     this._save(); return x.script;
   };
   var TOOL_ASSIST = { type: 'function', function: { name: 'goi_y', description: 'Gợi ý câu trả lời cho sale', parameters: { type: 'object', properties: { tra_loi: { type: 'string', description: 'Câu sale nên nói, dưới 300 ký tự' }, y_dinh: { type: 'string', enum: ['hoi_gia', 'quan_tam', 'dong_y_mua', 'tu_choi', 'khieu_nai', 'hoi_ky_thuat', 'khac'] }, chuyen_nguoi: { type: 'boolean', description: 'true nếu cần DVKH, kỹ thuật hoặc quản lý xử lý' }, ly_do: { type: 'string' } }, required: ['tra_loi', 'y_dinh', 'chuyen_nguoi'] } } };
+  /* Sale báo DW5 sai (kịch bản hoặc gợi ý trả lời): ghi nhận, gỡ kịch bản để DW5 soạn lại hoặc người tự trả lời */
+  P.reportWrong = function (id, what, note, by) {
+    var x = this.S.cus[id]; if (!x) throw new Error('Không có khách');
+    what = what === 'assist' ? 'assist' : 'script'; note = String(note || '').trim().slice(0, 200);
+    var r = { t: this.now(), cus: id, what: what, note: note, by: by || null };
+    (this.S.reports = this.S.reports || []).push(r); if (this.S.reports.length > 500) this.S.reports.splice(0, this.S.reports.length - 500);
+    if (what === 'script') x.script = null;
+    x.hist.push({ t: this.now(), who: by || 'Sale', what: 'Báo DW5 sai (' + (what === 'script' ? 'kịch bản' : 'gợi ý trả lời') + ')' + (note ? ': ' + note : '') });
+    this.say('DW7', (by || 'Sale') + ' báo ' + (what === 'script' ? 'kịch bản' : 'gợi ý') + ' của DW5 cho khách ' + id + ' bị sai' + (note ? ' (' + note + ')' : '') + '. ' + (what === 'script' ? 'Đã gỡ kịch bản: DW5 soạn lại hoặc sale tự trả lời.' : 'Không dùng câu gợi ý này; sale tự trả lời.') + ' Ghi vào nhật ký quản trị.', { kind: 'warn', to: 'DW5', cus: id });
+    this.evidence('human', 'report_wrong', id, { what: what, note: note, by: by || null });
+    this._save(); return r;
+  };
   P.assist = async function (id, text) {
     var x = this.S.cus[id], it = this.byId[id]; if (!x) throw new Error('Không có khách');
     this._dwOn('DW5');
@@ -664,7 +676,7 @@
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, data: this.dataView(), summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
       llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), board: this.leaderboard(), prod: this.productivity(),
-      viol: S.viol.slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
+      viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
     };
   };
   P.health = function () {
