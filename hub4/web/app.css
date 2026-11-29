@@ -292,7 +292,7 @@ details.help summary{cursor:pointer;font-weight:600}
 /* màn chào */
 body.wl-open{overflow:hidden}
 .welcome{position:fixed;inset:0;z-index:90;background:var(--space);color:#E7EDF6;overflow-y:auto;display:flex;justify-content:center;padding:24px 16px}
-.wl-in{max-width:1040px;width:100%;position:relative;text-align:center;animation:aiIn .45s both}
+.wl-in{max-width:1040px;width:100%;position:relative;padding-top:48px;text-align:center;animation:aiIn .45s both}
 .wl-x{position:absolute;right:0;top:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:6px 12px;z-index:2}
 .wl-poster{display:block;width:100%;max-width:760px;height:auto;max-height:34vh;object-fit:cover;object-position:center 30%;border-radius:16px;margin:0 auto 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
 .welcome h2{font-size:32px;line-height:1.2;margin:8px 0;color:#fff}

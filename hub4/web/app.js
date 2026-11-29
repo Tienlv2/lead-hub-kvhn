@@ -980,7 +980,6 @@
     var sm = V.summary || { total: 0, eligible: 0, combo: 0 }, k = V.kpi;
     var w = document.createElement('div'); w.className = 'welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Chào mừng');
     w.innerHTML = '<div class="wl-in"><button class="wl-x" data-act="wl-close" aria-label="Đóng">Bỏ qua ✕</button>' +
-      '<img class="wl-poster" src="' + ASSET + 'doi-hn.jpg" alt="Đội AI Hà Nội, Hào khí Thăng Long" width="1672" height="941">' +
       '<div class="ah-k" style="text-align:center">✨ Thăng Long Hub v4 · Chung kết AI Thực chiến 2026</div><h2>Xin chào đội Hà Nội,<br><span class="ai-grad-t">8 Digital Worker đã sẵn sàng</span></h2>' +
       '<p>Dữ liệu số làm sạch tệp, Phân tích số chấm điểm, Nội dung số soạn tin, Tiếp cận số gửi Zalo, Tư vấn số kèm sale, Điều phối số giao khách, Kiểm soát số giữ luật và ngân sách, Thư ký số báo cáo.</p>' + botRow(V, 48) +
       '<div class="wl-stats"><div><b>' + fmt(sm.total) + '</b><span>khách đã phân tích</span></div><div><b>' + fmt(sm.eligible) + '</b><span>khách đủ điều kiện</span></div><div><b>' + fmt(sm.combo) + '</b><span>khách bán được combo</span></div><div><b>' + fmt(k.orders) + '</b><span>đơn đã chốt</span></div><div><b>' + usd(V.budget.spent) + '</b><span>credit đã dùng</span></div></div>' +
