@@ -62,6 +62,7 @@ hub4/
   - Số điện thoại chỉ lưu trong `hub4/data/` trên laptop.
 - **Đăng nhập, phân quyền:** email công ty + mật khẩu (PBKDF2-SHA256, phiên HttpOnly 12 giờ), quyền theo sơ đồ tổ chức, kiểm tra ở từng API. Chi tiết: mục 3 của hướng dẫn chạy local.
 - **Nguồn dữ liệu và đấu nối (DW1):** file BTC, Cus360 gọi ngược theo `hash_ids`, Google Sheet online theo lịch, nhập tay/dán Excel, API ngoài; ghi nhận đơn với mã NV, kênh SOP/AM, trạng thái lên tiền.
+- **Kiến trúc và luồng dữ liệu:** trang sơ đồ 6 tầng (Đầu vào, Lõi suy luận, Bộ công cụ, Bộ nhớ, An toàn và kiểm soát, Quan sát) có đường dữ liệu chạy, số liệu thật tự cập nhật 5 giây/lần, dòng truy vết từng sự kiện qua các tầng; bản trình diễn có nút chạy thử 1 vòng.
 - **Minh chứng:** mỗi bước ghi 1 dòng vào `data/evidence.jsonl`, tải được ở mục *Tuân thủ và minh chứng*.
 
 ## Việc đội cần xác nhận
