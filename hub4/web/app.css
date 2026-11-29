@@ -211,6 +211,9 @@ details.help summary{cursor:pointer;font-weight:600}
   .page-h h2{font-size:18px}
   .top h1{font-size:15.5px}
   .hide-sm{display:none}
+  .console{display:flex;flex-direction:column}
+  .console>.qcard{order:2}
+  body[data-view="ban-chot"] .aistrip{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.rail,.top,.tabbar{display:none}.app{display:block}}

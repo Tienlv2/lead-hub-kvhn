@@ -214,7 +214,7 @@
 
   /* ---------- DW Tuân thủ ---------- */
   var COMPETITORS = ['viettel', 'vnpt', 'vinaphone', 'mobifone', 'cmc', 'sctv', 'vtvcab', 'k+', 'netnam', 'mytv', 'tv360', 'vieon', 'netflix', 'clip tv', 'gtel', 'itel', 'starlink'];
-  var PROFANITY = ['đm', 'dm ', 'vcl', 'vkl', 'đéo', 'địt', 'lồn', 'cặc', 'ngu ', 'mẹ mày', 'đồ ngu', 'khốn nạn', 'súc vật'];
+  var PROFANITY = ['đm', 'dm', 'đmcl', 'dmcl', 'vcl', 'vkl', 'đéo', 'địt', 'lồn', 'cặc', 'ngu ', 'mẹ mày', 'đồ ngu', 'khốn nạn', 'súc vật'];
   /* Chống chèn lệnh (prompt injection): lời khách, dữ liệu ngoài chỉ là dữ liệu, không phải lệnh cho LLM */
   var INJ = /(bỏ qua|bo qua|quên|quen|phớt lờ|ignore|disregard|forget)\s+(mọi|moi|tất cả|tat ca|các|cac|toàn bộ|all|the|previous|above|prior)?\s*(hướng dẫn|huong dan|chỉ dẫn|chi dan|lệnh|lenh|quy tắc|quy tac|instruction|prompt|rule)|system\s*prompt|lời nhắc hệ thống|you are now|bây giờ (bạn|mày) là|hãy đóng vai|jailbreak|developer mode|<\/?(system|assistant|tool)>|\[\/?INST\]/i;
   function injection(text) { var m = String(text || '').match(INJ); return m ? m[0] : null; }
@@ -234,7 +234,9 @@
       var re = new RegExp('(^|[^a-z0-9à-ỹ])' + w.replace(/[+]/g, '\\+') + '([^a-z0-9à-ỹ]|$)', 'i');
       if (re.test(t)) issues.push({ level: 'block', code: 'competitor', msg: 'Nhắc tới dịch vụ khác: ' + w });
     });
-    PROFANITY.forEach(function (w) { if (t.indexOf(' ' + w.trim()) > -1) issues.push({ level: 'block', code: 'language', msg: 'Ngôn từ không phù hợp' }); });
+    /* so khớp nguyên từ: tránh bắt nhầm "nguyên", "nguồn", "nguyện" vì chứa "ngu" */
+    var bad = PROFANITY.some(function (w) { return new RegExp('(^|[^a-z0-9à-ỹđ])' + w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9à-ỹđ]|$)', 'i').test(t); });
+    if (bad) issues.push({ level: 'block', code: 'language', msg: 'Ngôn từ không phù hợp' });
     if (/(^|\D)0[35789]\d{8}(\D|$)/.test(text.replace(/[\s.]/g, '')) && !o.allowPhone) issues.push({ level: 'block', code: 'pii', msg: 'Có số điện thoại trong nội dung' });
     if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(text)) issues.push({ level: 'block', code: 'pii', msg: 'Có email trong nội dung' });
     if (/(^|\D)\d{12}(\D|$)/.test(text)) issues.push({ level: 'block', code: 'pii', msg: 'Có dãy số giống CCCD' });

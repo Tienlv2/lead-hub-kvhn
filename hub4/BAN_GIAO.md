@@ -72,3 +72,13 @@ Lỗi lớn đã sửa trong phiên trước (để không lặp lại):
 ## 7. Đội và vai trò (tên tài khoản)
 
 TienLv2 (Chỉ huy, toàn quyền) · VanTh2 (dữ liệu, tạo đợt) · ThuyLt17 (DVKH, duyệt nội dung) · LocPt9 (kỹ thuật, máy chủ chính) · ThangCv (sale, cùng vận hành máy chủ) · QuyenNt79, HangNtt22, CuongDh14 (sale). Liên hệ BTC về dữ liệu/API: anh HungAM, chị ChauLN.
+
+## 8. Tự động hóa toàn trình (bản 30/11)
+
+Cài đặt vận hành → **Tự động hóa toàn trình: Bật** (mặc định bật). Người giữ 3 việc: **duyệt mẫu tin, gọi điện, nhập mã đơn**. DW tự nối các chặng còn lại:
+- VanTh2 tạo đợt → **DW3 tự soạn** mẫu tin → ThuyLt17 duyệt → đủ mẫu thì **DW6 tự giao sale** (DW4 gửi Zalo nếu đã có OA, chưa có thì chỉ giao gọi điện).
+- DW6 giao **theo lô 6 khách/người**; gọi xong lô thì tự được giao thêm. SLA tính từ lúc giao lô.
+- Mỗi phút (server): DW5 **soạn sẵn 2 kịch bản** cho khách sắp gọi của mỗi người (giờ thi, 7:00–21:00, dừng khi chạm mức cảnh báo credit); DW8 **tự đồng bộ BTC 15 phút/lần**; đợt đang gọi xử lý ≥ 70% thì **DW2 tự mở đợt mới** (7:00–19:00).
+- DW7: kịch bản cho sale chỉ **cảnh báo** con số, thông số (không bắt soạn lại, tiết kiệm credit); gợi ý trả lời nhắc nhà mạng khác thì DW5 **viết lại 1 lần** rồi mới chuyển người.
+- Sửa lỗi DW7 bắt nhầm "nguyên", "nguồn", "nguyện" là tục tĩu (so khớp nguyên từ).
+- Điện thoại: Bàn chốt đơn hiện khách đang gọi lên đầu, hàng đợi xuống dưới.
