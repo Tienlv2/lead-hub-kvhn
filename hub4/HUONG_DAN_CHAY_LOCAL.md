@@ -1,0 +1,78 @@
+# Chạy Thăng Long Hub v4 trên laptop (Windows và MacBook)
+
+Chạy trên laptop của đội để thực hành với **số liệu thật**: dữ liệu khách nằm trên máy, LLM và API gọi thẳng tới BTC. Bản trên GitHub Pages chỉ là bản trình diễn với dữ liệu giả lập.
+
+## 1. Chuẩn bị (làm 1 lần)
+
+| Việc | MacBook | PC Windows |
+|---|---|---|
+| Cài Node.js bản LTS (từ 18 trở lên) | Tải file `.pkg` tại nodejs.org rồi cài | Tải file `.msi` tại nodejs.org rồi cài, để mặc định |
+| Tải mã nguồn | GitHub repo `lead-hub-kvhn` → nút **Code** → **Download ZIP**, giải nén vào thư mục dễ tìm, ví dụ `Documents/lead-hub-kvhn` | Như Mac, ví dụ `D:\lead-hub-kvhn` |
+| Lấy khóa API của đội | Đăng nhập cổng BTC → **API & LLM** → **Khóa API của đội** → **Sao chép** | Như Mac |
+
+Khóa API là bí mật của đội: không gửi qua chat, không dán vào ChatGPT hay Claude, không commit lên GitHub.
+
+## 2. Khởi động
+
+**MacBook:** mở thư mục `lead-hub-kvhn/hub4`, bấm đúp `start-mac.command`.
+- Lần đầu macOS có thể chặn vì tải từ Internet: bấm chuột phải vào file → **Open** → **Open**.
+- Nếu báo không có quyền chạy, mở Terminal và gõ một lần: `chmod +x ~/Documents/lead-hub-kvhn/hub4/start-mac.command`
+
+**Windows:** mở thư mục `lead-hub-kvhn\hub4`, bấm đúp `start-windows.bat`.
+- Nếu Windows hiện "Windows protected your PC": bấm **More info** → **Run anyway**.
+- Nếu tường lửa hỏi quyền cho Node.js: chọn **Allow**.
+
+Lần chạy đầu, cửa sổ hỏi khóa API: dán khóa rồi nhấn Enter. Khóa được lưu vào `hub4/.env`, chỉ nằm trên máy. Trình duyệt tự mở `http://localhost:8787`.
+
+**Giữ cửa sổ đen mở suốt buổi thi.** Đóng cửa sổ là dừng hệ thống. Bản Mac tự giữ máy không ngủ; với Windows, vào **Settings → System → Power** chọn **Never sleep** khi cắm sạc.
+
+Muốn chạy bằng lệnh (không dùng file bấm đúp):
+
+```bash
+cd lead-hub-kvhn/hub4
+node server.js
+```
+
+## 3. Thực hành với số liệu thật
+
+1. **Kiểm tra kết nối:** mở **Quản trị hệ thống → Kết nối và bảo mật**. Dòng "Khóa API" phải là *Đã cấu hình*; LLM ở chế độ *Thật*.
+2. **Nạp dữ liệu BTC:** **Dữ liệu và phân tích** → **Tải file .xlsx/.csv của BTC**. Hệ thống tự tìm sheet có cột `CUS_ID`, loại khách CSAT 1–2 và chấm điểm 4 nghiệp vụ (không tốn credit).
+3. **Tạo đợt nhỏ để thử:** đặt **Số khách mỗi đợt = 20** → **Tạo đợt và lấy số liên hệ**.
+4. **Soạn nội dung:** **Nội dung và chiến dịch** → **DW3 soạn nội dung**. Đây là lượt gọi LLM thật. **Trước 06:00 ngày 30/11 là gọi thử, không tính credit**; từ 06:00 30/11 mọi lượt đều tính.
+5. **Duyệt mẫu** (Lê Thị Thúy), rồi chọn **Chỉ giao sale gọi điện** để thực hành mà không gửi tin cho khách.
+6. **Bàn chốt đơn:** mở khách → **DW5 soạn kịch bản**, thử ô **DW5 gợi ý khi khách hỏi**.
+7. **Pipeline toàn trình:** xem khách đi qua các chặng, bấm vào khách để xem hành trình.
+
+### Khi nào bật API nghiệp vụ "Thật"
+
+Mặc định API nghiệp vụ (Cus360, Zalo, Fanpage, gửi số, tra đơn) chạy **giả lập**. Chỉ bật **Thật** ở **Cài đặt vận hành → Kết nối** khi:
+- đã điền **email FTEL đã kết nối SOP**, **Zalo page_id**, **Fanpage page_id**;
+- BTC đã mở phần Thi đấu (06:00 30/11), vì API gửi số chỉ mở từ lúc đó.
+
+Ở chế độ Thật, nút **Gửi Zalo** sẽ **gửi tin tới khách thật**. Chỉ bấm khi mẫu đã được duyệt.
+
+## 4. Cho sale dùng điện thoại cùng Wi-Fi (tùy chọn)
+
+1. Mở `hub4/.env` bằng TextEdit hoặc Notepad, sửa: `HOST=0.0.0.0` và `ACCESS_PIN=` một mã 6 số.
+   - Trên Mac, Finder ẩn file bắt đầu bằng dấu chấm: nhấn **Cmd + Shift + .** để hiện.
+2. Khởi động lại (đóng cửa sổ, bấm đúp lại file khởi động).
+3. Xem địa chỉ IP của laptop:
+   - Mac: **System Settings → Wi-Fi → Details** → mục IP Address.
+   - Windows: mở Command Prompt, gõ `ipconfig`, xem dòng IPv4 Address.
+4. Trên điện thoại cùng Wi-Fi, mở `http://<IP>:8787` và nhập mã PIN khi được hỏi.
+
+## 5. Dữ liệu, sao lưu, xử lý sự cố
+
+- Mọi dữ liệu vận hành nằm trong `hub4/data/` (dữ liệu khách, trạng thái, `evidence.jsonl`). Sao lưu thư mục này ra ổ khác cuối mỗi buổi; không gửi thư mục này cho ai ngoài đội.
+- Log minh chứng cho BTC: **Tuân thủ và minh chứng → Tải log minh chứng**.
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Báo cổng 8787 đang bận | Đóng cửa sổ hệ thống cũ, hoặc sửa `PORT=8788` trong `.env` |
+| LLM báo `fetch failed` | Kiểm tra mạng; tắt VPN công ty nếu VPN chặn `api.chungket.aithucchien.ftel.info` |
+| LLM báo lỗi 401 | Khóa API sai hoặc đã tạo khóa mới: sửa `BTC_API_KEY` trong `.env`, khởi động lại |
+| LLM báo lỗi 429 | Quá 60 yêu cầu/phút; hệ thống đã giới hạn 55/phút, đợi 1 phút |
+| Trang trắng hoặc báo chưa build | Tải lại bản ZIP mới nhất từ GitHub |
+| Muốn làm lại từ đầu | **Cài đặt vận hành → Xóa dữ liệu vận hành** (không xóa được dữ liệu đã gửi BTC) |
+
+Ngày thi nên mang 2 laptop đã cài sẵn: máy chính chạy hệ thống, máy dự phòng có cùng bản và cùng `.env`.
