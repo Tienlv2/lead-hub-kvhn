@@ -17,6 +17,15 @@ const DIR = __dirname, DATA = path.join(DIR, 'data');
 fs.mkdirSync(DATA, { recursive: true });
 
 /* ---------- cấu hình ---------- */
+/* ghi 1 biến vào hub4/.env (giữ nguyên các dòng khác) để chế độ chọn ở Cài đặt còn hiệu lực sau khi khởi động lại */
+function saveEnvKey(k, v) {
+  try {
+    const f = path.join(DIR, '.env'); let t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    const re = new RegExp('^\\s*' + k + '\\s*=.*$', 'm');
+    t = re.test(t) ? t.replace(re, k + '=' + v) : (t && !/\n$/.test(t) ? t + '\n' : t) + k + '=' + v + '\n';
+    fs.writeFileSync(f, t); return true;
+  } catch (e) { console.log('Không ghi được .env: ' + e.message); return false; }
+}
 function loadEnv() {
   const f = path.join(DIR, '.env'), env = {};
   if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach(l => { const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(l); if (m && !l.trim().startsWith('#')) env[m[1]] = m[2].replace(/^["']|["']$/g, ''); });
@@ -189,7 +198,7 @@ const ROUTES = {
   'POST /api/order/paid': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.markPaid(b.id, b.order, b.paid, H.acc(me)); },
   'POST /api/dw': async (req, u, me) => { need(me, 'dw'); const b = await json(req); return E.setDw(b.id, b.on, H.acc(me)); },
   'POST /api/settings': async (req, u, me) => { const b = await json(req); need(me, settingsPerm(b)); b._by = H.acc(me); return E.settings(b); },
-  'POST /api/mode': async (req, u, me) => { need(me, 'config'); const b = await json(req); if (b.llm) CFG.llmMode = b.llm === 'live' && CFG.key ? 'live' : 'mock'; if (b.biz) CFG.bizMode = b.biz === 'live' && CFG.key ? 'live' : 'mock'; E.say('DW7', 'Chế độ kết nối: LLM ' + CFG.llmMode + ', Business API ' + CFG.bizMode + '.', { kind: 'info' }); E.evidence('human', 'mode', null, { llm: CFG.llmMode, biz: CFG.bizMode, by: me.name }); return adapter.mode; },
+  'POST /api/mode': async (req, u, me) => { need(me, 'config'); const b = await json(req); if (b.llm) CFG.llmMode = b.llm === 'live' && CFG.key ? 'live' : 'mock'; if (b.biz) CFG.bizMode = b.biz === 'live' && CFG.key ? 'live' : 'mock'; if ((b.llm === 'live' || b.biz === 'live') && !CFG.key) throw new Error('Chưa có khóa API trong hub4/.env nên chưa bật được chế độ Thật'); saveEnvKey('LLM_MODE', CFG.llmMode); saveEnvKey('BIZ_MODE', CFG.bizMode); E.say('DW7', 'Chế độ kết nối: LLM ' + CFG.llmMode + ', Business API ' + CFG.bizMode + '.', { kind: 'info' }); E.evidence('human', 'mode', null, { llm: CFG.llmMode, biz: CFG.bizMode, by: me.name }); return adapter.mode; },
   'POST /api/reset': async (req, u, me) => { need(me, 'data'); const b = await json(req); if (b.confirm !== 'XOA') throw new Error('Cần xác nhận'); E.reset(); return { ok: true }; },
   'GET /api/evidence.jsonl': async (req, u, me) => { need(me, 'audit'); return { __raw: fs.existsSync(EV_F) ? fs.readFileSync(EV_F) : '', type: 'application/x-ndjson; charset=utf-8' }; }
 };
@@ -216,6 +225,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 setInterval(() => { if (!E.S) return; E.dueSources().forEach(x => E.runSource(x.id).catch(() => {})); }, 60000);
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE') console.log('\n*** Cổng ' + CFG.port + ' đang bị chiếm: một cửa sổ Thăng Long Hub khác (có thể là BẢN CŨ) vẫn đang chạy.\n*** Đóng mọi cửa sổ đen khác, đóng tab Hub trên trình duyệt, rồi bấm đúp start-windows lại.\n');
+  else console.log('Lỗi khởi động server: ' + e.message);
+  process.exit(1);
+});
 E.init().then(() => {
   server.listen(CFG.port, CFG.host, () => {
     console.log('Thăng Long Hub v4 · http://' + (CFG.host === '0.0.0.0' ? 'localhost' : CFG.host) + ':' + CFG.port);
