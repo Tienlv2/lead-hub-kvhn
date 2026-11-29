@@ -18,7 +18,7 @@
     DW8: ['#0891B2', '#67E8F9', 'M3 3v18h18M7 16v-4M12 16V8M17 16v-6', 'Thư ký số']
   };
   var ROSTER = [
-    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
+    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy · toàn quyền hệ thống, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79', email: 'quyennt79@fpt.com' },
     { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · vận hành localhost, tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com', extra: ['config', 'audit'] },
     { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14', email: 'cuongdh14@fpt.com' },
@@ -114,7 +114,7 @@
     opt = opt || {}; var base = opt.base || 'assets_v4/', roster = opt.roster || ROSTER;
     var lead = roster.filter(function (u) { return u.role === 'lead'; })[0];
     var img = function (u, sz) { return u && u.photo ? '<img src="' + base + 'team/' + esc(u.photo) + '.jpg" alt="" width="' + sz + '" height="' + sz + '" loading="lazy">' : '<span class="oc-ini" style="width:' + sz + 'px;height:' + sz + 'px">' + esc((u ? u.name : '?').split(' ').slice(-1)[0].charAt(0)) + '</span>'; };
-    var html = '<div class="oc"><div class="oc-top"><div class="oc-card oc-lead">' + img(lead, 64) + '<div><b>' + esc(lead ? lead.name : 'Chỉ huy') + '</b><span>Chỉ huy đội · chịu trách nhiệm cuối</span><em>Duyệt đợt khách, trần credit, công tắc dừng</em></div></div></div><div class="oc-row">';
+    var html = '<div class="oc"><div class="oc-top"><div class="oc-card oc-lead">' + img(lead, 64) + '<div><b>' + esc(lead ? lead.name : 'Chỉ huy') + '</b><span>Chỉ huy đội · chịu trách nhiệm cuối</span><em>Toàn quyền hệ thống · duyệt đợt, trần credit, công tắc dừng</em></div></div></div><div class="oc-row">';
     DEPTS.forEach(function (d) {
       var ppl = roster.filter(function (u) { return u.role === d.role; }); if (d.role === 'lead') ppl = lead ? [lead] : [];
       html += '<div class="oc-col"><div class="oc-card oc-dept" style="--dc:' + (d.dws[0] ? AG[d.dws[0]][0] : '#F59E0B') + '"><div class="oc-h"><b>' + esc(d.name) + '</b><span>' + esc(d.tier) + '</span></div>' +

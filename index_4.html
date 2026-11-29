@@ -854,9 +854,9 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
-  var ROSTER_VER = 7;
+  var ROSTER_VER = 8;
   var ROSTER = [
-    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
+    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy · toàn quyền hệ thống, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79', email: 'quyennt79@fpt.com' },
     { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · vận hành localhost, tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com', extra: ['config', 'audit'] },
     { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14', email: 'cuongdh14@fpt.com' },
@@ -1293,6 +1293,8 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
 
   P.settings = function (patch) {
     var c = this.S.cfg;
+    if (patch && patch.perms) patch.perms.lead = PERMS.map(function (x) { return x[0]; });
+    if (patch && Array.isArray(patch.roster)) { patch.roster.forEach(function (u) { if (u.id === 'u1') u.role = 'lead'; }); }
     if (patch && Array.isArray(patch.roster)) { var okP = PERMS.map(function (x) { return x[0]; }).filter(function (k) { return k !== 'users'; }); patch.roster.forEach(function (u) { u.extra = Array.isArray(u.extra) ? u.extra.filter(function (k, i, a) { return okP.indexOf(k) > -1 && a.indexOf(k) === i; }) : []; }); }
     Object.keys(patch || {}).forEach(function (k) { if (k in c) c[k] = patch[k]; });
     if (patch && 'kill' in patch) this.say('DW7', patch.kill ? 'Chỉ huy bật công tắc DỪNG: mọi lượt gọi LLM bị từ chối.' : 'Chỉ huy mở lại LLM.', { kind: patch.kill ? 'bad' : 'ok' });
@@ -1306,7 +1308,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.reveal && opt.reveal === x.sale ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked };
     });
     var top = [];
     if (this.items.length && opt.top) {
@@ -1339,7 +1341,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     var l = String(login || '').trim().toLowerCase(); if (!l) return null;
     return this.S.cfg.roster.filter(function (u) { var e = String(u.email || '').toLowerCase(); return e === l || (e.split('@')[0] === l && l.indexOf('@') < 0); })[0] || null;
   };
-  P.publicUser = function (u) { return u ? { id: u.id, name: u.name, role: u.role, title: u.title, photo: u.photo, email: u.email, extra: (u.extra || []).slice(), perms: (this.S.cfg.perms[u.role] || []).concat((u.extra || []).filter(function (p) { return (this.S.cfg.perms[u.role] || []).indexOf(p) < 0; }, this)) } : null; };
+  P.publicUser = function (u) { return u ? { id: u.id, name: u.name, role: u.role, title: u.title, photo: u.photo, email: u.email, extra: (u.extra || []).slice(), perms: u.role === 'lead' ? PERMS.map(function (x) { return x[0]; }) : (this.S.cfg.perms[u.role] || []).concat((u.extra || []).filter(function (p) { return (this.S.cfg.perms[u.role] || []).indexOf(p) < 0; }, this)) } : null; };
   P.can = function (uid, perm) { var u = this.S.cfg.roster.filter(function (x) { return x.id === uid; })[0]; return !!(u && this.S.cfg.perms[u.role] && this.S.cfg.perms[u.role].indexOf(perm) > -1); };
   P._hash = function (pw, salt, iter) { return this.ad.hash ? this.ad.hash(pw, salt, iter) : H.pbkdf2Hex(pw, salt, iter); };
   P._salt = function () { if (this.ad.randomHex) return this.ad.randomHex(16); var s = ''; for (var i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16); return s; };
@@ -1527,7 +1529,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     DW8: ['#0891B2', '#67E8F9', 'M3 3v18h18M7 16v-4M12 16V8M17 16v-6', 'Thư ký số']
   };
   var ROSTER = [
-    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
+    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy · toàn quyền hệ thống, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79', email: 'quyennt79@fpt.com' },
     { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · vận hành localhost, tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com', extra: ['config', 'audit'] },
     { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14', email: 'cuongdh14@fpt.com' },
@@ -1623,7 +1625,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     opt = opt || {}; var base = opt.base || 'assets_v4/', roster = opt.roster || ROSTER;
     var lead = roster.filter(function (u) { return u.role === 'lead'; })[0];
     var img = function (u, sz) { return u && u.photo ? '<img src="' + base + 'team/' + esc(u.photo) + '.jpg" alt="" width="' + sz + '" height="' + sz + '" loading="lazy">' : '<span class="oc-ini" style="width:' + sz + 'px;height:' + sz + 'px">' + esc((u ? u.name : '?').split(' ').slice(-1)[0].charAt(0)) + '</span>'; };
-    var html = '<div class="oc"><div class="oc-top"><div class="oc-card oc-lead">' + img(lead, 64) + '<div><b>' + esc(lead ? lead.name : 'Chỉ huy') + '</b><span>Chỉ huy đội · chịu trách nhiệm cuối</span><em>Duyệt đợt khách, trần credit, công tắc dừng</em></div></div></div><div class="oc-row">';
+    var html = '<div class="oc"><div class="oc-top"><div class="oc-card oc-lead">' + img(lead, 64) + '<div><b>' + esc(lead ? lead.name : 'Chỉ huy') + '</b><span>Chỉ huy đội · chịu trách nhiệm cuối</span><em>Toàn quyền hệ thống · duyệt đợt, trần credit, công tắc dừng</em></div></div></div><div class="oc-row">';
     DEPTS.forEach(function (d) {
       var ppl = roster.filter(function (u) { return u.role === d.role; }); if (d.role === 'lead') ppl = lead ? [lead] : [];
       html += '<div class="oc-col"><div class="oc-card oc-dept" style="--dc:' + (d.dws[0] ? AG[d.dws[0]][0] : '#F59E0B') + '"><div class="oc-h"><b>' + esc(d.name) + '</b><span>' + esc(d.tier) + '</span></div>' +
@@ -1705,7 +1707,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
   var VIEWPERM = { 'du-lieu': ['wave', 'data'], 'chien-dich': ['content', 'launch'], 'ban-chot': ['sell'], credit: ['budget', 'audit'], 'quan-tri': ['users', 'dw', 'config', 'audit'], 'cai-dat': ['config', 'budget'] };
   function canView(V, v) { var p = VIEWPERM[v]; return !p || !V || p.some(function (x) { return can(V, x); }); }
   function homeView(V) { var r = actor(V).role; return r === 'sale' || r === 'tech' ? 'ban-chot' : r === 'cs' ? 'chien-dich' : 'tong-quan'; }
-  function can(V, p) { var u = actor(V); return !!(u && ((V.cfg.perms && V.cfg.perms[u.role] && V.cfg.perms[u.role].indexOf(p) > -1) || (u.extra && u.extra.indexOf(p) > -1))); }
+  function can(V, p) { var u = actor(V); if (u && u.role === 'lead') return true; return !!(u && ((V.cfg.perms && V.cfg.perms[u.role] && V.cfg.perms[u.role].indexOf(p) > -1) || (u.extra && u.extra.indexOf(p) > -1))); }
   var ACTPERM = { synth: 'data', upload: 'data', reset: 'data', wave: 'wave', content: 'content', approve: 'content', launch: 'launch', fbpost: 'launch', script: 'sell', assist: 'sell', outcome: 'sell', order: 'sell', reveal: 'sell', budget: 'budget', kill: 'budget', savecfg: 'config', mode: 'config', roster: 'users', perms: 'users', extras: 'users', dwtoggle: 'dw' };
   function byRole(V, role) { return V.cfg.roster.filter(function (u) { return u.role === role; })[0]; }
   function lastMsg(V, ids) { for (var i = V.feed.length - 1; i >= 0; i--) if (ids.indexOf(V.feed[i].dw) > -1) return V.feed[i]; return null; }
@@ -1782,7 +1784,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     throw new Error('Không hỗ trợ ' + name);
   }
   async function getView() {
-    var q = { top: UI.view === 'du-lieu' ? 60 : 0, reveal: UI.me ? UI.me.id : null, feed: 250 };
+    var q = { top: UI.view === 'du-lieu' ? 60 : 0, reveal: UI.me ? UI.me.id : null, revealAll: !!(UI.me && UI.me.role === 'lead'), feed: 250 };
     if (API.server) {
       var r = await fetch('api/view?top=' + q.top + '&feed=' + q.feed, { cache: 'no-store', headers: hdr() });
       if (r.status === 401) { var j = await r.json().catch(function () { return {}; }); UI.me = null; showLogin(j.error); throw new Error(j.error || 'Cần đăng nhập'); }
@@ -2171,9 +2173,9 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
       var AI = V.authInfo || {};
       var roster = c.roster.map(function (u, i) { var ai = AI[u.id] || {}; return '<tr><td style="width:52px">' + photo(u, 36) + '</td><td><input class="inp" data-r="' + i + '" data-f="name" value="' + esc(u.name) + '" aria-label="Họ tên"><input class="inp" style="margin-top:6px" data-r="' + i + '" data-f="email" type="email" value="' + esc(u.email || '') + '" aria-label="Email đăng nhập"></td><td><select class="inp" data-r="' + i + '" data-f="role" aria-label="Vai trò">' + Object.keys(V.roleName).map(function (k) { return '<option value="' + k + '"' + (u.role === k ? ' selected' : '') + '>' + V.roleName[k] + '</option>'; }).join('') + '</select></td><td><input class="inp" data-r="' + i + '" data-f="title" value="' + esc(u.title) + '" aria-label="Nhiệm vụ"></td><td class="small nowrap">' + (ai.changed ? chip('Đã đổi', 'ok') : chip('Mặc định', 'warn')) + '<div class="muted" style="margin-top:4px">' + (ai.lastLogin ? 'Đăng nhập ' + dmy(ai.lastLogin) + ' ' + hhmm(ai.lastLogin) : 'Chưa đăng nhập') + '</div>' + (can(V, 'users') && u.id !== me.id ? '<div style="margin-top:4px">' + bb('pr' + u.id, 'Đặt lại mật khẩu', 'sm', 'data-act="pwreset" data-id="' + u.id + '"') + '</div>' : '') + '</td></tr>'; }).join('');
       var roles = Object.keys(V.roleName);
-      var matrix = V.perms.map(function (p) { return '<tr><td><b>' + esc(p[1]) + '</b></td>' + roles.map(function (r) { var on = c.perms[r] && c.perms[r].indexOf(p[0]) > -1; return '<td class="rc"><input type="checkbox" data-pr="' + r + '" data-pp="' + p[0] + '"' + (on ? ' checked' : '') + (can(V, 'users') ? '' : ' disabled') + ' aria-label="' + esc(V.roleName[r] + ': ' + p[1]) + '"></td>'; }).join('') + '</tr>'; }).join('');
+      var matrix = V.perms.map(function (p) { return '<tr><td><b>' + esc(p[1]) + '</b></td>' + roles.map(function (r) { var on = c.perms[r] && c.perms[r].indexOf(p[0]) > -1; return '<td class="rc"><input type="checkbox" data-pr="' + r + '" data-pp="' + p[0] + '"' + (on || r === 'lead' ? ' checked' : '') + (can(V, 'users') && r !== 'lead' ? '' : ' disabled') + ' aria-label="' + esc(V.roleName[r] + ': ' + p[1]) + '"></td>'; }).join('') + '</tr>'; }).join('');
       body = '<div class="card"><h3>Đội 8 người<span class="sp"></span>' + bb('roster', 'Lưu đội', 'sm pri', 'data-act="roster"') + '</h3><div class="tbl-wrap"><table><thead><tr><th></th><th>Họ tên, email đăng nhập</th><th>Vai trò</th><th>Nhiệm vụ</th><th>Mật khẩu</th></tr></thead><tbody>' + roster + '</tbody></table></div></div>' +
-        '<div class="card" style="margin-top:14px"><h3>Ma trận phân quyền<span class="sp"></span>' + bb('perms', 'Lưu phân quyền', 'sm pri', 'data-act="perms"') + '</h3><p class="sub">Quyền gắn với vai trò của tài khoản đăng nhập. Menu tự ẩn trang không có quyền; server từ chối mọi thao tác vượt quyền.</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Quyền</th>' + roles.map(function (r) { return '<th class="rc">' + esc(V.roleName[r]) + '</th>'; }).join('') + '</tr></thead><tbody>' + matrix + '</tbody></table></div></div>' +
+        '<div class="card" style="margin-top:14px"><h3>Ma trận phân quyền<span class="sp"></span>' + bb('perms', 'Lưu phân quyền', 'sm pri', 'data-act="perms"') + '</h3><p class="sub">Quyền gắn với vai trò của tài khoản đăng nhập. Chỉ huy (Lê Văn Tiến) luôn toàn quyền, không bỏ tick được. Menu tự ẩn trang không có quyền; server từ chối mọi thao tác vượt quyền.</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Quyền</th>' + roles.map(function (r) { return '<th class="rc">' + esc(V.roleName[r]) + '</th>'; }).join('') + '</tr></thead><tbody>' + matrix + '</tbody></table></div></div>' +
         (function () { var xp = V.perms.filter(function (p) { return p[0] !== 'users'; }), dis = can(V, 'users') ? '' : ' disabled';
           return '<div class="card" style="margin-top:14px"><h3>Quyền bổ sung theo người<span class="sp"></span>' + bb('extras', 'Lưu quyền bổ sung', 'sm pri', 'data-act="extras"') + '</h3><p class="sub">Cấp thêm quyền cho từng người ngoài quyền của vai trò, ví dụ kỹ thuật vận hành máy chủ localhost. Ô xám là quyền đã có theo vai trò.</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Người</th>' + xp.map(function (p) { return '<th class="rc">' + esc(p[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
             c.roster.filter(function (u) { return u.role !== 'lead'; }).map(function (u) { var rp = c.perms[u.role] || [], ex = u.extra || []; return '<tr><td style="min-width:190px;white-space:nowrap"><b>' + esc(u.name) + '</b><br><span class="small muted">' + esc(V.roleName[u.role] || u.role) + '</span></td>' + xp.map(function (p) { var byRole = rp.indexOf(p[0]) > -1; return '<td class="rc"><input type="checkbox" data-xu="' + u.id + '" data-xp="' + p[0] + '"' + (byRole || ex.indexOf(p[0]) > -1 ? ' checked' : '') + (byRole ? ' disabled' : dis) + ' aria-label="' + esc(u.name + ': ' + p[1]) + '"></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>'; })();
@@ -2240,7 +2242,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     if (k === 'dwtoggle') { var on = a.getAttribute('data-on') === '1'; return act('dw' + id, function () { return call('dw', { id: id, on: on, by: actor(V).name }); }, (on ? 'Đã bật lại ' : 'Đã tạm dừng ') + id); }
     if (k === 'perms') {
       var pm = {}; Object.keys(V.roleName).forEach(function (r) { pm[r] = []; });
-      document.querySelectorAll('[data-pr]').forEach(function (cb) { if (cb.checked) pm[cb.getAttribute('data-pr')].push(cb.getAttribute('data-pp')); });
+      document.querySelectorAll('[data-pr]').forEach(function (cb) { if (cb.checked || cb.getAttribute('data-pr') === 'lead') pm[cb.getAttribute('data-pr')].push(cb.getAttribute('data-pp')); });
       if (pm.lead.indexOf('users') < 0) { toast('Chỉ huy phải giữ quyền quản lý người dùng', true); return; }
       return act('perms', function () { return call('settings', { perms: pm, _by: actor(V).name }); }, 'Đã lưu phân quyền');
     }
