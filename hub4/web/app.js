@@ -49,7 +49,10 @@
     if (u && u.photo) return '<img class="ph" src="' + ASSET + 'team/' + esc(u.photo) + '.jpg" alt="" width="' + sz + '" height="' + sz + '" loading="lazy">';
     return '<span class="ph ini" style="width:' + sz + 'px;height:' + sz + 'px;font-size:' + Math.round(sz * 0.38) + 'px">' + esc(initials(u ? u.name : '?')) + '</span>';
   }
-  function actor(V) { var id = lsGet('tlh4_actor') || 'u1', r = V.cfg.roster; return r.filter(function (u) { return u.id === id; })[0] || r[0]; }
+  function actor(V) { var r = V.cfg.roster, id = UI.me && UI.me.id; return r.filter(function (u) { return u.id === id; })[0] || UI.me || r[0]; }
+  var VIEWPERM = { 'du-lieu': ['wave', 'data'], 'chien-dich': ['content', 'launch'], 'ban-chot': ['sell'], credit: ['budget', 'audit'], 'quan-tri': ['users', 'dw', 'config', 'audit'], 'cai-dat': ['config', 'budget'] };
+  function canView(V, v) { var p = VIEWPERM[v]; return !p || !V || p.some(function (x) { return can(V, x); }); }
+  function homeView(V) { var r = actor(V).role; return r === 'sale' || r === 'tech' ? 'ban-chot' : r === 'cs' ? 'chien-dich' : 'tong-quan'; }
   function can(V, p) { var u = actor(V); return !!(u && V.cfg.perms && V.cfg.perms[u.role] && V.cfg.perms[u.role].indexOf(p) > -1); }
   var ACTPERM = { synth: 'data', upload: 'data', reset: 'data', wave: 'wave', content: 'content', approve: 'content', launch: 'launch', fbpost: 'launch', script: 'sell', assist: 'sell', outcome: 'sell', order: 'sell', reveal: 'sell', budget: 'budget', kill: 'budget', savecfg: 'config', mode: 'config', roster: 'users', perms: 'users', dwtoggle: 'dw' };
   function byRole(V, role) { return V.cfg.roster.filter(function (u) { return u.role === role; })[0]; }
@@ -75,6 +78,22 @@
   var LS = 'tlh4_demo_v1';
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  async function webHash(pw, salt, iter) {
+    try {
+      if (window.crypto && crypto.subtle && window.TextEncoder) {
+        var enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+        var bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: iter, hash: 'SHA-256' }, key, 256);
+        return Array.prototype.map.call(new Uint8Array(bits), function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+      }
+    } catch (e) {}
+    return H.pbkdf2Hex(pw, salt, iter);
+  }
+  function hdr(extra) { return Object.assign({ 'Content-Type': 'application/json', 'x-pin': API.pin || '' }, extra || {}); }
+  async function whoAmI() {
+    if (API.server) { var r = await fetch('api/me', { cache: 'no-store', headers: hdr() }); if (!r.ok) return null; var j = await r.json(); return j.user || null; }
+    var id = null; try { id = sessionStorage.getItem('tlh4_uid'); } catch (e) {}
+    var u = id && API.E.S.cfg.roster.filter(function (x) { return x.id === id; })[0]; return u ? API.E.publicUser(u) : null;
+  }
   async function connect() {
     if (location.protocol !== 'file:') {
       try { var r = await fetch('api/health', { cache: 'no-store' }); if (r.ok) { var j = await r.json(); if (j && j.ok) { API.server = true; API.health = j; return; } } } catch (e) {}
@@ -83,6 +102,7 @@
     ad.load = async function () { try { return JSON.parse(lsGet(LS) || 'null'); } catch (e) { return null; } };
     ad.save = function (S) { clearTimeout(ad._t); ad._t = setTimeout(function () { lsSet(LS, JSON.stringify(S)); }, 200); };
     ad.loadRows = async function () { return H.synth(+(lsGet(LS + '_n') || 5000), 2026); };
+    ad.hash = webHash;
     API.E = new Engine(ad); await API.E.init();
     var now = Date.now(), c = API.E.S.cfg;
     if (!(now >= Date.parse(c.contestStart) && now < Date.parse(c.contestEnd))) { c.contestStart = new Date(now - 864e5).toISOString(); c.contestEnd = new Date(now + 3 * 864e5).toISOString(); c.demoWindow = true; }
@@ -90,8 +110,10 @@
   }
   async function call(name, body) {
     if (API.server) {
-      var r = await fetch('api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-pin': API.pin }, body: JSON.stringify(body || {}) });
-      var j = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(j.error || ('Lỗi ' + r.status)); return j;
+      var r = await fetch('api/' + name, { method: 'POST', headers: hdr(), body: JSON.stringify(body || {}) });
+      var j = await r.json().catch(function () { return {}; });
+      if (r.status === 401 && j.login) { UI.me = null; showLogin(j.error); }
+      if (!r.ok) throw new Error(j.error || ('Lỗi ' + r.status)); return j;
     }
     var E = API.E, b = body || {};
     switch (name) {
@@ -102,14 +124,16 @@
       case 'data/synth': lsSet(LS + '_n', b.n); return E.loadRows(H.synth(+b.n, +b.seed || 2026), 'Dữ liệu giả lập ' + fmt(b.n) + ' khách (demo)');
       case 'reset': E.reset(); lsSet(LS, ''); await E.loadRows(E.rows, 'Dữ liệu giả lập (demo)'); return {};
       case 'mode': throw new Error('Chế độ demo không kết nối API thật');
+      case 'password': return E.setPassword(UI.me.id, b.old, b.new);
+      case 'admin/reset-password': return E.resetPassword(b.uid, UI.me.name);
     }
     throw new Error('Không hỗ trợ ' + name);
   }
   async function getView() {
-    var q = { top: UI.view === 'du-lieu' ? 60 : 0, reveal: UI.view === 'ban-chot' && UI.reveal ? UI.sale : null, feed: 250 };
+    var q = { top: UI.view === 'du-lieu' ? 60 : 0, reveal: UI.me ? UI.me.id : null, feed: 250 };
     if (API.server) {
-      var r = await fetch('api/view?top=' + q.top + '&feed=' + q.feed + (q.reveal ? '&reveal=' + q.reveal : ''), { cache: 'no-store', headers: { 'x-pin': API.pin } });
-      if (r.status === 401) { var pin = prompt('Nhập mã PIN truy cập của đội'); if (!pin) throw new Error('Cần mã PIN để xem dữ liệu'); API.pin = pin; return getView(); }
+      var r = await fetch('api/view?top=' + q.top + '&feed=' + q.feed, { cache: 'no-store', headers: hdr() });
+      if (r.status === 401) { var j = await r.json().catch(function () { return {}; }); UI.me = null; showLogin(j.error); throw new Error(j.error || 'Cần đăng nhập'); }
       return r.json();
     }
     return API.E.view(q);
@@ -117,7 +141,7 @@
 
   /* ---------- trạng thái giao diện ---------- */
   var UI = { view: 'tong-quan', V: null, sale: null, cur: null, reveal: false, busy: {}, assist: {}, dwFilter: '', waveSel: null };
-  function setView(v) { if (!TITLE[v]) v = 'tong-quan'; UI.view = v; try { history.replaceState(null, '', '#' + v); } catch (e) { location.hash = v; } document.body.classList.remove('menu'); refresh(true); var m = $('#main'); if (m) { m.focus({ preventScroll: true }); window.scrollTo(0, 0); } }
+  function setView(v) { if (!TITLE[v]) v = 'tong-quan'; if (UI.V && !canView(UI.V, v)) { toast('Tài khoản của bạn không có quyền mở trang này', true); v = homeView(UI.V); } UI.view = v; try { history.replaceState(null, '', '#' + v); } catch (e) { location.hash = v; } document.body.classList.remove('menu'); refresh(true); var m = $('#main'); if (m) { m.focus({ preventScroll: true }); window.scrollTo(0, 0); } }
   function toast(msg, bad) { var t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; clearTimeout(t._t); t._t = setTimeout(function () { t.hidden = true; }, 3800); }
   async function act(key, fn, okMsg) {
     if (UI.busy[key]) return; UI.busy[key] = true; render();
@@ -129,13 +153,14 @@
 
   /* ---------- khung ---------- */
   function shell() {
-    var nav = NAV.map(function (n) {
+    var V0 = UI.V, items = NAV.filter(function (n) { return n[0] === 'g' || canView(V0, n[0]); }).filter(function (n, i, a) { return n[0] !== 'g' || (a[i + 1] && a[i + 1][0] !== 'g'); });
+    var nav = items.map(function (n) {
       if (n[0] === 'g') return '<div class="grp">' + n[1] + '</div>';
       return '<button data-go="' + n[0] + '"' + (UI.view === n[0] ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + n[1] + '</span>' + navCount(n[0]) + '</button>';
     }).join('');
     $('#rail').innerHTML = '<div class="brand"><span class="logo">' + logoSvg() + '</span><div><b>Thăng Long Hub</b><span>v4 · Online KVHN</span></div></div><button class="poster" data-go="tong-quan" aria-label="Đội AI Hà Nội, Hào khí Thăng Long"><img src="' + ASSET + 'doi-hn-s.jpg" alt="" width="440" height="248"></button><nav class="nav" aria-label="Điều hướng chính">' + nav + '</nav>' +
       '<div class="rail-foot">Đội Hà Nội · Chung kết AI Thực chiến 2026<br><a href="index_3.2.html">Mở Hub 3.2 (lead mới, chặng 2)</a></div>';
-    $('#tabbar').innerHTML = TABS.map(function (k) { var n = NAV.filter(function (x) { return x[0] === k; })[0]; return '<button data-go="' + k + '"' + (UI.view === k ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + shortName(k) + '</span></button>'; }).join('');
+    $('#tabbar').innerHTML = TABS.filter(function (k) { return canView(V0, k); }).map(function (k) { var n = NAV.filter(function (x) { return x[0] === k; })[0]; return '<button data-go="' + k + '"' + (UI.view === k ? ' aria-current="page"' : '') + '>' + ic(n[2]) + '<span>' + shortName(k) + '</span></button>'; }).join('');
   }
   function shortName(k) { return { 'tong-quan': 'Tổng quan', 'phong-dw': 'Phòng DW', 'chien-dich': 'Chiến dịch', 'ban-chot': 'Chốt đơn', credit: 'Credit', pipeline: 'Pipeline' }[k]; }
   function navCount(k) {
@@ -150,7 +175,12 @@
     var conn = API.server ? chip('LLM ' + (mode.llm === 'live' ? 'thật' : 'giả lập'), mode.llm === 'live' ? 'ok' : 'warn') + ' ' + chip('API nghiệp vụ ' + (mode.biz === 'live' ? 'thật' : 'giả lập'), mode.biz === 'live' ? 'ok' : 'warn') : chip('Chế độ trình diễn', 'info');
     $('#top').innerHTML = '<button class="mbtn" data-act="menu" aria-label="Mở menu">' + ic('menu') + '</button><h1>' + esc(TITLE[UI.view]) + '</h1><button class="aipill hide-sm" data-go="phong-dw"><span class="live"></span>8 Digital Worker đang trực · ' + fmt(todayWork(V)) + ' việc hôm nay</button><span class="sp"></span>' +
       '<span class="hide-sm">' + phase + '</span> <span class="hide-sm">' + conn + '</span> ' + chip('Credit ' + usd(b.spent) + ' / ' + usd(b.budget, 0), b.hard ? 'bad' : b.soft ? 'warn' : 'gray') +
-      (b.kill ? ' ' + chip('LLM đang DỪNG', 'bad') : '') + ' <button class="whoami" data-go="quan-tri" title="Đang thao tác với tư cách">' + photo(actor(V), 26) + '<span class="hide-sm">' + esc(actor(V).name) + '</span></button> <span class="chip" id="cd" title="Thời điểm chốt kết quả 10:00 03/12">' + countdown() + '</span>';
+      (b.kill ? ' ' + chip('LLM đang DỪNG', 'bad') : '') + ' <span class="umwrap"><button class="whoami" data-act="umenu" aria-haspopup="true" aria-expanded="' + !!UI.umenu + '" title="Tài khoản">' + photo(actor(V), 26) + '<span class="hide-sm">' + esc(actor(V).name) + '</span></button>' + (UI.umenu ? userMenu(V) : '') + '</span> <span class="chip" id="cd" title="Thời điểm chốt kết quả 10:00 03/12">' + countdown() + '</span>';
+  }
+  function userMenu(V) {
+    var u = actor(V);
+    return '<div class="umenu" role="menu"><div class="um-h">' + photo(u, 40) + '<div><b>' + esc(u.name) + '</b><span>' + esc(V.roleName[u.role]) + '</span><span class="mono">' + esc(u.email || '') + '</span></div></div>' +
+      '<button role="menuitem" data-act="pwopen">Đổi mật khẩu</button><button role="menuitem" data-act="logout">Đăng xuất</button></div>';
   }
   function todayWork(V) { var d = new Date(); d.setHours(0, 0, 0, 0); return V.feed.filter(function (m) { return m.t >= d.getTime(); }).length; }
   function countdown() {
@@ -301,6 +331,8 @@
   /* ---------- 5. Bàn chốt đơn ---------- */
   function vConsole(V) {
     var sales = V.cfg.roster.filter(function (u) { return u.role === 'sale' || u.role === 'tech'; });
+    var meU = actor(V), locked = meU.role === 'sale' || meU.role === 'tech';
+    if (locked) UI.sale = meU.id;
     if (!UI.sale || !sales.some(function (s) { return s.id === UI.sale; })) UI.sale = sales[0] ? sales[0].id : null;
     var mine = V.cus.filter(function (c) { return c.sale === UI.sale; });
     var open = mine.filter(function (c) { return !V.outcomes[c.status] || c.status === 'hen_lai' || c.status === 'khong_nghe'; }).sort(function (a, b) { return b.score - a.score; });
@@ -308,6 +340,7 @@
     if (!UI.cur || !mine.some(function (c) { return c.id === UI.cur; })) UI.cur = open[0] ? open[0].id : (mine[0] ? mine[0].id : null);
     var cs = sales.filter(function (x) { return x.id === UI.sale; })[0];
     var pick = '<div class="row salepick">' + photo(cs, 46) + '<label class="field" style="min-width:220px"><span>Đang xem bàn của</span><select data-act="salesel" class="inp">' + sales.map(function (s) { var n = V.cus.filter(function (c) { return c.sale === s.id && !V.outcomes[c.status]; }).length; return '<option value="' + s.id + '"' + (s.id === UI.sale ? ' selected' : '') + '>' + esc(s.name) + ' · ' + n + ' chờ gọi</option>'; }).join('') + '</select></label></div>';
+    if (locked) pick = '<div class="row salepick">' + photo(meU, 46) + '<div><span class="small muted">Bàn chốt đơn của</span><div><b>' + esc(meU.name) + '</b></div></div></div>';
     var head = '<div class="page-h"><div><h2>Bàn chốt đơn (DW5, DW6 + sale, kỹ thuật)</h2><p>DW6 giao khách theo tải, điểm cao gọi trước. Mở khách là có kịch bản riêng; khách hỏi gì, gõ vào ô gợi ý để DW5 đề xuất câu trả lời. Sale là người quyết và chịu trách nhiệm cuộc gọi.</p></div><span class="sp"></span>' + pick + '</div>';
     if (!mine.length) return head + '<div class="empty">Chưa có khách được giao. Gửi một đợt ở mục Nội dung và chiến dịch.</div>';
     var q = function (c) {
@@ -479,15 +512,16 @@
   function vAdmin(V) {
     var tab = UI.adminTab || 'users', me = actor(V), c = V.cfg;
     var tabs = [['users', 'Người dùng và phân quyền'], ['dw', 'Digital Worker'], ['conn', 'Kết nối và bảo mật'], ['log', 'Nhật ký quản trị']];
-    var head = '<div class="page-h"><div><h2>Quản trị hệ thống</h2><p>Phân quyền theo vai trò, bật hoặc tạm dừng từng Digital Worker, theo dõi kết nối và nhật ký thao tác của con người.</p></div><span class="sp"></span><div class="row whobox">' + photo(me, 44) + '<label class="field" style="min-width:230px"><span>Đang thao tác với tư cách</span><select data-act="actor" class="inp">' + c.roster.map(function (u) { return '<option value="' + u.id + '"' + (u.id === me.id ? ' selected' : '') + '>' + esc(u.name) + ' · ' + esc(V.roleName[u.role]) + '</option>'; }).join('') + '</select></label></div></div>' +
+    var head = '<div class="page-h"><div><h2>Quản trị hệ thống</h2><p>Phân quyền theo vai trò, bật hoặc tạm dừng từng Digital Worker, theo dõi kết nối và nhật ký thao tác của con người.</p></div><span class="sp"></span><div class="row whobox">' + photo(me, 44) + '<div><span class="small muted">Đang đăng nhập</span><div><b>' + esc(me.name) + '</b> · ' + esc(V.roleName[me.role]) + '</div></div><button class="btn sm" data-act="pwopen">Đổi mật khẩu</button><button class="btn sm" data-act="logout">Đăng xuất</button></div></div>' +
       '<div class="row" role="tablist" style="margin-bottom:14px">' + tabs.map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="btn sm' + (t[0] === tab ? ' pri' : '') + '" data-act="admintab" data-id="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var body = '';
     if (tab === 'users') {
-      var roster = c.roster.map(function (u, i) { return '<tr><td style="width:52px">' + photo(u, 36) + '</td><td><input class="inp" data-r="' + i + '" data-f="name" value="' + esc(u.name) + '" aria-label="Họ tên"></td><td><select class="inp" data-r="' + i + '" data-f="role" aria-label="Vai trò">' + Object.keys(V.roleName).map(function (k) { return '<option value="' + k + '"' + (u.role === k ? ' selected' : '') + '>' + V.roleName[k] + '</option>'; }).join('') + '</select></td><td><input class="inp" data-r="' + i + '" data-f="title" value="' + esc(u.title) + '" aria-label="Nhiệm vụ"></td></tr>'; }).join('');
+      var AI = V.authInfo || {};
+      var roster = c.roster.map(function (u, i) { var ai = AI[u.id] || {}; return '<tr><td style="width:52px">' + photo(u, 36) + '</td><td><input class="inp" data-r="' + i + '" data-f="name" value="' + esc(u.name) + '" aria-label="Họ tên"><input class="inp" style="margin-top:6px" data-r="' + i + '" data-f="email" type="email" value="' + esc(u.email || '') + '" aria-label="Email đăng nhập"></td><td><select class="inp" data-r="' + i + '" data-f="role" aria-label="Vai trò">' + Object.keys(V.roleName).map(function (k) { return '<option value="' + k + '"' + (u.role === k ? ' selected' : '') + '>' + V.roleName[k] + '</option>'; }).join('') + '</select></td><td><input class="inp" data-r="' + i + '" data-f="title" value="' + esc(u.title) + '" aria-label="Nhiệm vụ"></td><td class="small nowrap">' + (ai.changed ? chip('Đã đổi', 'ok') : chip('Mặc định', 'warn')) + '<div class="muted" style="margin-top:4px">' + (ai.lastLogin ? 'Đăng nhập ' + dmy(ai.lastLogin) + ' ' + hhmm(ai.lastLogin) : 'Chưa đăng nhập') + '</div>' + (can(V, 'users') && u.id !== me.id ? '<div style="margin-top:4px">' + bb('pr' + u.id, 'Đặt lại mật khẩu', 'sm', 'data-act="pwreset" data-id="' + u.id + '"') + '</div>' : '') + '</td></tr>'; }).join('');
       var roles = Object.keys(V.roleName);
       var matrix = V.perms.map(function (p) { return '<tr><td><b>' + esc(p[1]) + '</b></td>' + roles.map(function (r) { var on = c.perms[r] && c.perms[r].indexOf(p[0]) > -1; return '<td class="rc"><input type="checkbox" data-pr="' + r + '" data-pp="' + p[0] + '"' + (on ? ' checked' : '') + (can(V, 'users') ? '' : ' disabled') + ' aria-label="' + esc(V.roleName[r] + ': ' + p[1]) + '"></td>'; }).join('') + '</tr>'; }).join('');
-      body = '<div class="card"><h3>Đội 8 người<span class="sp"></span>' + bb('roster', 'Lưu đội', 'sm pri', 'data-act="roster"') + '</h3><div class="tbl-wrap"><table><thead><tr><th></th><th>Họ tên</th><th>Vai trò</th><th>Nhiệm vụ</th></tr></thead><tbody>' + roster + '</tbody></table></div></div>' +
-        '<div class="card" style="margin-top:14px"><h3>Ma trận phân quyền<span class="sp"></span>' + bb('perms', 'Lưu phân quyền', 'sm pri', 'data-act="perms"') + '</h3><p class="sub">Nút bấm ở các trang tự kiểm tra quyền của người đang thao tác. Khi triển khai chính thức, đăng nhập bằng tài khoản công ty thay cho ô chọn ở trên.</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Quyền</th>' + roles.map(function (r) { return '<th class="rc">' + esc(V.roleName[r]) + '</th>'; }).join('') + '</tr></thead><tbody>' + matrix + '</tbody></table></div></div>';
+      body = '<div class="card"><h3>Đội 8 người<span class="sp"></span>' + bb('roster', 'Lưu đội', 'sm pri', 'data-act="roster"') + '</h3><div class="tbl-wrap"><table><thead><tr><th></th><th>Họ tên, email đăng nhập</th><th>Vai trò</th><th>Nhiệm vụ</th><th>Mật khẩu</th></tr></thead><tbody>' + roster + '</tbody></table></div></div>' +
+        '<div class="card" style="margin-top:14px"><h3>Ma trận phân quyền<span class="sp"></span>' + bb('perms', 'Lưu phân quyền', 'sm pri', 'data-act="perms"') + '</h3><p class="sub">Quyền gắn với vai trò của tài khoản đăng nhập. Menu tự ẩn trang không có quyền; server từ chối mọi thao tác vượt quyền.</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Quyền</th>' + roles.map(function (r) { return '<th class="rc">' + esc(V.roleName[r]) + '</th>'; }).join('') + '</tr></thead><tbody>' + matrix + '</tbody></table></div></div>';
     } else if (tab === 'dw') {
       var L = V.llm.byDw || {};
       body = '<div class="card"><h3>Trạng thái 8 Digital Worker</h3><p class="sub">Tạm dừng một DW thì việc của DW đó chuyển cho con người; DW7 Kiểm soát số và DW8 Thư ký số là lớp bắt buộc, luôn bật.</p><div class="tbl-wrap"><table><thead><tr><th>Digital Worker</th><th>Mức tự chủ</th><th>Người phụ trách</th><th class="num">Lượt LLM</th><th class="num">Chi phí</th><th>Trạng thái</th></tr></thead><tbody>' +
@@ -517,11 +551,13 @@
     if (!UI.V) return;
     shell(); topbar();
     var m = $('#main'), y = window.scrollY;
+    if (!canView(UI.V, UI.view)) UI.view = homeView(UI.V);
     m.innerHTML = aiStrip(UI.V) + VIEWS[UI.view](UI.V) + (UI.journey && UI.view === 'pipeline' ? journey(UI.V, UI.journey) : '');
     window.scrollTo(0, y);
   }
   function typing() { var a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $('#main').contains(a); }
   async function refresh(force) {
+    if (!UI.me) return;
     try { var v = await getView(); UI.V = v; if (force) UI.dirty = false; if (force || (!typing() && !UI.dirty)) render(); else { shell(); topbar(); } }
     catch (e) { toast('Mất kết nối server: ' + e.message, true); }
   }
@@ -529,11 +565,17 @@
   /* ---------- sự kiện ---------- */
   document.addEventListener('click', function (e) {
     if (e.target.classList && e.target.classList.contains('jr')) { UI.journey = null; render(); return; }
+    if (UI.umenu && !e.target.closest('.umwrap')) { UI.umenu = false; topbar(); }
     var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); setView(g.getAttribute('data-go')); return; }
     var a = e.target.closest('[data-act]'); if (!a || a.tagName === 'SELECT' || a.type === 'file') return;
     var k = a.getAttribute('data-act'), id = a.getAttribute('data-id'), V = UI.V;
     if (ACTPERM[k] && V && !can(V, ACTPERM[k])) { var me = actor(V); toast(me.name + ' (' + V.roleName[me.role] + ') chưa có quyền "' + (V.perms.filter(function (x) { return x[0] === ACTPERM[k]; })[0] || [0, ACTPERM[k]])[1] + '". Đổi người thao tác ở Quản trị hệ thống.', true); return; }
     if (k === 'admintab') { UI.adminTab = id; render(); return; }
+    if (k === 'umenu') { UI.umenu = !UI.umenu; topbar(); return; }
+    if (k === 'logout') { UI.umenu = false; doLogout(); return; }
+    if (k === 'pwopen') { UI.umenu = false; topbar(); pwModal(); return; }
+    if (k === 'pwclose') { $('#modal').innerHTML = ''; return; }
+    if (k === 'pwreset') { var tu = V.cfg.roster.filter(function (x) { return x.id === id; })[0]; if (!confirm('Đặt lại mật khẩu của ' + tu.name + ' về mật khẩu ban đầu?')) return; return act('pr' + id, function () { return call('admin/reset-password', { uid: id }); }, 'Đã đặt lại mật khẩu của ' + tu.name); }
     if (k === 'pview') { UI.pview = id; render(); return; }
     if (k === 'pfq') { UI.pf = UI.pf || {}; UI.pf.q = $('#pq').value; UI.dirty = false; render(); return; }
     if (k === 'journey') { UI.journey = id; render(); var j = document.querySelector('.jr-in'); if (j) j.focus && j.setAttribute('tabindex', '-1'), j.focus(); return; }
@@ -577,6 +619,10 @@
     if (k === 'roster') {
       var ro = V.cfg.roster.map(function (u) { return Object.assign({}, u); });
       document.querySelectorAll('[data-r][data-f]').forEach(function (inp) { ro[+inp.getAttribute('data-r')][inp.getAttribute('data-f')] = inp.value; });
+      var em = ro.map(function (u) { return String(u.email || '').trim().toLowerCase(); });
+      if (em.some(function (e) { return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); })) { toast('Email đăng nhập chưa đúng định dạng', true); return; }
+      if (em.some(function (e, i) { return em.indexOf(e) !== i; })) { toast('Hai người không được trùng email đăng nhập', true); return; }
+      ro.forEach(function (u, i) { u.email = em[i]; });
       return act('roster', function () { return call('settings', { roster: ro, _by: actor(V).name }); }, 'Đã lưu đội');
     }
     if (k === 'savecfg') {
@@ -597,7 +643,7 @@
     if (k === 'salesel') { UI.sale = a.value; UI.cur = null; UI.reveal = false; render(); }
     if (k === 'dwfilter') { UI.dwFilter = a.value; render(); }
     if (k === 'pf') { UI.pf = UI.pf || {}; UI.pf[a.getAttribute('data-f')] = a.value; UI.dirty = false; render(); }
-    if (k === 'actor') { lsSet('tlh4_actor', a.value); render(); toast('Đang thao tác với tư cách ' + actor(UI.V).name); }
+
     if (k === 'upload' && a.files && a.files[0] && !can(UI.V, 'data')) { toast('Người đang thao tác chưa có quyền nạp dữ liệu', true); a.value = ''; return; }
     if (k === 'upload' && a.files && a.files[0]) {
       var f = a.files[0];
@@ -651,14 +697,80 @@
     await E.sync();
   }
 
+  /* ---------- Đăng nhập ---------- */
+  function showLogin(msg) {
+    document.body.classList.remove('wl-open'); var w = document.querySelector('.welcome'); if (w) w.remove();
+    $('#appwrap').hidden = true; $('#tabbar').hidden = true; $('#modal').innerHTML = '';
+    var L = $('#login'); L.hidden = false;
+    var bots = window.DWVisual ? ['DW1', 'DW2', 'DW3', 'DW4', 'DW5', 'DW6', 'DW7', 'DW8'].map(function (d) { return DWVisual.bot(d, 34); }).join('') : '';
+    var saved = lsGet('tlh4_email') || '';
+    L.innerHTML = '<div class="lg"><div class="lg-art"><img src="' + ASSET + 'doi-hn.jpg" alt="Đội AI Hà Nội, Hào khí Thăng Long" width="1672" height="941"><div class="lg-cap"><div class="ah-k">✨ Thăng Long Hub v4 · Chung kết AI Thực chiến 2026</div><h1>Biệt đội <span class="ai-grad-t">Nhân sự số</span> Thăng Long</h1><p>8 Digital Worker cùng 8 người: bán chéo, bán thêm, giữ chân khách hàng hiện hữu.</p><div class="lg-bots">' + bots + '</div></div></div>' +
+      '<form class="lg-card" id="lgForm" novalidate><div class="brand"><span class="logo">' + logoSvg() + '</span><div><b>Thăng Long Hub</b><span>v4 · Online KVHN</span></div></div><h2>Đăng nhập</h2><p class="muted">Dùng email công ty và mật khẩu được cấp. Quyền theo sơ đồ tổ chức của đội.</p>' +
+      '<label class="field"><span>Email công ty</span><input id="lgE" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ten@fpt.com" value="' + esc(saved) + '" required></label>' +
+      '<label class="field"><span>Mật khẩu</span><span class="pwf"><input id="lgP" type="password" autocomplete="current-password" required><button type="button" class="btn sm" data-act="pwshow" aria-pressed="false">Hiện</button></span></label>' +
+      (API.server && API.health && API.health.pin ? '<label class="field"><span>Mã PIN truy cập (khi dùng qua Wi-Fi)</span><input id="lgPin" inputmode="numeric" autocomplete="off" value="' + esc(API.pin || '') + '"></label>' : '') +
+      '<label class="lg-rem"><input type="checkbox" id="lgR"' + (saved ? ' checked' : '') + '> Ghi nhớ email trên máy này</label>' +
+      '<div class="lg-err" id="lgErr" role="alert">' + esc(msg || '') + '</div><button class="btn gbtn lg-btn" type="submit" id="lgBtn">Đăng nhập</button>' +
+      '<p class="small muted" style="margin:12px 0 0">Quên mật khẩu? Liên hệ Chỉ huy đội để đặt lại.</p>' +
+      '<p class="small lg-mode">' + (API.server ? '🔒 Đang chạy trên máy của đội: mật khẩu được kiểm tra ở server.' : 'Bản trình diễn: dữ liệu giả lập, đăng nhập chỉ có tác dụng trên trình duyệt này.') + '</p></form></div>';
+    var f = saved ? $('#lgP') : $('#lgE'); if (f) f.focus();
+  }
+  async function doLogin() {
+    var em = $('#lgE').value.trim(), pw = $('#lgP').value, err = $('#lgErr'), btn = $('#lgBtn');
+    if (!em || !pw) { err.textContent = 'Nhập email và mật khẩu'; return; }
+    if ($('#lgPin')) API.pin = $('#lgPin').value.trim();
+    btn.disabled = true; btn.classList.add('busy'); err.textContent = '';
+    try {
+      var user;
+      if (API.server) { var r = await fetch('api/login', { method: 'POST', headers: hdr(), body: JSON.stringify({ email: em, password: pw }) }); var j = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(j.error || 'Đăng nhập không thành công'); user = j.user; }
+      else { user = await API.E.login(em, pw); try { sessionStorage.setItem('tlh4_uid', user.id); } catch (e) {} }
+      lsSet('tlh4_email', $('#lgR').checked ? em : '');
+      UI.me = user; $('#login').hidden = true; $('#login').innerHTML = ''; await startApp(true);
+    } catch (e) { err.textContent = e.message; var pf = $('#lgP'); if (pf) { pf.value = ''; pf.focus(); } }
+    finally { if (btn) { btn.disabled = false; btn.classList.remove('busy'); } }
+  }
+  async function doLogout() {
+    try { if (API.server) await fetch('api/logout', { method: 'POST', headers: hdr() }); else { API.E.logout(UI.me.id); sessionStorage.removeItem('tlh4_uid'); } } catch (e) {}
+    try { sessionStorage.removeItem('tlh4_hi'); } catch (e) {}
+    UI.me = null; UI.V = null; showLogin('Đã đăng xuất.');
+  }
+  function pwModal() {
+    $('#modal').innerHTML = '<div class="jr pwm" role="dialog" aria-modal="true" aria-label="Đổi mật khẩu"><form class="pw-in" id="pwForm"><h3>Đổi mật khẩu</h3><p class="small muted">Tối thiểu 8 ký tự, có cả chữ và số.' + (API.server ? '' : ' Bản trình diễn: chỉ lưu trên trình duyệt này.') + '</p>' +
+      '<label class="field"><span>Mật khẩu hiện tại</span><input id="pwO" type="password" autocomplete="current-password"></label><label class="field"><span>Mật khẩu mới</span><input id="pwN" type="password" autocomplete="new-password"></label><label class="field"><span>Nhập lại mật khẩu mới</span><input id="pwC" type="password" autocomplete="new-password"></label>' +
+      '<div class="lg-err" id="pwErr" role="alert"></div><div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Lưu mật khẩu mới</button><button class="btn" type="button" data-act="pwclose">Hủy</button></div></form></div>';
+    $('#pwO').focus();
+  }
+  async function savePw() {
+    var o = $('#pwO').value, n = $('#pwN').value, c = $('#pwC').value, err = $('#pwErr');
+    var bad = H.pwRule(n); if (bad) { err.textContent = bad; return; } if (n !== c) { err.textContent = 'Hai lần nhập mật khẩu mới chưa khớp'; return; }
+    try { await call('password', { old: o, new: n }); $('#modal').innerHTML = ''; toast('Đã đổi mật khẩu'); refresh(true); } catch (e) { err.textContent = e.message; }
+  }
+  document.addEventListener('submit', function (e) {
+    if (e.target.id === 'lgForm') { e.preventDefault(); doLogin(); }
+    if (e.target.id === 'pwForm') { e.preventDefault(); savePw(); }
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act="pwshow"]'); if (!b) return;
+    var i = $('#lgP'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Ẩn' : 'Hiện'; b.setAttribute('aria-pressed', on);
+  });
+  var started = false;
+  async function startApp(fresh) {
+    $('#appwrap').hidden = false; $('#tabbar').hidden = false;
+    await refresh(true);
+    var hv = location.hash.slice(1);
+    if (fresh || !TITLE[hv] || !canView(UI.V, UI.view)) { UI.view = fresh || !TITLE[hv] || !canView(UI.V, hv) ? homeView(UI.V) : hv; try { history.replaceState(null, '', '#' + UI.view); } catch (e) {} render(); }
+    welcome();
+    if (!started) { started = true; setInterval(function () { if (!document.hidden && UI.me) { if (API.server) refresh(false); else { var cd = $('#cd'); if (cd) cd.textContent = countdown(); } } }, API.server ? 5000 : 30000); }
+  }
+
   /* khởi động */
   (async function () {
     var h = location.hash.slice(1); if (TITLE[h]) UI.view = h;
     if (window.DWVisual) { var st = document.createElement('style'); st.textContent = DWVisual.CSS; document.head.appendChild(st); }
     $('#main').innerHTML = '<div class="empty">Đang kết nối…</div>';
     await connect();
-    await refresh(true);
-    welcome();
-    setInterval(function () { if (!document.hidden) { if (API.server) refresh(false); else { var cd = $('#cd'); if (cd) cd.textContent = countdown(); } } }, API.server ? 5000 : 30000);
+    UI.me = await whoAmI();
+    if (!UI.me) { $('#main').innerHTML = ''; showLogin(); return; }
+    await startApp(false);
   })();
 })();

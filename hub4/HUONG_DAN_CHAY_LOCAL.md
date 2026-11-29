@@ -33,7 +33,28 @@ cd lead-hub-kvhn/hub4
 node server.js
 ```
 
-## 3. Thực hành với số liệu thật
+## 3. Đăng nhập và phân quyền
+
+Mỗi thành viên đăng nhập bằng **email công ty**, mật khẩu mặc định do Chỉ huy đội cấp riêng (không ghi trong tài liệu). **Đổi mật khẩu ngay lần đầu:** bấm tên mình ở góc phải → **Đổi mật khẩu** (tối thiểu 8 ký tự, có chữ và số).
+
+| Thành viên | Email | Vai trò | Được dùng |
+|---|---|---|---|
+| Lê Văn Tiến | tienlv2@fpt.com | Chỉ huy | Toàn bộ, kể cả Quản trị, ngân sách, đặt lại mật khẩu |
+| Trần Hồng Vân | vanth2@fpt.com | Vận hành dữ liệu | Dữ liệu, tạo đợt, bật/tắt DW, cấu hình, xem log |
+| Lê Thị Thúy | thuylt17@fpt.com | Nội dung, CSKH | Soạn, duyệt, gửi nội dung; bàn chốt; xem log |
+| Nguyễn Thị Quyên | quyennt79@fpt.com | Phụ trách Kinh doanh | Bàn chốt đơn (khách của mình) |
+| Nguyễn Thị Thu Hằng | hangntt22@fpt.com | Kinh doanh | Bàn chốt đơn (khách của mình) |
+| Đinh Hữu Cường | cuongdh14@fpt.com | Kinh doanh | Bàn chốt đơn (khách của mình) |
+| Cao Văn Thắng | thangcv@vienthongtin.com | Kinh doanh | Bàn chốt đơn (khách của mình) |
+| Phạm Tuấn Lộc | locpt9@fpt.com | Phụ trách Kỹ thuật | Bàn chốt đơn (khách Wi-Fi 7, Camera) |
+
+- Có thể gõ email đầy đủ hoặc chỉ phần trước `@` (ví dụ `tienlv2`).
+- Sai mật khẩu 5 lần: tài khoản khóa 5 phút.
+- Quên mật khẩu: Chỉ huy vào **Quản trị hệ thống → Thành viên → Đặt lại mật khẩu**; người đó đăng nhập lại bằng mật khẩu mặc định và đổi ngay.
+- Sale và kỹ thuật chỉ thấy số điện thoại đầy đủ của khách được giao cho mình.
+- Khi chạy trên laptop, mật khẩu được kiểm tra ở server (băm PBKDF2, không lưu dạng chữ). Bản GitHub Pages chỉ là trình diễn: đăng nhập ở đó không bảo vệ dữ liệu thật.
+
+## 4. Thực hành với số liệu thật
 
 1. **Kiểm tra kết nối:** mở **Quản trị hệ thống → Kết nối và bảo mật**. Dòng "Khóa API" phải là *Đã cấu hình*; LLM ở chế độ *Thật*.
 2. **Nạp dữ liệu BTC:** **Dữ liệu và phân tích** → **Tải file .xlsx/.csv của BTC**. Hệ thống tự tìm sheet có cột `CUS_ID`, loại khách CSAT 1–2 và chấm điểm 4 nghiệp vụ (không tốn credit).
@@ -51,7 +72,7 @@ Mặc định API nghiệp vụ (Cus360, Zalo, Fanpage, gửi số, tra đơn) c
 
 Ở chế độ Thật, nút **Gửi Zalo** sẽ **gửi tin tới khách thật**. Chỉ bấm khi mẫu đã được duyệt.
 
-## 4. Cho sale dùng điện thoại cùng Wi-Fi (tùy chọn)
+## 5. Cho sale dùng điện thoại cùng Wi-Fi (tùy chọn)
 
 1. Mở `hub4/.env` bằng TextEdit hoặc Notepad, sửa: `HOST=0.0.0.0` và `ACCESS_PIN=` một mã 6 số.
    - Trên Mac, Finder ẩn file bắt đầu bằng dấu chấm: nhấn **Cmd + Shift + .** để hiện.
@@ -59,9 +80,9 @@ Mặc định API nghiệp vụ (Cus360, Zalo, Fanpage, gửi số, tra đơn) c
 3. Xem địa chỉ IP của laptop:
    - Mac: **System Settings → Wi-Fi → Details** → mục IP Address.
    - Windows: mở Command Prompt, gõ `ipconfig`, xem dòng IPv4 Address.
-4. Trên điện thoại cùng Wi-Fi, mở `http://<IP>:8787` và nhập mã PIN khi được hỏi.
+4. Trên điện thoại cùng Wi-Fi, mở `http://<IP>:8787`, nhập mã PIN và đăng nhập bằng email của mình.
 
-## 5. Dữ liệu, sao lưu, xử lý sự cố
+## 6. Dữ liệu, sao lưu, xử lý sự cố
 
 - Mọi dữ liệu vận hành nằm trong `hub4/data/` (dữ liệu khách, trạng thái, `evidence.jsonl`). Sao lưu thư mục này ra ổ khác cuối mỗi buổi; không gửi thư mục này cho ai ngoài đội.
 - Log minh chứng cho BTC: **Tuân thủ và minh chứng → Tải log minh chứng**.
