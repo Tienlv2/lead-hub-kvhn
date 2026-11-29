@@ -514,6 +514,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
 .inbox{display:flex;flex-direction:column;gap:8px;max-height:620px;overflow:auto}
 .ib{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface2)}
 .ib-t{margin:6px 0;font-size:13.5px}.ib-r{background:var(--info-bg);border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
+.pv{display:inline-block;background:var(--gray-bg);border-radius:6px;padding:1px 6px;margin:1px 2px;white-space:nowrap}
 
 </style>
 </head>
@@ -570,7 +571,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
   /* Tên cột có thể khác nhau giữa sheet mô tả và dữ liệu thật: chấp nhận nhiều bí danh */
   var ALIAS = {
     id: ['CUS_ID'], age: ['CUS_AGE'], gender: ['CUS_GENDER'], type: ['CUSTYPE', 'CUS_TYPE'],
-    sport: ['CUS_INTENT_SPORT'], camDev: ['CUS_CAM_DEVICE'], loyPts: ['CUS_LOYALTY_POINTS', 'CUS_LOYALTY_'],
+    sport: ['CUS_INTENT_SPORT'], camDev: ['CUS_CAM_DEVICE'], camIntent: ['CUS_CAM_INTENT'], complain: ['CNT_COMPLAIN_REQ', 'CNT_COMPLAIN'], loyPts: ['CUS_LOYALTY_POINTS', 'CUS_LOYALTY_'],
     loyRank: ['CUS_LOYALTY_RANK'], csatLast: ['CSAT_GAN_NHAT'], csatMin: ['CSAT_NHO_NHAT'],
     netSt: ['CON_NET_SERVICE_STATUS', 'CON_NET_STATUS'], playSt: ['CON_FPLAY_SERVICE_STATUS', 'CON_FPLAY_STATUS'],
     camSt: ['CON_CAM_SERVICE_STATUS', 'CON_CAM_STATUS'], outDate: ['CON_NET_OUT_DATE'], netPrice: ['CON_NET_MAX_PRICE'],
@@ -581,13 +582,24 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     contact: ['INTER_CONTACT_FREQ'], camPkg: ['CAM_SUBSERVICENAME', 'CON_CAM_SUBSERVICENAME'],
     camPromo: ['CAM_PRICESTATEMENTNAME', 'CON_CAM_PRICESTATEMENTNAME'], camValue: ['CAM_PRICEVAT', 'CON_CAM_PRICEVAT'],
     camPrepaid: ['CAM_PREPAIDMONTH'], camNum: ['CAM_NUM_DEVICE', 'CON_CAM_NUM'], playPkg: ['FPL_PACKAGE_NAME'],
-    playLite: ['FPL_CUS_TYPE_LITE'], playSub: ['FPL_CUS_TYPE_SUB', 'FPL_CUS_TYPE_SA']
+    playLite: ['FPL_CUS_TYPE_LITE'], playSub: ['FPL_CUS_TYPE_SUB', 'FPL_CUS_TYPE_SA', 'FPL_CUS_TYPE_SAS']
   };
+  /* Khớp tên cột linh hoạt: bỏ dấu cách, gạch dưới, ký tự lạ; chấp nhận tên theo Guideline (CON_NET_STATUS, CON_CAM_NUM…) lẫn tên theo file mẫu (CON_NET_SERVICE_STATUS, CAM_NUM_DEVICE…) */
+  function nkey(h) { return s(h).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function keyMap(headers) {
-    var norm = {}; headers.forEach(function (h) { norm[s(h).toUpperCase().replace(/\s+/g, '')] = h; });
-    var m = {};
-    Object.keys(ALIAS).forEach(function (k) {
-      for (var i = 0; i < ALIAS[k].length; i++) { var a = ALIAS[k][i].toUpperCase(); if (norm[a] != null) { m[k] = norm[a]; break; } }
+    var norm = {}, used = {}; headers.forEach(function (h) { var k = nkey(h); if (k && norm[k] == null) norm[k] = h; });
+    var m = {}, keys = Object.keys(ALIAS);
+    keys.forEach(function (k) {
+      for (var i = 0; i < ALIAS[k].length; i++) { var a = nkey(ALIAS[k][i]); if (norm[a] != null && !used[norm[a]]) { m[k] = norm[a]; used[norm[a]] = 1; break; } }
+    });
+    /* chưa khớp: thử tên cột chứa phần lõi của bí danh (bỏ tiền tố CON/CUS/NET…), lõi đủ dài để tránh nhầm */
+    keys.forEach(function (k) {
+      if (m[k]) return;
+      for (var i = 0; i < ALIAS[k].length && !m[k]; i++) {
+        var core = nkey(ALIAS[k][i]).replace(/^(CON|CUS|NET|INF|INTER|CAM|FPL)/, '');
+        if (core.length < 7) continue;
+        Object.keys(norm).some(function (h) { if (!used[norm[h]] && h.indexOf(core) > -1) { m[k] = norm[h]; used[norm[h]] = 1; return true; } return false; });
+      }
     });
     return m;
   }
@@ -596,6 +608,21 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
   var NEW_MODEM = /(AX3000|AX1800|AX5400|MESH|G-97|BE\d)/i;
 
   /* ---------- DW Dữ liệu: chuẩn hóa ---------- */
+  /* ngày từ file BTC: chuỗi ISO, dd/mm/yyyy, hoặc số ngày kiểu Excel (vd 45678) */
+  function isoDate(v) {
+    var t = s(v); if (!t) return '';
+    if (/^\d{4,5}(\.\d+)?$/.test(t)) { var n0 = +t; if (n0 > 20000 && n0 < 80000) return new Date(Math.round((n0 - 25569) * 864e5)).toISOString().slice(0, 10); }
+    var m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(t); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return t.slice(0, 10);
+  }
+  /* CON_HAS_PLAN_OUT: file mẫu ghi Cao/Trung bình/Không; file thật HNI ghi Có/Không ("Có" = dự kiến rời mạng) */
+  function planOutOf(v) {
+    var t = s(v).toLowerCase(); if (!t) return 'Không';
+    if (/cao|high/.test(t)) return 'Cao';
+    if (/trung bình|trung binh|medium/.test(t)) return 'Trung bình';
+    if (/(^|,\s*)(có|co|yes|1)(\s*,|$)/.test(t)) return 'Cao';
+    return 'Không';
+  }
   function normalize(row, km) {
     var g = function (k) { return km[k] ? row[km[k]] : undefined; };
     var netSt = s(g('netSt')), playSt = s(g('playSt')), camSt = s(g('camSt'));
@@ -611,14 +638,14 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
       type: s(g('type')) || 'Cá nhân',
       biz: has(g('type'), 'tổ chức') || has(g('type'), 'kinh doanh'),
       sport: n(g('sport')) > 0,
-      camDev: n(g('camDev')),
+      camDev: n(g('camDev')), camIntent: n(g('camIntent')),
       loyPts: n(g('loyPts')),
       rank: (s(g('loyRank')) || 'NA').toUpperCase(),
       csatLast: n(g('csatLast')), csatMin: n(g('csatMin')),
       net: netActive ? 'active' : (netEver ? 'left' : 'none'),
       play: playActive ? 'active' : (playEver ? 'left' : 'none'),
       cam: camActive ? 'active' : (camEver ? 'left' : 'none'),
-      outDate: s(g('outDate')).slice(0, 10),
+      outDate: isoDate(g('outDate')),
       netPrice: n(g('netPrice')), nService: n(g('nService')), renewal: n(g('renewal')),
       billing: n(g('billing')), remain: s(g('remain')) === '' ? null : n(g('remain')),
       modem: modem,
@@ -626,7 +653,9 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
       modemNew: !!modem && NEW_MODEM.test(modem),
       dl: n(g('dl')), ul: n(g('ul')),
       outType: list(g('outType')), subs: list(g('subs')),
-      planOut: s(g('planOut')) || 'Không',
+      planOut: planOutOf(g('planOut')),
+      payStop: has(netSt, 'ngưng vì lý do thanh toán'),
+      complain: n(g('complain')),
       dropHigh: /thường xuyên|rời phiên cao/.test(drop),
       wifiReady: /(^|,\s*)READY/.test(wifi) || wifi === 'READY',
       wifiSoon: wifi.indexOf('UPCOMING') > -1,
@@ -640,7 +669,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
   }
 
   /* ---------- DW Phân tích: chấm điểm theo nghiệp vụ ---------- */
-  var RANKW = { PLATINUM: 12, GOLD: 8, SILVER: 4 };
+  var RANKW = { DIAMOND: 14, PLATINUM: 12, GOLD: 8, SILVER: 4 };
   function score(c, opt) {
     opt = opt || {};
     var out = {}, why = {};
@@ -658,6 +687,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
       add('CAMERA', c.cam === 'left' ? 26 : 32, c.cam === 'left' ? 'Từng dùng Camera FPT, đã ngưng' : 'Có Internet, chưa có Camera FPT');
       if (c.biz) add('CAMERA', 18, 'Tổ chức, hộ kinh doanh');
       if (c.camDev > 0) add('CAMERA', Math.min(20, c.camDev * 7), 'Đã có ' + c.camDev + ' thiết bị camera kết nối mạng');
+      if (c.camIntent >= 4) add('CAMERA', Math.min(20, (c.camIntent - 3) * 5), 'Tín hiệu quan tâm camera mức ' + c.camIntent);
       if (rk) add('CAMERA', Math.round(rk * 0.7), 'Hạng ' + c.rank);
     }
     // Wi-Fi 7: hạ tầng sẵn sàng, mạng rớt, modem đời cũ
@@ -674,8 +704,13 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
       if (c.planOut === 'Cao') add('GIU_CHAN', 55, 'Dự báo rời mạng mức cao');
       else if (c.planOut === 'Trung bình') add('GIU_CHAN', 38, 'Dự báo rời mạng mức trung bình');
       if (c.remain != null && c.remain <= 1 && c.billing === 0) add('GIU_CHAN', 24, 'Sắp hết thời gian sử dụng, chưa trả trước');
+      if (c.payStop) add('GIU_CHAN', 30, 'Có hợp đồng đang ngưng vì lý do thanh toán');
       if (out.GIU_CHAN && c.dropHigh) add('GIU_CHAN', 8, 'Chất lượng mạng chưa ổn định');
-    } else if (c.net === 'left' && c.outDate) {
+    } else if (c.payStop && c.net !== 'none') {
+      add('GIU_CHAN', 45, 'Đang ngưng dịch vụ vì lý do thanh toán: khôi phục');
+      if (rk) add('GIU_CHAN', rk, 'Hạng ' + c.rank);
+    }
+    if (c.net === 'left' && c.outDate && !c.payStop) {
       var months = opt.today ? (Date.parse(opt.today) - Date.parse(c.outDate)) / 2.63e9 : 12;
       if (months >= 0 && months <= 24) add('GIU_CHAN', months <= 6 ? 40 : 28, 'Rời mạng ' + Math.max(1, Math.round(months)) + ' tháng trước');
       if (out.GIU_CHAN && rk) add('GIU_CHAN', rk, 'Hạng ' + c.rank);
@@ -684,6 +719,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     var excl = null;
     if (c.csatBad) excl = 'CSAT mức 1–2: BTC không ghi nhận';
     else if (!c.id) excl = 'Thiếu mã khách hàng';
+    else if (c.complain >= 1) excl = 'Có khiếu nại gần đây: chuyển DVKH, không bán';
     else if (c.net === 'none' && c.play !== 'active' && c.cam !== 'active') excl = 'Không có hợp đồng để bán chéo';
     PRODUCT_KEYS.forEach(function (k) {
       if (!out[k]) return;
@@ -925,6 +961,34 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     ['sport', 'Quan tâm thể thao', 'nen_co'], ['camDev', 'Đã có thiết bị camera', 'nen_co'], ['type', 'Cá nhân hay hộ kinh doanh', 'nen_co'],
     ['loyRank', 'Hạng thành viên', 'nen_co'], ['dl', 'Lưu lượng tải xuống', 'nen_co'], ['nService', 'Số dịch vụ đang dùng', 'nen_co']
   ];
+  /* Hồ sơ giá trị cột: giá trị phổ biến của từng cột phân loại (không gồm mã khách, tuổi, giới tính) để đối chiếu luật chấm với dữ liệu thật */
+  function profile(rows, today) {
+    if (!rows || !rows.length) return null;
+    var km = keyMap(Object.keys(rows[0])), skip = { id: 1, age: 1, gender: 1 }, cols = [];
+    Object.keys(ALIAS).forEach(function (k) {
+      if (skip[k] || !km[k]) return;
+      var cnt = {}, blank = 0, nums = [], allNum = true;
+      rows.forEach(function (r) {
+        var v = r[km[k]]; if (v == null || String(v).trim() === '') { blank++; return; }
+        var t = String(v).trim().slice(0, 40); cnt[t] = (cnt[t] || 0) + 1;
+        var x = Number(String(v).replace(',', '.')); if (isNaN(x)) allNum = false; else nums.push(x);
+      });
+      var keys = Object.keys(cnt), col = { key: k, col: km[k], distinct: keys.length, blank: blank };
+      if (k === 'outDate') { var y = {}; keys.forEach(function (t) { var yy = t.slice(0, 4); y[yy] = (y[yy] || 0) + cnt[t]; }); col.top = Object.keys(y).sort().map(function (yy) { return [yy, y[yy]]; }); }
+      else if (allNum && keys.length > 12) { nums.sort(function (a, b) { return a - b; }); col.num = [nums[0], nums[Math.floor(nums.length / 2)], nums[nums.length - 1]]; }
+      else col.top = keys.sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 8).map(function (t) { return [t, cnt[t]]; });
+      cols.push(col);
+    });
+    /* tóm tắt sau chuẩn hóa: vì sao có/không có khách giữ chân */
+    var sm = { payStop: 0, complain: 0, netActive: 0, netLeft: 0, netNone: 0, planHigh: 0, planMid: 0, remainLe1NoPrepay: 0, left24: 0, leftOlder: 0 }, now = Date.parse(today || new Date().toISOString().slice(0, 10));
+    rows.forEach(function (r) {
+      var c = normalize(r, km); if (c.payStop) sm.payStop++; if (c.complain >= 1) sm.complain++;
+      if (c.net === 'active') { sm.netActive++; if (c.planOut === 'Cao') sm.planHigh++; else if (c.planOut === 'Trung bình') sm.planMid++; if (c.remain != null && c.remain <= 1 && c.billing === 0) sm.remainLe1NoPrepay++; }
+      else if (c.net === 'left') { sm.netLeft++; var m = c.outDate ? (now - Date.parse(c.outDate)) / 2.63e9 : null; if (m != null && m >= 0 && m <= 24) sm.left24++; else sm.leftOlder++; }
+      else sm.netNone++;
+    });
+    return { rows: rows.length, cols: cols, retention: sm };
+  }
   function colCheck(headers) {
     var km = keyMap(headers || []);
     return FIELD_INFO.map(function (f) { return { key: f[0], label: f[1], level: f[2], col: km[f[0]] || null, alias: ALIAS[f[0]][0] }; });
@@ -949,7 +1013,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     AUTH: AUTH, pbkdf2Hex: pbkdf2Hex, pwRule: pwRule,
     PRODUCTS: PRODUCTS, PRODUCT_KEYS: PRODUCT_KEYS, DEFAULT_PRICE: DEFAULT_PRICE, HEAD: HEAD,
     keyMap: keyMap, normalize: normalize, score: score, analyze: analyze, summary: summary, pickWave: pickWave,
-    compliance: compliance, injection: injection, acc: acc, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
+    compliance: compliance, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
     parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy
   };
 });
@@ -1689,9 +1753,10 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     this._save(); return { asked: miss.length, found: found };
   };
   P.dataView = function () {
+    if (this.rows && this.rows.length && this._profRows !== this.rows) { this._profRows = this.rows; try { this._prof = H.profile(this.rows, new Date(this.now()).toISOString().slice(0, 10)); } catch (e) { this._prof = null; } }
     var cus = Object.values(this.S.cus), c360 = { asked: cus.length, phone: 0, info: 0, missing: 0 };
     cus.forEach(function (x) { if (x.phone) c360.phone++; else if (x.status === 'thieu_sdt') c360.missing++; if (x.c360) c360.info++; });
-    return { sources: (this.S.sources || []).map(function (x) { return Object.assign({}, x, { kindName: SRC_KIND[x.kind], purposeName: SRC_PURPOSE[x.purpose], schedName: SCHED[x.sched] }); }), ingest: (this.S.ingest || []).slice(0, 30), cols: H.colCheck((this.S.src && this.S.src.headers) || []), c360: c360, kinds: SRC_KIND, purposes: SRC_PURPOSE, scheds: SCHED, orderCols: H.ORDER_ALIAS };
+    return { profile: this._prof || null, sources: (this.S.sources || []).map(function (x) { return Object.assign({}, x, { kindName: SRC_KIND[x.kind], purposeName: SRC_PURPOSE[x.purpose], schedName: SCHED[x.sched] }); }), ingest: (this.S.ingest || []).slice(0, 30), cols: H.colCheck((this.S.src && this.S.src.headers) || []), c360: c360, kinds: SRC_KIND, purposes: SRC_PURPOSE, scheds: SCHED, orderCols: H.ORDER_ALIAS };
   };
   function pickArray(json, path) {
     var v = json; if (path) String(path).split('.').forEach(function (k) { if (v != null) v = v[k]; });
@@ -2577,6 +2642,18 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
   /* ---------- 3. Dữ liệu và phân tích ---------- */
   /* ---------- Nguồn dữ liệu và đấu nối (DW1) ---------- */
   function csvHref(head) { return 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + head.join(',') + '\n'); }
+  /* Hồ sơ giá trị cột: để đối chiếu luật chấm DW2 với dữ liệu thật (không có mã khách, tuổi, giới tính, SĐT) */
+  function profCard(V) {
+    var P = V.data && V.data.profile; if (!P) return '';
+    var R = P.retention, row = function (c) {
+      var v = c.top ? c.top.map(function (t) { return '<span class="pv">' + esc(t[0]) + ' <b>' + fmt(t[1]) + '</b></span>'; }).join(' ') : c.num ? 'số: nhỏ nhất <b>' + c.num[0] + '</b> · giữa <b>' + c.num[1] + '</b> · lớn nhất <b>' + c.num[2] + '</b>' : '';
+      return '<tr><td class="mono small nowrap">' + esc(c.col) + '</td><td class="num">' + fmt(c.distinct) + '</td><td class="num">' + fmt(c.blank) + '</td><td class="small">' + v + '</td></tr>';
+    };
+    return '<div class="card" style="margin-top:14px"><h3>Hồ sơ giá trị cột (đối chiếu luật chấm DW2)<span class="sp"></span>' + chip(fmt(P.rows) + ' dòng', 'gray') + '</h3>' +
+      '<p class="small muted" style="margin:0 0 8px">Giá trị phổ biến nhất của từng cột phân loại; không có mã khách, tuổi, giới tính, số điện thoại. Dùng để kiểm tra luật chấm có khớp cách BTC ghi dữ liệu.</p>' +
+      '<div class="row small" style="gap:6px;margin-bottom:10px"><b>Giữ chân:</b>' + chip('Internet đang dùng ' + fmt(R.netActive), 'info') + chip('đã rời ' + fmt(R.netLeft), 'info') + chip('chưa dùng ' + fmt(R.netNone), 'gray') + chip('dự báo rời "Cao" ' + fmt(R.planHigh), R.planHigh ? 'ok' : 'bad') + chip('"Trung bình" ' + fmt(R.planMid), R.planMid ? 'ok' : 'bad') + chip('còn ≤1 tháng, chưa trả trước ' + fmt(R.remainLe1NoPrepay), R.remainLe1NoPrepay ? 'ok' : 'bad') + chip('rời ≤24 tháng ' + fmt(R.left24), R.left24 ? 'ok' : 'bad') + chip('rời >24 tháng hoặc không ngày ' + fmt(R.leftOlder), 'gray') + chip('ngưng vì thanh toán ' + fmt(R.payStop || 0), R.payStop ? 'ok' : 'gray') + chip('có khiếu nại (loại khỏi bán) ' + fmt(R.complain || 0), 'warn') + '</div>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>Cột</th><th>Số giá trị</th><th>Trống</th><th>Giá trị phổ biến (số khách)</th></tr></thead><tbody>' + P.cols.map(row).join('') + '</tbody></table></div></div>';
+  }
   function vSource(V) {
     var D = V.data || {}, sm = V.summary, src = V.src, srcs = D.sources || [], c3 = D.c360 || {}, sv = API.server, canD = can(V, 'data'), canS = can(V, 'sell');
     var nG = srcs.filter(function (x) { return x.kind === 'gsheet' || x.kind === 'csv'; }).length, nA = srcs.filter(function (x) { return x.kind === 'api'; }).length;
@@ -2617,7 +2694,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     var LOGK = { file: 'File', gsheet: 'Google Sheet', csv: 'CSV online', api: 'API ngoài', manual: 'Nhập tay' }, LOGP = { customers: 'Khách', orders: 'Đơn hàng' };
     var log = '<div class="card"><h3>Lịch sử nạp</h3>' + ((D.ingest || []).length ? '<div class="tbl-wrap"><table><thead><tr><th>Lúc</th><th>Nguồn</th><th>Loại</th><th class="num">Dòng</th><th class="num">Thêm</th><th>Ghi chú</th></tr></thead><tbody>' + D.ingest.map(function (e) { return '<tr><td class="small">' + hhmm(e.t) + '</td><td><b>' + esc(e.name) + '</b><br><span class="small muted">' + esc(LOGK[e.kind] || e.kind) + '</span></td><td>' + chip(LOGP[e.purpose] || e.purpose, 'gray') + '</td><td class="num">' + fmt(e.rows) + '</td><td class="num">' + (e.ok ? fmt(e.added == null ? e.rows : e.added) : chip('Lỗi', 'bad')) + '</td><td class="small">' + esc(e.note || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:14px">Chưa có lượt nạp nào.</div>') + '</div>';
     return '<div class="page-h"><div><h2>Nguồn dữ liệu và đấu nối (DW1)</h2><p>Một nơi quản lý mọi nguồn vào hệ thống: file BTC, Google Sheet online, nhập tay, Cus360 và API ngoài. Mỗi lượt nạp đều ghi log minh chứng.</p></div></div>' +
-      flow + '<div class="grid g2" style="margin-top:14px">' + c360 + colCard + '</div><div style="margin-top:14px">' + online + '</div><div class="grid g2" style="margin-top:14px">' + manual + log + '</div>';
+      flow + '<div class="grid g2" style="margin-top:14px">' + c360 + colCard + '</div>' + profCard(V) + '<div style="margin-top:14px">' + online + '</div><div class="grid g2" style="margin-top:14px">' + manual + log + '</div>';
   }
   function vData(V) {
     var sm = V.summary, c = V.cfg;
