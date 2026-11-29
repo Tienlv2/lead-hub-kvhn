@@ -1,5 +1,7 @@
 # Thăng Long Hub v4: Phòng điều hành Digital Worker
 
+**Bàn giao, trạng thái và việc còn chờ: [BAN_GIAO.md](BAN_GIAO.md)**
+
 Bản chung kết AI Thực chiến 2026, đội Khu vực Hà Nội. Bản này nâng cấp Hub 3.2 của chặng 2: thêm nhánh khách hàng hiện hữu với 2 nghiệp vụ:
 
 1. **Bán chéo, bán thêm**: Wi-Fi 7, FPT Play, Camera.
