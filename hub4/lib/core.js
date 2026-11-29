@@ -351,10 +351,59 @@
   }
   function pwRule(pw) { pw = String(pw || ''); if (pw.length < 8) return 'Mật khẩu tối thiểu 8 ký tự'; if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return 'Mật khẩu cần có cả chữ và số'; return null; }
 
+
+  /* ---------- Nguồn dữ liệu: đọc CSV/TSV dán từ Excel, Google Sheet ---------- */
+  function parseDelimited(text) {
+    text = String(text || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+    if (!text.trim()) return [];
+    var first = text.split('\n')[0], d = first.indexOf('\t') > -1 ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+    var rows = [], row = [], f = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; continue; }
+      if (ch === '"' && f === '') { q = true; continue; }
+      if (ch === d) { row.push(f); f = ''; continue; }
+      if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; continue; }
+      f += ch;
+    }
+    row.push(f); rows.push(row);
+    var head = rows.shift().map(function (h) { return s(h); });
+    return rows.filter(function (r) { return r.some(function (x) { return s(x) !== ''; }); }).map(function (r) { var o = {}; head.forEach(function (h, j) { if (h) o[h] = s(r[j]); }); return o; });
+  }
+  /* Trường dữ liệu khách của BTC: mức cần thiết để DW1, DW2 làm việc */
+  var FIELD_INFO = [
+    ['id', 'Mã khách (đã băm), dùng gọi Cus360', 'bat_buoc'], ['csatLast', 'CSAT gần nhất (loại khách 1–2)', 'bat_buoc'], ['csatMin', 'CSAT nhỏ nhất', 'bat_buoc'],
+    ['netSt', 'Trạng thái Internet', 'quan_trong'], ['playSt', 'Trạng thái FPT Play', 'quan_trong'], ['camSt', 'Trạng thái Camera', 'quan_trong'],
+    ['wifi7', 'Hạ tầng Wi-Fi 7 sẵn sàng', 'quan_trong'], ['modem', 'Đời modem', 'quan_trong'], ['drop', 'Tần suất rớt phiên', 'quan_trong'],
+    ['planOut', 'Dự báo rời mạng', 'quan_trong'], ['remain', 'Số tháng trả trước còn lại', 'quan_trong'], ['outDate', 'Ngày rời mạng', 'quan_trong'],
+    ['sport', 'Quan tâm thể thao', 'nen_co'], ['camDev', 'Đã có thiết bị camera', 'nen_co'], ['type', 'Cá nhân hay hộ kinh doanh', 'nen_co'],
+    ['loyRank', 'Hạng thành viên', 'nen_co'], ['dl', 'Lưu lượng tải xuống', 'nen_co'], ['nService', 'Số dịch vụ đang dùng', 'nen_co']
+  ];
+  function colCheck(headers) {
+    var km = keyMap(headers || []);
+    return FIELD_INFO.map(function (f) { return { key: f[0], label: f[1], level: f[2], col: km[f[0]] || null, alias: ALIAS[f[0]][0] }; });
+  }
+  /* Bảng đơn hàng (Google Sheet, dán Excel, API ngoài): chấp nhận tên cột tiếng Việt hoặc tiếng Anh */
+  var ORDER_ALIAS = {
+    cus: ['CUS_ID', 'MA_KHACH', 'MÃ KHÁCH', 'MA KHACH', 'HASH_ID', 'CUSTOMER_ID'],
+    orderId: ['ORDER_ID', 'MÃ ĐƠN', 'MA_DON', 'MA DON', 'SỐ ĐƠN'], regId: ['REG_ID', 'MÃ ĐĂNG KÝ', 'MA_DANG_KY'],
+    channel: ['KÊNH', 'KENH', 'CHANNEL', 'KÊNH LÊN ĐƠN'], saleCode: ['MÃ NV', 'MA_NV', 'MÃ NHÂN VIÊN', 'SALE_CODE', 'EMPLOYEE_CODE'],
+    product: ['SẢN PHẨM', 'SAN_PHAM', 'PRODUCT', 'NGHIỆP VỤ'], value: ['GIÁ TRỊ', 'GIA_TRI', 'DOANH THU', 'VALUE', 'AMOUNT'],
+    paid: ['ĐÃ LÊN TIỀN', 'DA_LEN_TIEN', 'ĐÃ THU TIỀN', 'PAID', 'THANH TOÁN'], note: ['GHI CHÚ', 'GHI_CHU', 'NOTE']
+  };
+  function orderKeyMap(headers) {
+    var norm = {}; (headers || []).forEach(function (h) { norm[s(h).toUpperCase().replace(/\s+/g, ' ')] = h; });
+    var m = {}; Object.keys(ORDER_ALIAS).forEach(function (k) { for (var i = 0; i < ORDER_ALIAS[k].length; i++) if (norm[ORDER_ALIAS[k][i]] != null) { m[k] = norm[ORDER_ALIAS[k][i]]; break; } });
+    return m;
+  }
+  function productKey(v) { var t = low(v); if (!t) return null; if (/play/.test(t)) return 'FPT_PLAY'; if (/cam/.test(t)) return 'CAMERA'; if (/wi.?fi|7/.test(t)) return 'WIFI7'; if (/giữ|giu|gia hạn|khôi phục/.test(t)) return 'GIU_CHAN'; return null; }
+  function truthy(v) { return /^(1|x|có|co|yes|true|đã|da|rồi|ok)/i.test(s(v)); }
+
   return {
     AUTH: AUTH, pbkdf2Hex: pbkdf2Hex, pwRule: pwRule,
     PRODUCTS: PRODUCTS, PRODUCT_KEYS: PRODUCT_KEYS, DEFAULT_PRICE: DEFAULT_PRICE, HEAD: HEAD,
     keyMap: keyMap, normalize: normalize, score: score, analyze: analyze, summary: summary, pickWave: pickWave,
-    compliance: compliance, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile
+    compliance: compliance, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
+    parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy
   };
 });

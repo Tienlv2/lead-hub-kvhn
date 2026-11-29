@@ -53,13 +53,18 @@
       biz: async function (ep, payload) {
         await wait(opt.delay == null ? 200 : opt.delay / 2);
         if (ep === 'ai_thuc_chien/cus360/data-ai') {
-          var data = (payload.hash_ids || []).filter(function () { return R() < 0.93; }).map(function (id) { return { hash_id: id, phone: '09' + String(Math.floor(R() * 1e8)).padStart(8, '0'), name: 'Khách ' + id.slice(-3), gender: R() < 0.5 ? 'Nam' : 'Nữ', _mock: true }; });
+          var data = (payload.hash_ids || []).filter(function () { return R() < 0.93; }).map(function (id) { return { hash_id: id, phone: '09' + String(Math.floor(R() * 1e8)).padStart(8, '0'), name: 'Khách ' + id.slice(-3), gender: R() < 0.5 ? 'Nam' : 'Nữ', goi_cuoc: ['Giga', 'Sky', 'Meta', 'Lux 500'][Math.floor(R() * 4)], thiet_bi: ['AX1800', 'AC1000', 'G-97RG6M', 'AX3000'][Math.floor(R() * 4)], ky_thanh_toan: ['Hằng tháng', '6 tháng', '12 tháng'][Math.floor(R() * 3)], lan_goi_tong_dai_90n: Math.floor(R() * 4), kenh_ua_thich: ['Zalo', 'Gọi điện', 'Hi FPT'][Math.floor(R() * 3)] }; });
           return { ok: true, status: 200, json: { status: 200, status_description: 'MOCK', set_attributes: { data: data }, tracing_id: 'mock-' + Math.floor(R() * 1e9) } };
         }
         if (ep === 'ai_thuc_chien/campaigns/create') return { ok: true, status: 200, json: { status: 202, status_description: 'pending_data (MOCK)', set_attributes: { campaign_id: Math.floor(R() * 1e5) }, tracing_id: 'mock-' + Math.floor(R() * 1e9) } };
         if (ep === 'ai_thuc_chien/fb/posts/create') return { ok: true, status: 200, json: { status: 200, status_description: 'MOCK', set_attributes: { post_id: 'mock_' + Math.floor(R() * 1e9) }, tracing_id: 'mock' } };
         if (ep === 'ai_thuc_chien/saleplatform/order-detail') return { ok: true, status: 200, json: { status: 200, set_attributes: { Code: 200, Data: { Total: [264000, 330000, 440000, 660000, 1188000][Math.floor(R() * 5)] } }, tracing_id: 'mock' } };
         return { ok: true, status: 200, json: { status: 200, set_attributes: { items: [] } } };
+      },
+      fetchSource: async function (src, ctx) {
+        await wait(opt.delay == null ? 300 : opt.delay);
+        if (src.purpose === 'orders') { var ids = (ctx && ctx.cus || []).slice(0, 40).filter(function () { return R() < 0.08; }).slice(0, 3); return { rows: ids.map(function (id, i) { return { CUS_ID: id, 'Mã đơn': String(1074400000 + Math.floor(R() * 9999)), 'Kênh': i % 2 ? 'AM' : 'SOP', 'Sản phẩm': '', 'Đã lên tiền': R() < 0.5 ? 'x' : '' }; }) }; }
+        var base = Math.floor(R() * 1e6); return { rows: H.synth(25, base).map(function (r, i) { r.CUS_ID = 'GS' + base + '_' + i; return r; }) };
       },
       submit: async function (phone) { await wait(80); subs[phone] = { phone: phone, status: R() < 0.93 ? 'lead' : 'not_lead', created_at: new Date(now()).toISOString() }; return { ok: true, status: 201, json: { phone: phone, status: 'checking' } }; },
       mockOrder: function (phone) { if (subs[phone]) { subs[phone].status = 'lead'; subs[phone].order_status = 'created'; subs[phone].ostep = 0; } },
