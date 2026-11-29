@@ -208,13 +208,66 @@
     if (todo) return ['Còn ' + todo + ' khách chờ sale gọi', 'Mở Bàn chốt đơn: kịch bản riêng từng khách, AI gợi ý khi khách hỏi.', 'ban-chot', 'Mở bàn chốt'];
     return ['Tạo đợt tiếp theo', 'Đợt trước đã gọi hết. DW2 chọn tiếp khách điểm cao chưa liên hệ.', 'du-lieu', 'Tạo đợt mới'];
   }
+  /* ---------- Bản đồ AI Agent trên Trung tâm điều hành (vẽ lại theo infographic mentor gợi ý), số liệu sống ---------- */
+  function igT(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.a || 'middle') + '" font-size="' + (o.fs || 13) + '" font-weight="' + (o.fw || 600) + '" fill="' + (o.c || '#fff') + '"' + (o.ls ? ' letter-spacing="' + o.ls + '"' : '') + '>' + esc(s) + '</text>'; }
+  function igTag(x, y, w, l1, l2, c) {
+    return '<g class="ig-tag"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="44" rx="9" fill="#EEF5FF" stroke="' + c + '" stroke-width="2"/><circle cx="' + (x + 14) + '" cy="' + (y + 22) + '" r="5" fill="' + c + '"/>' + igT(x + 26, y + 18, l1, { a: 'start', fs: 12.5, fw: 800, c: '#0B2747' }) + igT(x + 26, y + 35, l2, { a: 'start', fs: 11.5, fw: 600, c: '#3A4A63' }) + '</g>';
+  }
+  function vInfo(V) {
+    var sm = V.summary || { eligible: 0, byBest: {}, combo: 0, total: 0 }, by = sm.byBest || {}, k = V.kpi, E = V.evByAction || {};
+    var up = { picked: 0, called: 0, won: 0 }, rt = { picked: 0, called: 0, won: 0 };
+    V.cus.forEach(function (c) { var g = c.best === 'GIU_CHAN' ? rt : up; g.picked++; if (V.outcomes[c.status]) g.called++; if (c.status === 'dong_y' || (c.orders || []).length) g.won++; });
+    var bars = [['FPT_PLAY', 'FPT Play', '#60A5FA'], ['CAMERA', 'Camera', '#4ADE80'], ['WIFI7', 'Wi-Fi 7', '#F59E0B']], mx = Math.max(1, by.FPT_PLAY || 0, by.CAMERA || 0, by.WIFI7 || 0);
+    var o = '<svg class="ig" viewBox="0 0 1200 600" role="img" aria-label="Bản đồ AI Agent: tự động hóa bán chéo, bán thêm và giữ chân, khôi phục"><defs>' +
+      '<radialGradient id="igHalo"><stop offset="0" stop-color="#38BDF8" stop-opacity=".45"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="igWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E3A8A" stop-opacity=".85"/><stop offset="1" stop-color="#0B1530" stop-opacity=".92"/></linearGradient>' +
+      '<filter id="igGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+    o += igT(600, 44, 'THĂNG LONG HUB: AI AGENT CHO KHÁCH HÀNG HIỆN HỮU', { fs: 26, fw: 800, ls: '.02em' }) + igT(600, 76, 'Tự động hóa bán chéo, bán thêm và giữ chân, khôi phục', { fs: 18, fw: 700, c: '#7DD3FC' });
+    /* dòng chảy dữ liệu: trái → AI → phải */
+    var FL = [['M390 190 C 470 190, 470 300, 545 300', '#F97316'], ['M390 290 C 460 290, 470 320, 545 320', '#A78BFA'], ['M390 390 C 470 390, 470 340, 545 340', '#22D3EE'],
+      ['M655 300 C 730 300, 730 190, 810 190', '#F97316'], ['M655 320 C 740 320, 740 290, 810 290', '#A78BFA'], ['M655 340 C 730 340, 730 390, 810 390', '#22D3EE'],
+      ['M340 440 C 360 530, 400 540, 446 540', '#60A5FA'], ['M860 440 C 840 530, 800 540, 754 540', '#4ADE80']];
+    o += FL.map(function (f, i) { return '<path d="' + f[0] + '" fill="none" stroke="' + f[1] + '" stroke-opacity=".25" stroke-width="9" stroke-linecap="round"/><path class="ig-flow" d="' + f[0] + '" fill="none" stroke="' + f[1] + '" stroke-width="2.6" stroke-linecap="round"/><circle r="4.5" fill="' + f[1] + '" filter="url(#igGlow)"><animateMotion dur="' + (2.4 + (i % 3) * .6) + 's" repeatCount="indefinite" path="' + f[0] + '"/></circle>'; }).join('');
+    /* cửa sổ trái: bán chéo, bán thêm */
+    o += '<rect x="30" y="110" width="360" height="330" rx="16" fill="url(#igWin)" stroke="#60A5FA" stroke-opacity=".7" stroke-width="1.5"/><circle cx="50" cy="128" r="4" fill="#F87171"/><circle cx="64" cy="128" r="4" fill="#FBBF24"/><circle cx="78" cy="128" r="4" fill="#4ADE80"/>' +
+      '<rect x="96" y="119" width="130" height="18" rx="9" fill="rgba(255,255,255,.12)"/>' + igT(106, 132, '🔍 ' + fmt(sm.total) + ' dòng', { a: 'start', fs: 11, fw: 500, c: '#CFE3FF' });
+    bars.forEach(function (b, i) { var n = by[b[0]] || 0, h = Math.max(4, Math.round(n / mx * 120)), x = 70 + i * 74; o += '<rect class="ig-bar" x="' + x + '" y="' + (370 - h) + '" width="44" height="' + h + '" rx="6" fill="' + b[2] + '" style="animation-delay:' + i * .3 + 's"/>' + igT(x + 22, 362 - h, fmt(n), { fs: 13, fw: 800 }) + igT(x + 22, 390, b[1], { fs: 11.5, fw: 600, c: '#CFE3FF' }); });
+    var cr = sm.eligible ? sm.combo / sm.eligible : 0, C = 2 * Math.PI * 30;
+    o += '<circle cx="320" cy="300" r="30" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="320" cy="300" r="30" fill="none" stroke="#F472B6" stroke-width="10" stroke-dasharray="' + (C * cr).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 320 300)"/>' + igT(320, 305, pct(cr), { fs: 13, fw: 800 }) + igT(320, 350, 'khách hợp combo', { fs: 10.5, c: '#CFE3FF' });
+    o += igTag(236, 88, 200, 'Chấm điểm 4 nghiệp vụ', fmt(sm.eligible) + ' khách đủ điều kiện', '#60A5FA') + igTag(10, 196, 190, 'Gợi ý combo', fmt(sm.combo) + ' khách, 0 credit', '#F472B6') +
+      igTag(10, 410, 200, 'Soạn tin theo phân khúc', fmt(V.tpls.length) + ' mẫu · DW3', '#F97316') + igTag(220, 410, 190, 'Kịch bản từng khách', fmt(E.call_script || 0) + ' kịch bản · DW5', '#A78BFA');
+    o += igT(210, 486, 'TỰ ĐỘNG HÓA', { fs: 15, fw: 800, ls: '.06em' }) + igT(210, 506, 'BÁN CHÉO, BÁN THÊM', { fs: 15, fw: 800, ls: '.06em' }) + igT(210, 526, fmt(up.picked) + ' đã chọn · ' + fmt(up.called) + ' đã gọi · ' + fmt(up.won) + ' chốt', { fs: 12, fw: 600, c: '#93C5FD' });
+    /* cửa sổ phải: giữ chân, khôi phục */
+    o += '<rect x="810" y="110" width="360" height="330" rx="16" fill="url(#igWin)" stroke="#A78BFA" stroke-opacity=".7" stroke-width="1.5"/><rect x="900" y="150" width="180" height="22" rx="6" fill="rgba(255,255,255,.1)"/>' + igT(990, 166, 'DASHBOARD GIỮ CHÂN', { fs: 12, fw: 800, c: '#DDD6FE', ls: '.08em' });
+    [['Cần giữ', by.GIU_CHAN || 0, '#F87171', '👤'], ['Đã liên hệ', rt.called, '#FBBF24', '📞'], ['Giữ được', rt.won, '#4ADE80', '🛡️']].forEach(function (c, i) {
+      var x = 830 + i * 112;
+      o += '<rect x="' + x + '" y="186" width="98" height="140" rx="12" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.15)"/><circle cx="' + (x + 49) + '" cy="220" r="20" fill="rgba(255,255,255,.12)" stroke="' + c[2] + '" stroke-width="2"/>' + igT(x + 49, 227, c[3], { fs: 17 }) +
+        igT(x + 49, 260, c[0], { fs: 12, fw: 700, c: '#E7EDF6' }) + igT(x + 49, 286, fmt(c[1]), { fs: 20, fw: 800 }) + '<circle class="ig-led" cx="' + (x + 49) + '" cy="308" r="7" fill="' + c[2] + '" filter="url(#igGlow)" style="animation-delay:' + i * .4 + 's"/>';
+    });
+    o += '<polyline class="ig-flow" points="836,410 880,392 924,400 968,370 1012,378 1056,350 1100,356 1150,340" fill="none" stroke="#4ADE80" stroke-width="2.4"/>' + igT(836, 432, 'xu hướng giữ chân', { a: 'start', fs: 10.5, c: '#C4B5FD' });
+    o += igTag(770, 88, 200, 'Dự báo rời mạng', 'mức cao, trung bình · DW2', '#F87171') + igTag(990, 88, 190, 'Nhắc gia hạn', 'sắp hết hạn trả trước', '#FBBF24') +
+      igTag(990, 410, 200, 'Khôi phục khách đã rời', 'rời mạng ≤ 24 tháng', '#4ADE80') + igTag(790, 410, 190, 'DW7 chặn gọi dồn dập', fmt(E.block_spam || 0) + ' lần · chống spam', '#A78BFA');
+    o += igT(990, 486, 'TỰ ĐỘNG HÓA', { fs: 15, fw: 800, ls: '.06em' }) + igT(990, 506, 'GIỮ CHÂN, KHÔI PHỤC', { fs: 15, fw: 800, ls: '.06em' }) + igT(990, 526, fmt(rt.picked) + ' đã chọn · ' + fmt(rt.called) + ' đã gọi · ' + fmt(rt.won) + ' giữ được', { fs: 12, fw: 600, c: '#C4B5FD' });
+    /* trung tâm: AI Agent */
+    o += '<circle cx="600" cy="280" r="170" fill="url(#igHalo)"/><g class="ig-spin"><circle cx="600" cy="280" r="118" fill="none" stroke="#7DD3FC" stroke-opacity=".4" stroke-dasharray="3 10" stroke-width="2"/></g>' +
+      '<ellipse cx="600" cy="420" rx="110" ry="20" fill="#22D3EE" fill-opacity=".14" stroke="#22D3EE" stroke-opacity=".7"/><ellipse class="ig-pulse" cx="600" cy="420" rx="70" ry="12" fill="#22D3EE" fill-opacity=".3"/>' +
+      '<path d="M540 420 L560 320 L640 320 L660 420 Z" fill="#22D3EE" fill-opacity=".07"/>';
+    o += '<g class="ig-float" filter="url(#igGlow)">' + (window.DWVisual ? DWVisual.bot('DW6', 170, 515, 160) : '') + '</g>';
+    [['AI', 486, 186, '#22D3EE'], ['AI', 714, 186, '#F97316']].forEach(function (a) { o += '<g class="ig-gear" style="transform-origin:' + a[1] + 'px ' + a[2] + 'px"><circle cx="' + a[1] + '" cy="' + a[2] + '" r="22" fill="#0B1530" stroke="' + a[3] + '" stroke-width="3" stroke-dasharray="6 4"/></g>' + igT(a[1], a[2] + 5, a[0], { fs: 14, fw: 800, c: a[3] }); });
+    o += igT(600, 132, '8 Digital Worker · 1 khách, 1 mã, 1 lịch sử', { fs: 13, fw: 700, c: '#A5F3FC' });
+    /* dải dưới: tối ưu liên tục */
+    var low = [[470, '⏱', 'Tính toán real-time', 'cập nhật ' + hhmm(V.now)], [600, '🎯', 'Tối ưu liên tục', 'CR ' + pct(k.cr, 1) + ' · ' + fmt(k.orders) + ' đơn'], [730, '📈', 'Phát hiện cơ hội mới', fmt(Math.max(0, sm.eligible - k.picked)) + ' khách chưa chạm']];
+    low.forEach(function (l) { o += '<circle cx="' + l[0] + '" cy="540" r="24" fill="#0B1530" stroke="#7DD3FC" stroke-width="2"/>' + igT(l[0], 547, l[1], { fs: 19 }) + igT(l[0], 580, l[2], { fs: 12, fw: 800 }) + igT(l[0], 596, l[3], { fs: 11, fw: 600, c: '#A5F3FC' }); });
+    o += '<path class="ig-flow" d="M496 540 H 574 M626 540 H 704" stroke="#7DD3FC" stroke-width="2"/>';
+    return '<section class="space ig-wrap" style="margin-top:14px"><div class="sp-head"><span class="ah-k">Bản đồ AI Agent</span><b>Hai mảng tự động hóa, một AI Agent điều phối</b><span class="swipe">Vuốt ngang để xem đủ hình →</span><button class="lnk ig-go" data-go="kien-truc">Kiến trúc 6 tầng →</button></div><div class="ig-scroll">' + o + '</svg></div></section>';
+  }
   function vHome(V) {
     var k = V.kpi, b = V.budget, me = V.board.filter(function (t) { return t.me; })[0], ns = nextStep(V), sm = V.summary || { total: 0, eligible: 0 };
     var steps = [['Tệp khách BTC', sm.total], ['Đủ điều kiện', sm.eligible], ['DW2 đã chọn', k.picked], ['Có số liên hệ', k.phone], ['Đã nhận tin Zalo', k.msg], ['Sale đã gọi', k.called], ['Quan tâm, đồng ý', k.engaged], ['Lead đã gửi BTC', k.submitted], ['Đơn chốt', k.orders]];
     var max = Math.max.apply(null, steps.map(function (s) { return s[1]; }).concat([1]));
     var funnel = steps.map(function (s, i) { var w = s[1] ? Math.max(1.5, Math.sqrt(s[1] / max) * 100) : 0; return '<div class="fr"><span>' + s[0] + '</span><span class="fb"><i class="' + (i >= 7 ? 'btc' : '') + '" style="width:' + w + '%"></i></span><b>' + fmt(s[1]) + '</b></div>'; }).join('');
     return banner(V) +
-      hero(V, ns) +
+      hero(V, ns) + vInfo(V) +
       '<div class="grid g4">' +
       kpi('Lead hợp lệ', fmt(k.lead), k.submitted + ' số đã gửi BTC', 'k-blue') + kpi('Đơn chốt', fmt(k.orders), fmt(k.btcOrder) + ' đơn từ tệp BTC (+1,5 điểm/đơn)', 'k-green') +
       kpi('Tỷ lệ chuyển đổi', k.lead ? pct(k.cr, 1) : '–', 'Đơn ÷ lead hợp lệ', 'k-violet') + kpi('Doanh thu', vnd(k.revenue || k.revenueEst), k.revenue ? 'Theo đơn đã xác minh' : 'Ước tính', 'k-orange') +

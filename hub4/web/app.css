@@ -477,3 +477,20 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
 .ar-path i{font-style:normal;font-weight:800;color:#fff;background:var(--tc);border-radius:5px;padding:1px 5px}
 @media (max-width:1100px){.ar-board{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"t1 t1" "t2 t2" "t3 t3" "t4 t4" "t5 t6"}.ar-e2e{display:none}}
 @media (max-width:720px){.ar-board{grid-template-columns:minmax(0,1fr);grid-template-areas:"t1" "t2" "t3" "t4" "t5" "t6"}.ar-t2b{grid-template-columns:1fr}.ar-tools,.ar-mem,.ar-ctl{grid-template-columns:repeat(2,minmax(0,1fr))}.ar-obs{grid-template-columns:1fr}.ar-dag{display:none}.ar-arrow{transform:rotate(90deg);margin:2px auto}.ar-row{flex-direction:column;align-items:stretch}.ar-ev{grid-template-columns:44px 52px minmax(0,1fr)}.ar-path{grid-column:1/-1}.ar-rn{min-width:80px}.ar-rn.ac{right:-2%}.ar-rn.ob{left:-2%}}
+/* ---------- Bản đồ AI Agent (Trung tâm điều hành) ---------- */
+.ig-wrap .sp-head{padding-right:150px}.ig-go{position:absolute;right:0;top:4px;color:#7DD3FC}
+.ig-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ig{display:block;width:100%;min-width:820px;height:auto;font-family:inherit}
+.ig-flow{stroke-dasharray:10 8;animation:arDash 1s linear infinite}
+.ig-bar{transform-box:fill-box;transform-origin:bottom;animation:igGrow 1.2s ease-out both}
+@keyframes igGrow{from{transform:scaleY(0)}}
+.ig-led{animation:arBlink 1.6s ease-in-out infinite}
+.ig-spin{transform-origin:600px 280px;animation:igSpin 24s linear infinite}
+.ig-gear{animation:igSpin 8s linear infinite}
+@keyframes igSpin{to{transform:rotate(360deg)}}
+.ig-float{animation:igFloat 4s ease-in-out infinite}
+@keyframes igFloat{50%{transform:translateY(-8px)}}
+.ig-pulse{transform-box:fill-box;transform-origin:center;animation:igPulse 2.4s ease-in-out infinite}
+@keyframes igPulse{50%{transform:scale(1.35);opacity:.4}}
+.ig-tag{filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+@media (max-width:700px){.ig-wrap .sp-head{padding-right:0}.ig-go{position:static;margin-top:6px}}
