@@ -29,7 +29,7 @@ Cần Node từ bản 18 trở lên. Không phải cài thêm thư viện nào.
 4. Vào **Dữ liệu và phân tích**, tải file `.xlsx` của BTC lên. Server tự tìm sheet có cột `CUS_ID`.
 5. Vào **Cài đặt**, điền:
    - email FTEL đã kết nối SOP;
-   - chuyển **API nghiệp vụ** sang "Thật", bấm **Lấy page từ SOP**: hệ thống gọi `ai_thuc_chien/pages` và `fb/pages`, có 1 page thì tự điền `page_id`, nhiều page thì chọn.
+   - chuyển **API nghiệp vụ** sang "Thật", bấm **Áp dụng** (lưu luôn vào `.env`, khởi động lại vẫn giữ), rồi bấm **Lấy page từ SOP**: hệ thống gọi `ai_thuc_chien/pages` và `fb/pages`, có 1 page thì tự điền `page_id`, nhiều page thì chọn.
 
 ## Đấu nối API BTC (đối chiếu trang API & LLM của cổng BTC, 29/11)
 
