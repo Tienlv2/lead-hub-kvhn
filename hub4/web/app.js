@@ -20,6 +20,7 @@
     call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', credit: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
     board: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
     scale: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    arch: '<rect x="3" y="3" width="18" height="5" rx="1.5"/><rect x="3" y="11" width="8" height="10" rx="1.5"/><rect x="14" y="11" width="7" height="4" rx="1.5"/><rect x="14" y="17" width="7" height="4" rx="1.5"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', org: '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/>',
     flow: '<rect x="2" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="5" height="7" rx="1.5"/>',
     admin: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><circle cx="12" cy="11" r="2.5"/><path d="M8.5 16.5a4 4 0 0 1 7 0"/>'
@@ -59,14 +60,14 @@
   function byRole(V, role) { return V.cfg.roster.filter(function (u) { return u.role === role; })[0]; }
   function lastMsg(V, ids) { for (var i = V.feed.length - 1; i >= 0; i--) if (ids.indexOf(V.feed[i].dw) > -1) return V.feed[i]; return null; }
   function short(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
-  var STRIP = { 'nguon-du-lieu': ['DW1', 'DW6'], pipeline: ['DW6', 'DW8'], 'quan-tri': ['DW7', 'DW8'], 'du-lieu': ['DW1', 'DW2'], 'chien-dich': ['DW3', 'DW4', 'DW7'], 'ban-chot': ['DW5', 'DW6'], credit: ['DW7'], 'bang-diem': ['DW8'], 'tuan-thu': ['DW7', 'DW8'], 'hieu-qua': ['DW8'], 'cai-dat': ['DW7'] };
+  var STRIP = { 'kien-truc': ['DW7', 'DW8'], 'nguon-du-lieu': ['DW1', 'DW6'], pipeline: ['DW6', 'DW8'], 'quan-tri': ['DW7', 'DW8'], 'du-lieu': ['DW1', 'DW2'], 'chien-dich': ['DW3', 'DW4', 'DW7'], 'ban-chot': ['DW5', 'DW6'], credit: ['DW7'], 'bang-diem': ['DW8'], 'tuan-thu': ['DW7', 'DW8'], 'hieu-qua': ['DW8'], 'cai-dat': ['DW7'] };
   function aiStrip(V) {
     var ids = STRIP[UI.view]; if (!ids) return '';
     var m = lastMsg(V, ids), txt = m ? m.dw + ': ' + m.text : ids[0] + ': ' + AG[ids[0]].say;
     return '<div class="aistrip"><span class="bots">' + ids.map(function (d) { return agSvg(d, 30); }).join('') + '</span><span class="tx">✨ ' + esc(short(txt, 190)) + '</span><button class="lnk" data-go="phong-dw">Phòng DW →</button></div>';
   }
   var NAV = [
-    ['g', 'Điều hành'], ['tong-quan', 'Trung tâm điều hành', 'home'], ['phong-dw', 'Phòng Digital Worker', 'room'],
+    ['g', 'Điều hành'], ['tong-quan', 'Trung tâm điều hành', 'home'], ['phong-dw', 'Phòng Digital Worker', 'room'], ['kien-truc', 'Kiến trúc và luồng dữ liệu', 'arch'],
     ['g', 'Quy trình bán'], ['nguon-du-lieu', 'Nguồn dữ liệu và đấu nối', 'plug'], ['du-lieu', 'Dữ liệu và phân tích', 'data'], ['chien-dich', 'Nội dung và chiến dịch', 'camp'], ['ban-chot', 'Bàn chốt đơn', 'call'], ['pipeline', 'Pipeline toàn trình', 'flow'],
     ['g', 'Kiểm soát'], ['credit', 'Credit và ngân sách', 'credit'], ['bang-diem', 'Bảng điểm BTC', 'board'], ['tuan-thu', 'Tuân thủ và minh chứng', 'shield'],
     ['g', 'Lãnh đạo và quản trị'], ['hieu-qua', 'Hiệu quả và nhân rộng', 'scale'], ['to-chuc', 'Sơ đồ tổ chức', 'org'], ['quan-tri', 'Quản trị hệ thống', 'admin'], ['cai-dat', 'Cài đặt vận hành', 'gear']
@@ -598,7 +599,173 @@
   }
 
   /* ---------- render ---------- */
-  var VIEWS = { 'tong-quan': vHome, 'phong-dw': vRoom, 'nguon-du-lieu': vSource, 'du-lieu': vData, 'chien-dich': vCamp, 'ban-chot': vConsole, credit: vCredit, 'bang-diem': vBoard, 'tuan-thu': vComply, 'hieu-qua': vImpact, pipeline: vPipe, 'to-chuc': vOrg, 'quan-tri': vAdmin, 'cai-dat': vSettings };
+  /* ---------- Kiến trúc và luồng dữ liệu: khung 6 tầng AI Agent, số liệu sống ---------- */
+  var TIER = [null,
+    { n: 'Đầu vào', en: 'Input Layer', c: '#38BDF8' },
+    { n: 'Lõi suy luận', en: 'Reasoning Engine', c: '#4ADE80' },
+    { n: 'Bộ công cụ', en: 'Tool Registry', c: '#60A5FA' },
+    { n: 'Bộ nhớ', en: 'Memory Systems', c: '#F59E0B' },
+    { n: 'An toàn và kiểm soát', en: 'Safety & Control', c: '#F97316' },
+    { n: 'Quan sát', en: 'Observability', c: '#818CF8' }];
+  /* hành động trong log minh chứng → tầng xử lý chính, tên hiển thị, đường đi qua các tầng */
+  var ACT = {
+    load_data: [1, 'Nạp tệp khách', [1, 4, 6]], ingest: [1, 'Nhập thêm dữ liệu', [1, 4, 6]], source_save: [1, 'Khai báo nguồn', [5, 1, 6]], source_del: [1, 'Xóa nguồn', [5, 1, 6]],
+    score_all: [1, 'Phân loại 4 nghiệp vụ', [1, 6]], pick_wave: [1, 'Chia đợt khách', [1, 5, 4, 6]],
+    cus360_lookup: [3, 'Cus360 lấy liên hệ', [1, 3, 5, 4, 6]], cus360_retry: [3, 'Cus360 gọi lại', [3, 5, 4, 6]],
+    llm_call: [2, 'Gọi LLM Qwen3.5', [5, 2, 6]], draft_template: [2, 'Soạn mẫu tin', [4, 2, 5, 6]], call_script: [2, 'Kịch bản gọi', [4, 2, 5, 6]], assist: [2, 'Gợi ý trả lời khách', [4, 2, 5, 6]],
+    approve_template: [5, 'Người duyệt mẫu', [5, 4, 6]], zalo_campaign: [3, 'Gửi Zalo megapush', [2, 5, 3, 6]], fb_post: [3, 'Đăng Fanpage', [2, 5, 3, 6]],
+    assign: [3, 'Giao khách cho sale', [4, 3, 6]], call_outcome: [4, 'Ghi kết quả cuộc gọi', [2, 4, 6]], submit_lead: [3, 'Gửi số lên BTC', [4, 5, 3, 6]],
+    verify_order: [3, 'Xác minh đơn SOP/AM', [3, 4, 6]], order_paid: [4, 'Ghi nhận lên tiền', [5, 4, 6]],
+    budget_block: [5, 'Chặn vượt trần credit', [2, 5, 6]], block_spam: [5, 'Chặn gọi spam', [5, 6]], dw_toggle: [5, 'Bật/tạm dừng DW', [5, 6]], settings: [5, 'Đổi cấu hình', [5, 6]],
+    login: [5, 'Đăng nhập', [5, 6]], login_fail: [5, 'Đăng nhập sai', [5, 6]], logout: [5, 'Đăng xuất', [5, 6]], password_change: [5, 'Đổi mật khẩu', [5, 6]], password_reset: [5, 'Đặt lại mật khẩu', [5, 6]]
+  };
+  function actOf(a) { return ACT[a] || [6, a, [6]]; }
+  function archMetrics(V) {
+    var k = V.kpi, L = V.llm, b = V.budget, sm = V.summary || { total: 0, eligible: 0, excluded: 0 }, E = V.evByAction || {}, n = function (a) { return E[a] || 0; };
+    var me = V.board.filter(function (t) { return t.me; })[0] || {}, hist = 0, open = 0;
+    V.cus.forEach(function (c) { hist += (c.hist || []).length; if (c.stage !== 'closed') open++; });
+    var tok = (L.inTok || 0) + (L.outTok || 0), ok = V.tpls.filter(function (t) { return t.status === 'da_duyet'; }).length;
+    return {
+      src: V.src ? short(V.src.name, 34) : 'Chưa nạp', rows: fmt(sm.total), elig: fmt(sm.eligible), excl: fmt(sm.excluded), srcN: fmt((V.data && V.data.sources || []).length + (V.src ? 1 : 0)),
+      waves: fmt(V.waves.length), picked: fmt(k.picked), stages: fmt(V.stages.length),
+      calls: fmt(L.calls), tok: fmt(tok), avgTok: L.calls ? fmt(Math.round(tok / L.calls)) : '0', retries: fmt(L.retries || 0),
+      think: fmt(n('draft_template') + n('call_script') + n('assist')), act: fmt(n('cus360_lookup') + n('cus360_retry') + n('zalo_campaign') + n('fb_post') + n('submit_lead') + n('verify_order') + n('assign')), obs: fmt(n('call_outcome') + n('verify_order') + n('order_paid')),
+      t_c360: fmt(n('cus360_lookup') + n('cus360_retry')), t_zalo: fmt(n('zalo_campaign')), t_fb: fmt(n('fb_post')), t_sub: fmt(n('submit_lead')), t_ord: fmt(n('verify_order')), t_file: fmt(n('load_data') + n('ingest')), t_score: fmt(sm.total), t_llm: fmt(L.calls),
+      m_short: fmt(hist), m_work: fmt(open), m_long: fmt(sm.total), m_epi: fmt(V.evCount),
+      p_users: fmt(V.cfg.roster.length), p_perms: fmt(V.perms.length), gate: ok + '/' + V.tpls.length, bud: usd(b.spent) + ' / ' + usd(b.budget, 0), budPct: pct(b.pct), guard: fmt(k.prevented + n('block_spam') + n('budget_block')), kill: b.kill ? 'ĐANG DỪNG' : 'Sẵn sàng',
+      o_trace: fmt(V.evCount), o_cost: usd(k.credit, 3), o_cpl: k.lead ? usd(k.costPerLead, 3) : '–', o_lead: fmt(k.lead), o_ord: fmt(k.orders), o_cr: pct(k.cr, 1), o_score: me.total != null ? String(me.total).replace('.', ',') : '–'
+    };
+  }
+  function am(key, M) { return '<b class="am" data-m="' + key + '">' + esc(M[key]) + '</b>'; }
+  function archLast(V) { var t = V.trace || []; return t.length ? t[t.length - 1] : null; }
+  function archHot(V) { var l = archLast(V); return l && V.now - Date.parse(l.t) < 90e3 ? actOf(l.action)[0] : 0; }
+  function tierBox(i, body, extra) {
+    var T = TIER[i];
+    return '<section class="ar-t ar-t' + i + '" data-tier="' + i + '" style="--tc:' + T.c + '"' + (extra || '') + '><h4><span class="ar-no">Tầng ' + i + '</span>' + esc(T.n) + '<em>' + T.en + '</em></h4>' + body + '</section>';
+  }
+  function arNode(icon, title, sub, val, cls) { return '<div class="ar-n ' + (cls || '') + '"><span class="ar-ic">' + icon + '</span><div><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + (val || '') + '</div>'; }
+  var AI = { in: '👤', cls: '🧭', dec: '🧩', llm: '🧠', pad: '📝', tool: '🛠️', c360: '🗂️', zalo: '💬', fb: '📣', sub: '📤', ord: '🧾', file: '📄', calc: '🧮', key: '🔑', gate: '✅', bud: '💲', guard: '🛡️', trace: '📈', cost: '💰', eval: '🎯', mem1: '💭', mem2: '📋', mem3: '🗄️', mem4: '🕘' };
+  function archTrace(V) {
+    var t = (V.trace || []).slice(-12).reverse();
+    if (!t.length) return '<p class="muted" style="margin:6px 0">Chưa có sự kiện. Nạp dữ liệu hoặc tạo đợt để thấy dòng chảy.</p>';
+    return t.map(function (e, i) {
+      var a = actOf(e.action), path = a[2].map(function (x) { return '<i style="--tc:' + TIER[x].c + '">T' + x + '</i>'; }).join('<span>›</span>');
+      return '<button class="ar-ev' + (i === 0 ? ' new' : '') + '" data-act="archev" data-id="' + esc(e.action) + '"><time>' + hhmm(e.t) + '</time><span class="ar-dw">' + esc(e.dw === 'human' ? 'Người' : e.dw) + '</span><span class="ar-lb">' + esc(a[1]) + (e.cus ? ' · <code>' + esc(e.cus) + '</code>' : '') + '</span><span class="ar-path">' + path + '</span></button>';
+    }).join('');
+  }
+  function toolDot(V, M, x) { var h = (V.health || [])[x[3]]; return M[x[2]] === '0' || !h ? 'idle' : h.ok ? 'ok' : 'bad'; }
+  function vArch(V) {
+    var M = archMetrics(V), hot = archHot(V), h = V.health || [];
+    var t1 = tierBox(1, '<div class="ar-row">' +
+      arNode(AI.in, 'Nguồn vào', am('src', M) + ' · ' + am('srcN', M) + ' nguồn', '<span class="ar-v">' + am('rows', M) + '<small>dòng</small></span>', 'pill') + '<span class="ar-arrow" aria-hidden="true"></span>' +
+      arNode(AI.cls, 'Phân loại nghiệp vụ', 'DW2 chấm 4 nghiệp vụ, loại ' + am('excl', M) + ' khách', '<span class="ar-v">' + am('elig', M) + '<small>đủ điều kiện</small></span>') + '<span class="ar-arrow" aria-hidden="true"></span>' +
+      arNode(AI.dec, 'Chia việc', am('waves', M) + ' đợt · ' + am('stages', M) + ' chặng pipeline', '<span class="ar-v">' + am('picked', M) + '<small>khách đã chọn</small></span>') +
+      '<svg class="ar-dag" viewBox="0 0 120 40" aria-hidden="true"><path d="M8 20L36 8M8 20L36 32M36 8L68 8M36 32L68 32M68 8L96 20M68 32L96 20M96 20L114 20"/><circle cx="8" cy="20" r="4"/><circle cx="36" cy="8" r="4" class="b"/><circle cx="36" cy="32" r="4"/><circle cx="68" cy="8" r="4"/><circle cx="68" cy="32" r="4" class="b"/><circle cx="96" cy="20" r="4"/><circle cx="114" cy="20" r="4" class="b"/></svg></div>', ' data-wire="t1"');
+    var react = '<div class="ar-react"><svg viewBox="0 0 220 170" aria-hidden="true"><defs><marker id="arM" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4ADE80"/></marker></defs><ellipse cx="110" cy="85" rx="92" ry="64" class="ring"/><path d="M60 34A92 64 0 0 1 198 70" class="arc" marker-end="url(#arM)"/><path d="M190 118A92 64 0 0 1 80 146" class="arc" marker-end="url(#arM)"/><path d="M30 120A92 64 0 0 1 40 44" class="arc" marker-end="url(#arM)"/><circle r="5" class="spark"><animateMotion dur="5s" repeatCount="indefinite" path="M18 85a92 64 0 1 1 184 0a92 64 0 1 1 -184 0"/></circle><text x="110" y="82" class="lbl">Vòng ReAct</text><text x="110" y="98" class="sub">ép tool_choice</text></svg>' +
+      '<div class="ar-rn th"><b>💡 Suy nghĩ</b><small>DW3, DW5 soạn</small>' + am('think', M) + '</div><div class="ar-rn ac"><b>⚡ Hành động</b><small>gọi công cụ</small>' + am('act', M) + '</div><div class="ar-rn ob"><b>👁 Quan sát</b><small>kết quả, phản hồi</small>' + am('obs', M) + '</div></div>';
+    var t2 = tierBox(2, '<div class="ar-llm">' + AI.llm + ' <b>LLM nội bộ BTC · Qwen3.5</b><span>' + am('calls', M) + ' lượt · ' + am('tok', M) + ' token · TB ' + am('avgTok', M) + '/lượt · ' + am('retries', M) + ' thử lại</span></div><div class="ar-t2b"><div class="ar-pad"><b>' + AI.pad + ' Nháp làm việc</b><small>Hồ sơ ẩn danh: không họ tên, số điện thoại, giới tính, tuổi</small><i></i><i></i><i></i></div>' + react + '</div>');
+    var tools = [[AI.c360, 'Cus360 data-ai', 't_c360', 1], [AI.zalo, 'SOP Zalo', 't_zalo', 2], [AI.fb, 'SOP Fanpage', 't_fb', 3], [AI.sub, 'Gửi số BTC', 't_sub', 4], [AI.ord, 'Tra đơn SOP/AM', 't_ord', 5], [AI.file, 'Đọc xlsx/CSV', 't_file', -1], [AI.calc, 'Chấm điểm luật', 't_score', -1], [AI.llm, 'LLM tool_choice', 't_llm', 0]];
+    var t3 = tierBox(3, '<div class="ar-tools">' + tools.map(function (x) { return '<div class="ar-tool">' + (x[3] >= 0 ? '<i class="ar-dot ' + toolDot(V, M, x) + '" data-dot="' + x[3] + '" data-k="' + x[2] + '"></i>' : '') + '<span class="ar-ic">' + x[0] + '</span><b>' + x[1] + '</b>' + am(x[2], M) + '</div>'; }).join('') + '</div><div class="ar-schema">Mô tả công cụ <code>name</code><code>description</code><code>params</code><code>return</code></div>');
+    var mem = [[AI.mem1, 'Ngắn hạn', 'Lịch sử trao đổi từng khách', 'm_short', 'dòng'], [AI.mem2, 'Làm việc', 'Khách đang trong pipeline', 'm_work', 'khách'], [AI.mem3, 'Dài hạn', 'Hồ sơ khách trên laptop đội', 'm_long', 'hồ sơ'], [AI.mem4, 'Nhật ký', 'evidence.jsonl, học từ kết quả', 'm_epi', 'sự kiện']];
+    var t4 = tierBox(4, '<div class="ar-mem">' + mem.map(function (x) { return '<div class="ar-mc"><span class="ar-ic big">' + x[0] + '</span><b>' + x[1] + '</b><small>' + x[2] + '</small><span class="ar-v">' + am(x[3], M) + '<small>' + x[4] + '</small></span></div>'; }).join('') + '</div>');
+    var t5 = tierBox(5, '<div class="ar-ctl">' +
+      '<div class="ar-cc"><span class="ar-ic">' + AI.key + '</span><b>Phân quyền</b><small>' + am('p_users', M) + ' người · ' + am('p_perms', M) + ' quyền</small></div>' +
+      '<div class="ar-cc"><span class="ar-ic">' + AI.gate + '</span><b>Cổng duyệt</b><small>Mẫu đã duyệt ' + am('gate', M) + '</small></div>' +
+      '<div class="ar-cc"><span class="ar-ic">' + AI.bud + '</span><b>Trần credit</b><small>' + am('bud', M) + '</small><span class="ar-bar"><i data-w="budPct" style="width:' + Math.min(100, V.budget.pct * 100) + '%"></i></span></div>' +
+      '<div class="ar-cc"><span class="ar-ic">' + AI.guard + '</span><b>DW7 chặn</b><small>' + am('guard', M) + ' lần · ' + am('kill', M) + '</small></div></div>');
+    var t6 = tierBox(6, '<div class="ar-obs">' +
+      '<div class="ar-oc"><span class="ar-ic">' + AI.trace + '</span><b>Truy vết</b><small>' + am('o_trace', M) + ' dòng log</small><span class="ar-spark" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>' +
+      '<div class="ar-oc"><span class="ar-ic">' + AI.cost + '</span><b>Chi phí</b><small>' + am('o_cost', M) + ' · ' + am('o_cpl', M) + '/lead</small></div>' +
+      '<div class="ar-oc"><span class="ar-ic">' + AI.eval + '</span><b>Đánh giá</b><small>' + am('o_lead', M) + ' lead · ' + am('o_ord', M) + ' đơn · CR ' + am('o_cr', M) + ' · điểm ' + am('o_score', M) + '</small></div></div>');
+    var board = '<div class="ar-board' + (hot ? ' has-hot' : '') + '" id="arBoard" data-hot="' + hot + '">' + t1 + t2 + t3 + t4 + t5 + t6 + '<div class="ar-e2e" aria-hidden="true"><span>Truy vết toàn trình</span></div><svg class="ar-wires" id="arWires" aria-hidden="true"></svg></div>';
+    return '<div class="page-h"><div><h2>Kiến trúc và luồng dữ liệu</h2><p>Khung 6 tầng AI Agent áp vào Thăng Long Hub. Đường sáng là dữ liệu đang chạy giữa các tầng; mỗi ô là số liệu thật của hệ thống, tự cập nhật. Tầng vừa xử lý sự kiện mới nhất sẽ sáng lên.</p></div><span class="sp"></span><div class="row">' + (API.server ? '' : '<button class="btn pri" data-act="archdemo"' + (ARCH.running ? ' disabled' : '') + '>⚡ Chạy thử 1 vòng (demo)</button>') + '<button class="btn" data-act="archplay">▶ Phát lại 12 sự kiện gần nhất</button></div></div>' +
+      '<section class="space ar-space">' + board + '</section>' +
+      '<div class="card" style="margin-top:14px"><h3>Dòng truy vết toàn trình<span class="sp"></span><span class="muted" style="font-size:12.5px;font-weight:500">Bấm một sự kiện để xem nó đi qua những tầng nào</span></h3><div class="ar-evs" id="arEvs">' + archTrace(V) + '</div></div>' +
+      '<div class="card" style="margin-top:14px"><h3>6 tầng trong Thăng Long Hub</h3><div class="tbl-wrap"><table><thead><tr><th>Tầng</th><th>Thành phần trong hệ thống</th><th>DW và người</th></tr></thead><tbody>' +
+      [[1, 'File BTC, Google Sheet, nhập tay, API ngoài → chấm 4 nghiệp vụ → đợt khách và 8 chặng pipeline', 'DW1, DW2 · Vân duyệt đợt'], [2, 'LLM nội bộ BTC (Qwen3.5), ép tool_choice, tự thử lại 1 lần; chỉ nhận hồ sơ ẩn danh', 'DW3, DW5'], [3, 'Cus360 data-ai, SOP Zalo megapush, SOP Fanpage, submissions, tra đơn SOP/AM, đọc xlsx/CSV, chấm điểm luật', 'DW1, DW4, DW6 · Lộc, Thắng'], [4, 'Lịch sử từng khách, trạng thái pipeline, hồ sơ trên laptop (hub4/data), evidence.jsonl', 'DW8'], [5, '10 quyền theo sơ đồ tổ chức, người duyệt đợt và mẫu tin, trần credit 12 USD, công tắc DỪNG, chặn spam, che dữ liệu cá nhân', 'DW7 · Chỉ huy Tiến'], [6, 'Log minh chứng theo mã khách, chi phí mỗi lượt, phễu, bảng điểm BTC', 'DW8 · Chỉ huy Tiến']]
+        .map(function (r) { return '<tr><td><b style="color:' + TIER[r[0]].c + '">T' + r[0] + '</b> ' + esc(TIER[r[0]].n) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  }
+  /* đường dây giữa các tầng: đo vị trí rồi vẽ SVG có hạt sáng chạy */
+  function archWire() {
+    var bd = $('#arBoard'), sv = $('#arWires'); if (!bd || !sv) return;
+    var R = bd.getBoundingClientRect(), box = function (i) { var e = bd.querySelector('.ar-t' + i); if (!e) return null; var r = e.getBoundingClientRect(); return { x: r.left - R.left, y: r.top - R.top, w: r.width, h: r.height }; };
+    var b = [null, box(1), box(2), box(3), box(4), box(5), box(6)], e2e = bd.querySelector('.ar-e2e'), er = e2e && e2e.getBoundingClientRect();
+    sv.setAttribute('viewBox', '0 0 ' + R.width + ' ' + R.height); sv.setAttribute('width', R.width); sv.setAttribute('height', R.height);
+    var stacked = b[2] && b[3] && Math.abs(b[2].y - b[3].y) > 40, W = [];
+    var cx = function (q, f) { return q.x + q.w * (f == null ? .5 : f); };
+    if (stacked) { for (var i = 1; i < 6; i++) if (b[i] && b[i + 1]) W.push(['M' + cx(b[i], .5) + ' ' + (b[i].y + b[i].h) + 'V' + b[i + 1].y, TIER[i].c, i, i + 1]); }
+    else {
+      W.push(['M' + cx(b[1], .7) + ' ' + (b[1].y + b[1].h) + 'C' + cx(b[1], .7) + ' ' + (b[2].y + 4) + ' ' + cx(b[2], .5) + ' ' + (b[1].y + b[1].h + 4) + ' ' + cx(b[2], .5) + ' ' + b[2].y, TIER[1].c, 1, 2]);
+      var my = b[2].y + b[2].h * .62; W.push(['M' + (b[2].x + b[2].w) + ' ' + my + 'H' + b[3].x, TIER[3].c, 2, 3]);
+      W.push(['M' + cx(b[2], .5) + ' ' + (b[2].y + b[2].h) + 'V' + b[4].y, TIER[4].c, 2, 4]);
+      W.push(['M' + cx(b[3], .5) + ' ' + (b[3].y + b[3].h) + 'V' + b[5].y, TIER[5].c, 3, 5, 1]);
+      W.push(['M' + (b[4].x + b[4].w) + ' ' + (b[5].y + b[5].h * .5) + 'H' + b[5].x, TIER[5].c, 4, 5, 1]);
+      W.push(['M' + cx(b[5], .5) + ' ' + (b[5].y + b[5].h) + 'V' + b[6].y, TIER[6].c, 5, 6]);
+      if (er) { var ex = er.left - R.left + er.width / 2; W.push(['M' + (b[6].x + b[6].w) + ' ' + (b[6].y + b[6].h * .5) + 'H' + ex + 'V' + (b[1].y + b[1].h * .5) + 'H' + (b[1].x + b[1].w), TIER[6].c, 6, 1, 1]); }
+    }
+    sv.innerHTML = W.map(function (w, i) {
+      var d = w[0], dur = (2.2 + (i % 3) * .5) + 's';
+      return '<g class="ar-w" data-a="' + w[2] + '" data-b="' + w[3] + '"><path d="' + d + '" class="base"/><path d="' + d + '" class="flow' + (w[4] ? ' dash' : '') + '" style="stroke:' + w[1] + '"/><circle r="3.6" style="fill:' + w[1] + '"><animateMotion dur="' + dur + '" repeatCount="indefinite" path="' + d + '"/></circle></g>';
+    }).join('');
+    archMark();
+  }
+  function archMark(path) {
+    var bd = $('#arBoard'); if (!bd) return;
+    var hot = path ? 0 : +bd.getAttribute('data-hot');
+    bd.querySelectorAll('.ar-t').forEach(function (t) { var i = +t.getAttribute('data-tier'); t.classList.toggle('hot', hot === i); t.classList.toggle('lit', !!path && path.indexOf(i) > -1); t.classList.toggle('dim', !!path && path.indexOf(i) < 0); });
+    bd.querySelectorAll('.ar-w').forEach(function (g) { var a = +g.getAttribute('data-a'), b = +g.getAttribute('data-b'), on = !!path && path.some(function (x, j) { var y = path[j + 1]; return y && ((x === a && y === b) || (x === b && y === a)); }); g.classList.toggle('on', on); g.classList.toggle('dim', !!path && !on); });
+  }
+  var ARCH = { timer: null };
+  function archPlayPath(path, done) {
+    clearTimeout(ARCH.timer); ARCH.playing = true; var i = 0;
+    (function step() { if (UI.view !== 'kien-truc') return; i++; archMark(path.slice(0, i)); if (i < path.length) ARCH.timer = setTimeout(step, 520); else ARCH.timer = setTimeout(function () { if (done) done(); else { ARCH.playing = false; archMark(); } }, 1400); })();
+  }
+  function archReplay() {
+    var t = (UI.V.trace || []).slice(-12), k = 0, evs = document.querySelectorAll('#arEvs .ar-ev');
+    if (!t.length) return toast('Chưa có sự kiện để phát lại');
+    (function next() {
+      if (k >= t.length || UI.view !== 'kien-truc') { ARCH.playing = false; archMark(); evs.forEach(function (x) { x.classList.remove('cur'); }); return; }
+      var e = t[k], el = evs[t.length - 1 - k]; evs.forEach(function (x) { x.classList.remove('cur'); }); if (el) el.classList.add('cur');
+      k++; archPlayPath(actOf(e.action)[2], next);
+    })();
+  }
+  /* chỉ ở bản trình diễn: chạy trọn 1 vòng từ chia đợt tới chốt đơn để thấy dữ liệu chạy qua 6 tầng */
+  async function archDemo() {
+    if (API.server || ARCH.running) return;
+    var V = UI.V, me = actor(V).name, wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var btn = $('[data-act="archdemo"]'); ARCH.running = true; if (btn) btn.disabled = true;
+    async function step(label, fn) { var r = await fn(); await refresh(false); var l = archLast(UI.V); if (l) archPlayPath(actOf(l.action)[2], function () { ARCH.playing = false; archMark(); }); toast(label); await wait(2600); return r; }
+    try {
+      var w = await step('DW2 chia đợt 12 khách, DW1 lấy số qua Cus360', function () { return call('wave', { size: 12 }); });
+      await step('DW3 soạn mẫu tin bằng LLM', function () { return call('content', { wave: w.id }); });
+      var tp = UI.V.tpls.filter(function (t) { return t.wave === w.id && t.status === 'cho_duyet'; });
+      for (var i = 0; i < tp.length; i++) await (i ? call('approve', { tpl: tp[i].id, text: null, by: me }) : step('Người duyệt mẫu tin (cổng duyệt)', function () { return call('approve', { tpl: tp[0].id, text: null, by: me }); }));
+      await step('DW4 gửi Zalo megapush qua SOP', function () { return call('launch', { wave: w.id, channel: 'zalo' }); });
+      await step('DW6 giao khách cho sale', function () { return call('launch', { wave: w.id, channel: 'call' }); });
+      var c = UI.V.cus.filter(function (x) { return x.wave === w.id && x.hasPhone && x.sale; })[0];
+      if (c) {
+        await step('DW5 soạn kịch bản gọi cho ' + c.id, function () { return call('script', { id: c.id }); });
+        var ob = { id: c.id, outcome: 'dong_y', channel: 'call', orderId: String(100000 + Math.floor(Math.random() * 899999)) };
+        try { await call('outcome', ob); }
+        catch (e1) { archPlayPath([5, 6], function () { ARCH.playing = false; archMark(); }); toast(e1.message); await wait(3200); ob.force = true; await step('Mô phỏng 1 giờ sau: sale gọi lại, khách đồng ý', function () { return call('outcome', ob); }); }
+        await refresh(false);
+      }
+      toast('Xong 1 vòng: xem dòng truy vết bên dưới');
+    } catch (e) { toast(e.message, true); }
+    ARCH.running = false; var b2 = $('[data-act="archdemo"]'); if (b2) b2.disabled = false;
+  }
+  function archPatch(V) {
+    var M = archMetrics(V), bd = $('#arBoard'); if (!bd) return render();
+    bd.querySelectorAll('[data-m]').forEach(function (el) { var v = M[el.getAttribute('data-m')]; if (v != null && el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } });
+    bd.querySelectorAll('[data-dot]').forEach(function (d) { d.className = 'ar-dot ' + toolDot(V, M, [0, 0, d.getAttribute('data-k'), +d.getAttribute('data-dot')]); });
+    var w = bd.querySelector('[data-w="budPct"]'); if (w) w.style.width = Math.min(100, V.budget.pct * 100) + '%';
+    var hot = archHot(V); bd.setAttribute('data-hot', hot); bd.classList.toggle('has-hot', !!hot);
+    var l = archLast(V), key = l ? l.t + l.action : '';
+    if (key !== ARCH.last) { ARCH.last = key; var ev = $('#arEvs'); if (ev) ev.innerHTML = archTrace(V); }
+    if (!ARCH.playing) archMark();
+    topbar();
+  }
+  var VIEWS = { 'kien-truc': vArch, 'tong-quan': vHome, 'phong-dw': vRoom, 'nguon-du-lieu': vSource, 'du-lieu': vData, 'chien-dich': vCamp, 'ban-chot': vConsole, credit: vCredit, 'bang-diem': vBoard, 'tuan-thu': vComply, 'hieu-qua': vImpact, pipeline: vPipe, 'to-chuc': vOrg, 'quan-tri': vAdmin, 'cai-dat': vSettings };
   function render() {
     if (!UI.V) return;
     shell(); topbar();
@@ -606,11 +773,12 @@
     if (!canView(UI.V, UI.view)) UI.view = homeView(UI.V);
     m.innerHTML = aiStrip(UI.V) + VIEWS[UI.view](UI.V) + (UI.journey && UI.view === 'pipeline' ? journey(UI.V, UI.journey) : '');
     window.scrollTo(0, y);
+    if (UI.view === 'kien-truc') { ARCH.last = null; ARCH.playing = false; clearTimeout(ARCH.timer); var l = archLast(UI.V); ARCH.last = l ? l.t + l.action : ''; requestAnimationFrame(archWire); }
   }
   function typing() { var a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $('#main').contains(a); }
   async function refresh(force) {
     if (!UI.me) return;
-    try { var v = await getView(); UI.V = v; if (force) UI.dirty = false; if (force || (!typing() && !UI.dirty)) render(); else { shell(); topbar(); } }
+    try { var v = await getView(); UI.V = v; if (force) UI.dirty = false; if (!force && UI.view === 'kien-truc' && $('#arBoard')) archPatch(v); else if (force || (!typing() && !UI.dirty)) render(); else { shell(); topbar(); } }
     catch (e) { toast('Mất kết nối server: ' + e.message, true); }
   }
 
@@ -628,6 +796,9 @@
     if (k === 'pwopen') { UI.umenu = false; topbar(); pwModal(); return; }
     if (k === 'pwclose') { $('#modal').innerHTML = ''; return; }
     if (k === 'pwreset') { var tu = V.cfg.roster.filter(function (x) { return x.id === id; })[0]; if (!confirm('Đặt lại mật khẩu của ' + tu.name + ' về mật khẩu ban đầu?')) return; return act('pr' + id, function () { return call('admin/reset-password', { uid: id }); }, 'Đã đặt lại mật khẩu của ' + tu.name); }
+    if (k === 'archplay') { archReplay(); return; }
+    if (k === 'archdemo') { archDemo(); return; }
+    if (k === 'archev') { archPlayPath(actOf(id)[2]); return; }
     if (k === 'pview') { UI.pview = id; render(); return; }
     if (k === 'pfq') { UI.pf = UI.pf || {}; UI.pf.q = $('#pq').value; UI.dirty = false; render(); return; }
     if (k === 'journey') { UI.journey = id; render(); var j = document.querySelector('.jr-in'); if (j) j.focus && j.setAttribute('tabindex', '-1'), j.focus(); return; }
@@ -841,14 +1012,14 @@
     var b = e.target.closest('[data-act="pwshow"]'); if (!b) return;
     var i = $('#lgP'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Ẩn' : 'Hiện'; b.setAttribute('aria-pressed', on);
   });
-  var started = false;
+  var started = false, tick = 0;
   async function startApp(fresh) {
     $('#appwrap').hidden = false; $('#tabbar').hidden = false;
     await refresh(true);
     var hv = location.hash.slice(1);
     if (fresh || !TITLE[hv] || !canView(UI.V, UI.view)) { UI.view = fresh || !TITLE[hv] || !canView(UI.V, hv) ? homeView(UI.V) : hv; try { history.replaceState(null, '', '#' + UI.view); } catch (e) {} render(); }
     welcome();
-    if (!started) { started = true; setInterval(function () { if (!document.hidden && UI.me) { if (API.server) refresh(false); else { var cd = $('#cd'); if (cd) cd.textContent = countdown(); } } }, API.server ? 5000 : 30000); }
+    if (!started) { started = true; setInterval(function () { if (!document.hidden && UI.me) { if (API.server || UI.view === 'kien-truc') refresh(false); else if (++tick % 6 === 0) { var cd = $('#cd'); if (cd) cd.textContent = countdown(); } } }, 5000); window.addEventListener('resize', function () { clearTimeout(ARCH.rz); ARCH.rz = setTimeout(archWire, 150); }); }
   }
 
   /* khởi động */
