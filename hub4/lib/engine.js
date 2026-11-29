@@ -31,7 +31,7 @@
   ];
   var ROLE_PERMS = {
     lead: ['wave', 'content', 'launch', 'sell', 'budget', 'dw', 'config', 'users', 'data', 'audit'],
-    ops: ['wave', 'dw', 'config', 'data', 'audit'],
+    ops: ['wave', 'dw', 'data', 'audit'],
     cs: ['content', 'launch', 'sell', 'audit'],
     sale: ['sell'],
     tech: ['sell']
@@ -65,16 +65,16 @@
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
-  var ROSTER_VER = 6;
+  var ROSTER_VER = 7;
   var ROSTER = [
     { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79', email: 'quyennt79@fpt.com' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · vận hành localhost, tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com', extra: ['config', 'audit'] },
     { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14', email: 'cuongdh14@fpt.com' },
     { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22', email: 'hangntt22@fpt.com' },
     { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17', email: 'thuylt17@fpt.com' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'thangcv', email: 'thangcv@vienthongtin.com' },
-    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2', email: 'vanth2@fpt.com' }
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng · cùng vận hành localhost', photo: 'thangcv', email: 'thangcv@vienthongtin.com', extra: ['config', 'audit'] },
+    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành dữ liệu, tạo đợt', photo: 'vanth2', email: 'vanth2@fpt.com' }
   ];
   var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật (kiêm tư vấn)', ops: 'Vận hành' };
   var TECH_PRODUCTS = ['WIFI7', 'CAMERA'];
@@ -112,7 +112,7 @@
     var base = defaults(this.ad.now()).cfg;
     if (!this.S.cfg.perms) this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS));
     if (!this.S.cfg.dwOff) this.S.cfg.dwOff = {};
-    if (this.S.cfg.rosterVer !== ROSTER_VER) { this.S.cfg.roster = ROSTER.map(function (u) { return Object.assign({}, u); }); this.S.cfg.rosterVer = ROSTER_VER; }
+    if (this.S.cfg.rosterVer !== ROSTER_VER) { this.S.cfg.roster = ROSTER.map(function (u) { return Object.assign({}, u); }); if ((this.S.cfg.rosterVer || 0) < 7) this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS)); this.S.cfg.rosterVer = ROSTER_VER; }
     Object.keys(base).forEach(function (k) { if (this.S.cfg[k] == null) this.S.cfg[k] = base[k]; }, this);
     if (this.ad.loadRows) { var rows = await this.ad.loadRows(); if (rows && rows.length) this._index(rows); }
     return this;
@@ -504,6 +504,7 @@
 
   P.settings = function (patch) {
     var c = this.S.cfg;
+    if (patch && Array.isArray(patch.roster)) { var okP = PERMS.map(function (x) { return x[0]; }).filter(function (k) { return k !== 'users'; }); patch.roster.forEach(function (u) { u.extra = Array.isArray(u.extra) ? u.extra.filter(function (k, i, a) { return okP.indexOf(k) > -1 && a.indexOf(k) === i; }) : []; }); }
     Object.keys(patch || {}).forEach(function (k) { if (k in c) c[k] = patch[k]; });
     if (patch && 'kill' in patch) this.say('DW7', patch.kill ? 'Chỉ huy bật công tắc DỪNG: mọi lượt gọi LLM bị từ chối.' : 'Chỉ huy mở lại LLM.', { kind: patch.kill ? 'bad' : 'ok' });
     if (patch && 'budget' in patch) { this._softWarned = false; this.say('DW7', 'Trần ngân sách mới: ' + c.budget + ' USD.', { kind: 'info' }); }
@@ -549,7 +550,7 @@
     var l = String(login || '').trim().toLowerCase(); if (!l) return null;
     return this.S.cfg.roster.filter(function (u) { var e = String(u.email || '').toLowerCase(); return e === l || (e.split('@')[0] === l && l.indexOf('@') < 0); })[0] || null;
   };
-  P.publicUser = function (u) { return u ? { id: u.id, name: u.name, role: u.role, title: u.title, photo: u.photo, email: u.email, perms: (this.S.cfg.perms[u.role] || []).slice() } : null; };
+  P.publicUser = function (u) { return u ? { id: u.id, name: u.name, role: u.role, title: u.title, photo: u.photo, email: u.email, extra: (u.extra || []).slice(), perms: (this.S.cfg.perms[u.role] || []).concat((u.extra || []).filter(function (p) { return (this.S.cfg.perms[u.role] || []).indexOf(p) < 0; }, this)) } : null; };
   P.can = function (uid, perm) { var u = this.S.cfg.roster.filter(function (x) { return x.id === uid; })[0]; return !!(u && this.S.cfg.perms[u.role] && this.S.cfg.perms[u.role].indexOf(perm) > -1); };
   P._hash = function (pw, salt, iter) { return this.ad.hash ? this.ad.hash(pw, salt, iter) : H.pbkdf2Hex(pw, salt, iter); };
   P._salt = function () { if (this.ad.randomHex) return this.ad.randomHex(16); var s = ''; for (var i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16); return s; };

@@ -68,4 +68,4 @@ hub4/
 - Định dạng phản hồi của `cus360/data-ai` và `team/submissions`. Code đọc linh hoạt theo tên trường, nhưng cần chạy thử 1 lần khi BTC mở phần Thi đấu.
 - Giá tham chiếu từng sản phẩm, nhập ở Cài đặt, dùng để ước tính doanh thu.
 - Định mức thủ công dùng để so sánh trước và sau.
-- Phân vai 8 người (mặc định: Hằng là sale ca chiều, Vân phụ trách vận hành hệ thống và dữ liệu).
+- Phân vai 8 người (mặc định: Vân phụ trách dữ liệu; Lộc phụ trách chính máy chủ localhost, Thắng cùng làm).

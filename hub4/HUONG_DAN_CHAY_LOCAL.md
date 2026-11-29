@@ -40,14 +40,15 @@ Mỗi thành viên đăng nhập bằng **email công ty**, mật khẩu mặc �
 | Thành viên | Email | Vai trò | Được dùng |
 |---|---|---|---|
 | Lê Văn Tiến | tienlv2@fpt.com | Chỉ huy | Toàn bộ, kể cả Quản trị, ngân sách, đặt lại mật khẩu |
-| Trần Hồng Vân | vanth2@fpt.com | Vận hành dữ liệu | Dữ liệu, tạo đợt, bật/tắt DW, cấu hình, xem log |
+| Trần Hồng Vân | vanth2@fpt.com | Vận hành dữ liệu | Dữ liệu, tạo đợt, bật/tắt DW, xem log |
 | Lê Thị Thúy | thuylt17@fpt.com | Nội dung, CSKH | Soạn, duyệt, gửi nội dung; bàn chốt; xem log |
 | Nguyễn Thị Quyên | quyennt79@fpt.com | Phụ trách Kinh doanh | Bàn chốt đơn (khách của mình) |
 | Nguyễn Thị Thu Hằng | hangntt22@fpt.com | Kinh doanh | Bàn chốt đơn (khách của mình) |
 | Đinh Hữu Cường | cuongdh14@fpt.com | Kinh doanh | Bàn chốt đơn (khách của mình) |
-| Cao Văn Thắng | thangcv@vienthongtin.com | Kinh doanh | Bàn chốt đơn (khách của mình) |
-| Phạm Tuấn Lộc | locpt9@fpt.com | Phụ trách Kỹ thuật | Bàn chốt đơn (khách Wi-Fi 7, Camera) |
+| Cao Văn Thắng | thangcv@vienthongtin.com | Kinh doanh · cùng vận hành localhost | Bàn chốt đơn (khách của mình); cấu hình kết nối, xem log |
+| Phạm Tuấn Lộc | locpt9@fpt.com | Phụ trách Kỹ thuật · phụ trách chính localhost | Bàn chốt đơn (khách Wi-Fi 7, Camera); cấu hình kết nối, xem log |
 
+- Máy chủ localhost do **Phạm Tuấn Lộc** phụ trách chính, **Cao Văn Thắng** cùng làm và dự phòng. Hai người được cấp thêm quyền "Cấu hình kết nối" và "Xem log" (Quản trị hệ thống → Người dùng và phân quyền → Quyền bổ sung theo người).
 - Có thể gõ email đầy đủ hoặc chỉ phần trước `@` (ví dụ `tienlv2`).
 - Sai mật khẩu 5 lần: tài khoản khóa 5 phút.
 - Quên mật khẩu: Chỉ huy vào **Quản trị hệ thống → Thành viên → Đặt lại mật khẩu**; người đó đăng nhập lại bằng mật khẩu mặc định và đổi ngay.
