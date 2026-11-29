@@ -60,6 +60,7 @@ hub4/
 - **Bảo vệ dữ liệu cá nhân:**
   - LLM chỉ nhận hồ sơ ẩn danh.
   - Số điện thoại chỉ lưu trong `hub4/data/` trên laptop.
+- **Đăng nhập, phân quyền:** email công ty + mật khẩu (PBKDF2-SHA256, phiên HttpOnly 12 giờ), quyền theo sơ đồ tổ chức, kiểm tra ở từng API. Chi tiết: mục 3 của hướng dẫn chạy local.
 - **Minh chứng:** mỗi bước ghi 1 dòng vào `data/evidence.jsonl`, tải được ở mục *Tuân thủ và minh chứng*.
 
 ## Việc đội cần xác nhận

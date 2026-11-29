@@ -89,36 +89,72 @@ function readBody(req, limit) {
 }
 async function json(req) { const b = await readBody(req, 2e6); return b.length ? JSON.parse(b.toString('utf8')) : {}; }
 
+/* ---------- Phiên đăng nhập (cookie HttpOnly) ---------- */
+const crypto = require('crypto');
+const SESS = new Map(), SESS_TTL = 12 * 3600e3;
+adapter.hash = (pw, salt, iter) => new Promise((ok, bad) => crypto.pbkdf2(pw, salt, iter, 32, 'sha256', (e, k) => e ? bad(e) : ok(k.toString('hex'))));
+adapter.randomHex = n => crypto.randomBytes(n).toString('hex');
+function cookies(req) { const o = {}; String(req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
+function whoami(req) {
+  const t = cookies(req).tlh4_sid, s = t && SESS.get(t); if (!s) return null;
+  if (s.exp < Date.now()) { SESS.delete(t); return null; }
+  const u = E.S.cfg.roster.filter(x => x.id === s.uid)[0]; if (!u) { SESS.delete(t); return null; }
+  s.exp = Date.now() + SESS_TTL; return E.publicUser(u);
+}
+function need(me, perm) { if (!me.perms.includes(perm)) { const e = new Error('Tài khoản ' + me.name + ' không có quyền thực hiện thao tác này'); e.code = 403; throw e; } }
+function ownCustomer(me, id) {
+  if (me.role !== 'sale' && me.role !== 'tech') return;
+  const x = E.S.cus[id]; if (x && x.sale && x.sale !== me.id) { const e = new Error('Khách này đã giao cho người khác'); e.code = 403; throw e; }
+}
+function settingsPerm(b) {
+  const keys = Object.keys(b || {}).filter(k => k !== '_by');
+  if (keys.some(k => k === 'roster' || k === 'perms')) return 'users';
+  if (keys.every(k => ['budget', 'softPct', 'kill'].includes(k))) return 'budget';
+  return 'config';
+}
+
+/* me: người đăng nhập (null với các đường dẫn công khai) */
+const PUBLIC = { 'GET /api/health': 1, 'POST /api/login': 1, 'GET /api/me': 1, 'POST /api/logout': 1 };
 const ROUTES = {
-  'GET /api/health': async () => ({ ok: true, mode: adapter.mode, base: CFG.base, inContest: E.inContest(), rows: E.rows.length }),
-  'GET /api/view': async (req, u) => E.view({ top: +(u.searchParams.get('top') || 0), reveal: u.searchParams.get('reveal') || null, feed: +(u.searchParams.get('feed') || 200) }),
-  'POST /api/data/upload': async (req, u) => {
-    const buf = await readBody(req), name = u.searchParams.get('name') || 'upload.xlsx';
+  'GET /api/health': async () => ({ ok: true, auth: true, pin: !!CFG.pin, inContest: E.inContest() }),
+  'POST /api/login': async (req, u, me, res) => {
+    const b = await json(req), user = await E.login(b.email, b.password);
+    const t = crypto.randomBytes(24).toString('hex'); SESS.set(t, { uid: user.id, exp: Date.now() + SESS_TTL });
+    res.setHeader('Set-Cookie', 'tlh4_sid=' + t + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + SESS_TTL / 1000);
+    return { user };
+  },
+  'GET /api/me': async (req, u, me) => { if (!me) { const e = new Error('Chưa đăng nhập'); e.code = 401; throw e; } return { user: me, mode: adapter.mode }; },
+  'POST /api/logout': async (req, u, me, res) => { const t = cookies(req).tlh4_sid; if (t) SESS.delete(t); if (me) E.logout(me.id); res.setHeader('Set-Cookie', 'tlh4_sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return { ok: true }; },
+  'POST /api/password': async (req, u, me) => { const b = await json(req); return E.setPassword(me.id, b.old, b.new); },
+  'POST /api/admin/reset-password': async (req, u, me) => { need(me, 'users'); const b = await json(req); for (const [t, s] of SESS) if (s.uid === b.uid) SESS.delete(t); return E.resetPassword(b.uid, me.name); },
+  'GET /api/view': async (req, u, me) => Object.assign(E.view({ top: +(u.searchParams.get('top') || 0), reveal: me.id, feed: +(u.searchParams.get('feed') || 200) }), { me }),
+  'POST /api/data/upload': async (req, u, me) => {
+    need(me, 'data'); const buf = await readBody(req), name = u.searchParams.get('name') || 'upload.xlsx';
     const r = readAny(buf, name); fs.writeFileSync(ROWS_F, JSON.stringify(r.rows));
     return { sheet: r.sheet, summary: await E.loadRows(r.rows, name + ' · ' + r.sheet) };
   },
-  'POST /api/data/synth': async req => { const b = await json(req); const rows = H.synth(Math.min(50000, +b.n || 2000), +b.seed || 2026); fs.writeFileSync(ROWS_F, JSON.stringify(rows)); return { summary: await E.loadRows(rows, 'Dữ liệu giả lập ' + rows.length) }; },
-  'POST /api/wave': async req => E.makeWave(await json(req)),
-  'POST /api/content': async req => E.genContent((await json(req)).wave),
-  'POST /api/approve': async req => { const b = await json(req); return E.approve(b.tpl, b.text, b.by); },
-  'POST /api/launch': async req => { const b = await json(req); return E.launch(b.wave, b.channel); },
-  'POST /api/fbpost': async req => E.fbPost((await json(req)).tpl),
-  'POST /api/assign': async () => ({ n: await E.assign() }),
-  'POST /api/script': async req => E.script((await json(req)).id),
-  'POST /api/assist': async req => { const b = await json(req); return E.assist(b.id, b.text); },
-  'POST /api/outcome': async req => { const b = await json(req); return E.outcome(b.id, b); },
-  'POST /api/order': async req => { const b = await json(req); return E.order(b.id, b); },
+  'POST /api/data/synth': async (req, u, me) => { need(me, 'data'); const b = await json(req); const rows = H.synth(Math.min(50000, +b.n || 2000), +b.seed || 2026); fs.writeFileSync(ROWS_F, JSON.stringify(rows)); return { summary: await E.loadRows(rows, 'Dữ liệu giả lập ' + rows.length) }; },
+  'POST /api/wave': async (req, u, me) => { need(me, 'wave'); return E.makeWave(await json(req)); },
+  'POST /api/content': async (req, u, me) => { need(me, 'content'); return E.genContent((await json(req)).wave); },
+  'POST /api/approve': async (req, u, me) => { need(me, 'content'); const b = await json(req); return E.approve(b.tpl, b.text, me.name); },
+  'POST /api/launch': async (req, u, me) => { need(me, 'launch'); const b = await json(req); return E.launch(b.wave, b.channel); },
+  'POST /api/fbpost': async (req, u, me) => { need(me, 'launch'); return E.fbPost((await json(req)).tpl); },
+  'POST /api/assign': async (req, u, me) => { need(me, 'launch'); return { n: await E.assign() }; },
+  'POST /api/script': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.script(b.id); },
+  'POST /api/assist': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.assist(b.id, b.text); },
+  'POST /api/outcome': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.outcome(b.id, b); },
+  'POST /api/order': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.order(b.id, b); },
   'POST /api/sync': async () => E.sync(),
-  'POST /api/dw': async req => { const b = await json(req); return E.setDw(b.id, b.on, b.by); },
-  'POST /api/settings': async req => E.settings(await json(req)),
-  'POST /api/mode': async req => { const b = await json(req); if (b.llm) CFG.llmMode = b.llm === 'live' && CFG.key ? 'live' : 'mock'; if (b.biz) CFG.bizMode = b.biz === 'live' && CFG.key ? 'live' : 'mock'; E.say('DW7', 'Chế độ kết nối: LLM ' + CFG.llmMode + ', Business API ' + CFG.bizMode + '.', { kind: 'info' }); E.evidence('human', 'mode', null, { llm: CFG.llmMode, biz: CFG.bizMode }); return adapter.mode; },
-  'POST /api/reset': async req => { const b = await json(req); if (b.confirm !== 'XOA') throw new Error('Cần xác nhận'); E.reset(); return { ok: true }; },
-  'GET /api/evidence.jsonl': async () => ({ __raw: fs.existsSync(EV_F) ? fs.readFileSync(EV_F) : '', type: 'application/x-ndjson; charset=utf-8' })
+  'POST /api/dw': async (req, u, me) => { need(me, 'dw'); const b = await json(req); return E.setDw(b.id, b.on, me.name); },
+  'POST /api/settings': async (req, u, me) => { const b = await json(req); need(me, settingsPerm(b)); b._by = me.name; return E.settings(b); },
+  'POST /api/mode': async (req, u, me) => { need(me, 'config'); const b = await json(req); if (b.llm) CFG.llmMode = b.llm === 'live' && CFG.key ? 'live' : 'mock'; if (b.biz) CFG.bizMode = b.biz === 'live' && CFG.key ? 'live' : 'mock'; E.say('DW7', 'Chế độ kết nối: LLM ' + CFG.llmMode + ', Business API ' + CFG.bizMode + '.', { kind: 'info' }); E.evidence('human', 'mode', null, { llm: CFG.llmMode, biz: CFG.bizMode, by: me.name }); return adapter.mode; },
+  'POST /api/reset': async (req, u, me) => { need(me, 'data'); const b = await json(req); if (b.confirm !== 'XOA') throw new Error('Cần xác nhận'); E.reset(); return { ok: true }; },
+  'GET /api/evidence.jsonl': async (req, u, me) => { need(me, 'audit'); return { __raw: fs.existsSync(EV_F) ? fs.readFileSync(EV_F) : '', type: 'application/x-ndjson; charset=utf-8' }; }
 };
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
-  if (CFG.pin && u.pathname.startsWith('/api/') && req.headers['x-pin'] !== CFG.pin) return send(res, 401, { error: 'Cần mã PIN truy cập' });
+  if (CFG.pin && u.pathname.startsWith('/api/') && u.pathname !== '/api/health' && req.headers['x-pin'] !== CFG.pin) return send(res, 401, { error: 'Cần mã PIN truy cập', pin: true });
   if (req.method === 'GET' && u.pathname.startsWith('/assets_v4/')) {
     const root = path.join(DIR, '..', 'assets_v4'), f = path.normalize(path.join(root, decodeURIComponent(u.pathname.slice('/assets_v4/'.length))));
     if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, 'Không có file', 'text/plain; charset=utf-8');
@@ -129,16 +165,19 @@ const server = http.createServer(async (req, res) => {
     const f = STATIC[u.pathname]; if (!fs.existsSync(f)) return send(res, 404, 'Chưa build index_4.html: chạy node hub4/build.js', 'text/plain; charset=utf-8');
     return send(res, 200, fs.readFileSync(f), 'text/html; charset=utf-8');
   }
-  const h = ROUTES[req.method + ' ' + u.pathname];
+  const key = req.method + ' ' + u.pathname, h = ROUTES[key];
   if (!h) return send(res, 404, { error: 'Không có đường dẫn' });
-  try { const out = await h(req, u); if (out && out.__raw != null) return send(res, 200, out.__raw, out.type); send(res, 200, out == null ? {} : out); }
-  catch (e) { send(res, 400, { error: e.message }); }
+  const me = whoami(req);
+  if (!me && !PUBLIC[key]) return send(res, 401, { error: 'Phiên đăng nhập đã hết, vui lòng đăng nhập lại', login: true });
+  try { const out = await h(req, u, me, res); if (out && out.__raw != null) return send(res, 200, out.__raw, out.type); send(res, 200, out == null ? {} : out); }
+  catch (e) { send(res, e.code === 401 ? 401 : e.code === 403 ? 403 : 400, { error: e.message, login: e.code === 401 }); }
 });
 
 E.init().then(() => {
   server.listen(CFG.port, CFG.host, () => {
     console.log('Thăng Long Hub v4 · http://' + (CFG.host === '0.0.0.0' ? 'localhost' : CFG.host) + ':' + CFG.port);
     console.log('LLM: ' + CFG.llmMode + ' · Business API: ' + CFG.bizMode + ' · Khóa API: ' + (CFG.key ? 'đã cấu hình' : 'CHƯA có (chạy giả lập)'));
+    console.log('Đăng nhập bằng email công ty. Mật khẩu ban đầu do Chỉ huy cấp; đổi ở menu tài khoản.');
     console.log('Dữ liệu: ' + (E.rows.length ? E.rows.length + ' khách' : 'chưa nạp') + ' · Thời gian thi: ' + (E.inContest() ? 'ĐANG TÍNH CREDIT' : 'ngoài giờ thi (gọi thử)'));
   });
 });

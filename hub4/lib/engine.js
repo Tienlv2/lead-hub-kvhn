@@ -65,16 +65,16 @@
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
-  var ROSTER_VER = 5;
+  var ROSTER_VER = 6;
   var ROSTER = [
-    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2' },
-    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9' },
-    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14' },
-    { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22' },
-    { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'thangcv' },
-    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2' }
+    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
+    { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79', email: 'quyennt79@fpt.com' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com' },
+    { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14', email: 'cuongdh14@fpt.com' },
+    { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22', email: 'hangntt22@fpt.com' },
+    { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17', email: 'thuylt17@fpt.com' },
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'thangcv', email: 'thangcv@vienthongtin.com' },
+    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2', email: 'vanth2@fpt.com' }
   ];
   var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật (kiêm tư vấn)', ops: 'Vận hành' };
   var TECH_PRODUCTS = ['WIFI7', 'CAMERA'];
@@ -528,7 +528,7 @@
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
       llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), board: this.leaderboard(), prod: this.productivity(),
-      viol: S.viol.slice(-50), evCount: S.ev.length, audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
+      viol: S.viol.slice(-50), evCount: S.ev.length, authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
     };
   };
   P.health = function () {
@@ -544,7 +544,57 @@
       { k: 'Tra đơn (SOP/AM qua API BTC)', mode: biz, last: o && o.t, ok: !o || !!o.detail.verified }
     ];
   };
-  P.reset = function () { this.S = defaults(this.now()); this._save(); };
+  /* ---------- Đăng nhập, phân quyền theo sơ đồ tổ chức ---------- */
+  P.findUser = function (login) {
+    var l = String(login || '').trim().toLowerCase(); if (!l) return null;
+    return this.S.cfg.roster.filter(function (u) { var e = String(u.email || '').toLowerCase(); return e === l || (e.split('@')[0] === l && l.indexOf('@') < 0); })[0] || null;
+  };
+  P.publicUser = function (u) { return u ? { id: u.id, name: u.name, role: u.role, title: u.title, photo: u.photo, email: u.email, perms: (this.S.cfg.perms[u.role] || []).slice() } : null; };
+  P.can = function (uid, perm) { var u = this.S.cfg.roster.filter(function (x) { return x.id === uid; })[0]; return !!(u && this.S.cfg.perms[u.role] && this.S.cfg.perms[u.role].indexOf(perm) > -1); };
+  P._hash = function (pw, salt, iter) { return this.ad.hash ? this.ad.hash(pw, salt, iter) : H.pbkdf2Hex(pw, salt, iter); };
+  P._salt = function () { if (this.ad.randomHex) return this.ad.randomHex(16); var s = ''; for (var i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16); return s; };
+  P._verify = async function (u, pw) {
+    this.S.auth = this.S.auth || {};
+    var a = this.S.auth[u.id], rec = a && a.hash ? a : H.AUTH;
+    var h = await this._hash(String(pw || ''), rec.salt, rec.iter);
+    return h === rec.hash;
+  };
+  P.login = async function (login, pw) {
+    this._fails = this._fails || {};
+    var key = String(login || '').trim().toLowerCase(), f = this._fails[key] || { n: 0, until: 0 };
+    if (f.until > this.now()) throw new Error('Đăng nhập sai nhiều lần. Thử lại sau ' + Math.ceil((f.until - this.now()) / 60e3) + ' phút.');
+    var u = this.findUser(login), ok = u ? await this._verify(u, pw) : false;
+    if (!ok) {
+      f.n++; if (f.n >= 5) { f.until = this.now() + 5 * 60e3; f.n = 0; } this._fails[key] = f;
+      this.evidence('human', 'login_fail', null, { login: key.slice(0, 60), locked: f.until > this.now() }); this._save();
+      throw new Error(f.until > this.now() ? 'Sai 5 lần liên tiếp: tài khoản tạm khóa 5 phút.' : 'Sai email hoặc mật khẩu.');
+    }
+    delete this._fails[key];
+    this.S.auth = this.S.auth || {}; this.S.auth[u.id] = Object.assign({}, this.S.auth[u.id], { lastLogin: this.now() });
+    this.evidence('human', 'login', null, { by: u.name, role: u.role }); this._save();
+    return this.publicUser(u);
+  };
+  P.logout = function (uid) { var u = this.S.cfg.roster.filter(function (x) { return x.id === uid; })[0]; if (u) { this.evidence('human', 'logout', null, { by: u.name }); this._save(); } };
+  P.setPassword = async function (uid, oldPw, newPw) {
+    var u = this.S.cfg.roster.filter(function (x) { return x.id === uid; })[0]; if (!u) throw new Error('Không có tài khoản');
+    if (!(await this._verify(u, oldPw))) throw new Error('Mật khẩu hiện tại không đúng');
+    var bad = H.pwRule(newPw); if (bad) throw new Error(bad);
+    if (newPw === oldPw) throw new Error('Mật khẩu mới phải khác mật khẩu cũ');
+    var salt = this._salt(), iter = H.AUTH.iter, hash = await this._hash(newPw, salt, iter);
+    this.S.auth = this.S.auth || {}; this.S.auth[u.id] = Object.assign({}, this.S.auth[u.id], { salt: salt, iter: iter, hash: hash, changedAt: this.now() });
+    this.evidence('human', 'password_change', null, { by: u.name }); this._save(); return { ok: true };
+  };
+  P.resetPassword = function (uid, by) {
+    var u = this.S.cfg.roster.filter(function (x) { return x.id === uid; })[0]; if (!u) throw new Error('Không có tài khoản');
+    this.S.auth = this.S.auth || {}; var a = this.S.auth[u.id] || {}; delete a.hash; delete a.salt; delete a.changedAt; this.S.auth[u.id] = a;
+    this.evidence('human', 'password_reset', null, { by: by || null, user: u.name }); this._save(); return { ok: true };
+  };
+  P.authInfo = function () {
+    var A = this.S.auth || {}, out = {};
+    this.S.cfg.roster.forEach(function (u) { var a = A[u.id] || {}; out[u.id] = { lastLogin: a.lastLogin || null, changed: !!a.hash, changedAt: a.changedAt || null }; });
+    return out;
+  };
+  P.reset = function () { var keep = this.S.auth, cfg = this.S.cfg; this.S = defaults(this.now()); this.S.auth = keep; this.S.cfg.roster = cfg.roster; this.S.cfg.perms = cfg.perms; this.S.cfg.rosterVer = cfg.rosterVer; this._save(); };
 
   /* ---------- tiện ích ---------- */
   function fmt(x) { return Number(x).toLocaleString('vi-VN'); }
