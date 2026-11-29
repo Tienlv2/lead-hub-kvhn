@@ -14,6 +14,8 @@ Bản chung kết AI Thực chiến 2026, đội Khu vực Hà Nội. Bản này
 
 Cần Node từ bản 18 trở lên. Không phải cài thêm thư viện nào.
 
+**Hướng dẫn từng bước cho Windows và MacBook (bấm đúp file khởi động): [HUONG_DAN_CHAY_LOCAL.md](HUONG_DAN_CHAY_LOCAL.md)**
+
 ## Cài đặt cho thi thật
 
 1. Sao chép `hub4/.env.example` thành `hub4/.env`.
@@ -49,6 +51,7 @@ hub4/
 
 ## Điểm kỹ thuật chính
 
+- **Theo lưu ý của BTC:** không gửi `max_tokens` trong lời gọi LLM.
 - **Tiết kiệm credit:** mọi lượt gọi Qwen3.5 đều ép `tool_choice`. Cách này giảm token "suy nghĩ" khoảng 10 lần (đo thực tế: 1.733 xuống 159 token). Nếu kết quả bị cắt, hệ thống tự thử lại 1 lần.
 - **Trần ngân sách:**
   - DW7 ước tính chi phí trước mỗi lượt gọi và từ chối khi vượt trần (mặc định 12 USD).
