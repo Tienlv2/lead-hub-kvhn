@@ -820,7 +820,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
   ];
   var ROLE_PERMS = {
     lead: ['wave', 'content', 'launch', 'sell', 'budget', 'dw', 'config', 'users', 'data', 'audit'],
-    ops: ['wave', 'dw', 'config', 'data', 'audit'],
+    ops: ['wave', 'dw', 'data', 'audit'],
     cs: ['content', 'launch', 'sell', 'audit'],
     sale: ['sell'],
     tech: ['sell']
@@ -854,16 +854,16 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
-  var ROSTER_VER = 6;
+  var ROSTER_VER = 7;
   var ROSTER = [
     { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79', email: 'quyennt79@fpt.com' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · vận hành localhost, tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com', extra: ['config', 'audit'] },
     { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14', email: 'cuongdh14@fpt.com' },
     { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22', email: 'hangntt22@fpt.com' },
     { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17', email: 'thuylt17@fpt.com' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'thangcv', email: 'thangcv@vienthongtin.com' },
-    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2', email: 'vanth2@fpt.com' }
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng · cùng vận hành localhost', photo: 'thangcv', email: 'thangcv@vienthongtin.com', extra: ['config', 'audit'] },
+    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành dữ liệu, tạo đợt', photo: 'vanth2', email: 'vanth2@fpt.com' }
   ];
   var ROLE_NAME = { lead: 'Chỉ huy', sale: 'Sale chốt đơn', cs: 'DVKH', tech: 'Kỹ thuật (kiêm tư vấn)', ops: 'Vận hành' };
   var TECH_PRODUCTS = ['WIFI7', 'CAMERA'];
@@ -901,7 +901,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     var base = defaults(this.ad.now()).cfg;
     if (!this.S.cfg.perms) this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS));
     if (!this.S.cfg.dwOff) this.S.cfg.dwOff = {};
-    if (this.S.cfg.rosterVer !== ROSTER_VER) { this.S.cfg.roster = ROSTER.map(function (u) { return Object.assign({}, u); }); this.S.cfg.rosterVer = ROSTER_VER; }
+    if (this.S.cfg.rosterVer !== ROSTER_VER) { this.S.cfg.roster = ROSTER.map(function (u) { return Object.assign({}, u); }); if ((this.S.cfg.rosterVer || 0) < 7) this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS)); this.S.cfg.rosterVer = ROSTER_VER; }
     Object.keys(base).forEach(function (k) { if (this.S.cfg[k] == null) this.S.cfg[k] = base[k]; }, this);
     if (this.ad.loadRows) { var rows = await this.ad.loadRows(); if (rows && rows.length) this._index(rows); }
     return this;
@@ -1293,6 +1293,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
 
   P.settings = function (patch) {
     var c = this.S.cfg;
+    if (patch && Array.isArray(patch.roster)) { var okP = PERMS.map(function (x) { return x[0]; }).filter(function (k) { return k !== 'users'; }); patch.roster.forEach(function (u) { u.extra = Array.isArray(u.extra) ? u.extra.filter(function (k, i, a) { return okP.indexOf(k) > -1 && a.indexOf(k) === i; }) : []; }); }
     Object.keys(patch || {}).forEach(function (k) { if (k in c) c[k] = patch[k]; });
     if (patch && 'kill' in patch) this.say('DW7', patch.kill ? 'Chỉ huy bật công tắc DỪNG: mọi lượt gọi LLM bị từ chối.' : 'Chỉ huy mở lại LLM.', { kind: patch.kill ? 'bad' : 'ok' });
     if (patch && 'budget' in patch) { this._softWarned = false; this.say('DW7', 'Trần ngân sách mới: ' + c.budget + ' USD.', { kind: 'info' }); }
@@ -1338,7 +1339,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     var l = String(login || '').trim().toLowerCase(); if (!l) return null;
     return this.S.cfg.roster.filter(function (u) { var e = String(u.email || '').toLowerCase(); return e === l || (e.split('@')[0] === l && l.indexOf('@') < 0); })[0] || null;
   };
-  P.publicUser = function (u) { return u ? { id: u.id, name: u.name, role: u.role, title: u.title, photo: u.photo, email: u.email, perms: (this.S.cfg.perms[u.role] || []).slice() } : null; };
+  P.publicUser = function (u) { return u ? { id: u.id, name: u.name, role: u.role, title: u.title, photo: u.photo, email: u.email, extra: (u.extra || []).slice(), perms: (this.S.cfg.perms[u.role] || []).concat((u.extra || []).filter(function (p) { return (this.S.cfg.perms[u.role] || []).indexOf(p) < 0; }, this)) } : null; };
   P.can = function (uid, perm) { var u = this.S.cfg.roster.filter(function (x) { return x.id === uid; })[0]; return !!(u && this.S.cfg.perms[u.role] && this.S.cfg.perms[u.role].indexOf(perm) > -1); };
   P._hash = function (pw, salt, iter) { return this.ad.hash ? this.ad.hash(pw, salt, iter) : H.pbkdf2Hex(pw, salt, iter); };
   P._salt = function () { if (this.ad.randomHex) return this.ad.randomHex(16); var s = ''; for (var i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16); return s; };
@@ -1528,19 +1529,19 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
   var ROSTER = [
     { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79', email: 'quyennt79@fpt.com' },
-    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com' },
+    { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · vận hành localhost, tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com', extra: ['config', 'audit'] },
     { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14', email: 'cuongdh14@fpt.com' },
     { id: 'u5', name: 'Nguyễn Thị Thu Hằng', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'hangntt22', email: 'hangntt22@fpt.com' },
     { id: 'u6', name: 'Lê Thị Thúy', role: 'cs', title: 'DVKH: giữ chân, duyệt nội dung', photo: 'thuylt17', email: 'thuylt17@fpt.com' },
-    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng', photo: 'thangcv', email: 'thangcv@vienthongtin.com' },
-    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành hệ thống, dữ liệu', photo: 'vanth2', email: 'vanth2@fpt.com' }
+    { id: 'u7', name: 'Cao Văn Thắng', role: 'sale', title: 'Sale chốt đơn · ca sáng · cùng vận hành localhost', photo: 'thangcv', email: 'thangcv@vienthongtin.com', extra: ['config', 'audit'] },
+    { id: 'u8', name: 'Trần Hồng Vân', role: 'ops', title: 'Vận hành dữ liệu, tạo đợt', photo: 'vanth2', email: 'vanth2@fpt.com' }
   ];
   /* 5 phòng ban, khớp 5 tầng kiến trúc và sơ đồ tổ chức */
   var DEPTS = [
     { key: 'data', name: 'Phòng Dữ liệu & Phân tích', short: 'Dữ liệu & Phân tích', tier: 'Tầng 1–2', dws: ['DW1', 'DW2'], role: 'ops', prop: 'server', job: 'Làm sạch 20.000+ khách, chấm điểm 4 nghiệp vụ, chọn đợt' },
     { key: 'mkt', name: 'Phòng Marketing số', short: 'Marketing số', tier: 'Tầng 3', dws: ['DW3', 'DW4'], role: 'cs', prop: 'phone', job: 'Soạn tin theo phân khúc, gửi Zalo, đăng Fanpage' },
     { key: 'sale', name: 'Phòng Kinh doanh', short: 'Kinh doanh', tier: 'Tầng 4', dws: ['DW5', 'DW6'], role: 'sale', prop: 'chart', job: 'Kịch bản từng khách, giao khách, gọi chốt, lên đơn SOP/AM' },
-    { key: 'tech', name: 'Phòng Kỹ thuật', short: 'Kỹ thuật (kiêm tư vấn)', tier: 'Tầng 4 · tư vấn, lắp đặt', dws: [], role: 'tech', prop: 'tools', job: 'Tư vấn kỹ thuật khách Wi-Fi 7, Camera (DW6 giao); nhận lịch lắp sau chốt' },
+    { key: 'tech', name: 'Phòng Kỹ thuật', short: 'Kỹ thuật (kiêm tư vấn)', tier: 'Tầng 4 · tư vấn, lắp đặt', dws: [], role: 'tech', prop: 'tools', job: 'Vận hành máy chủ localhost; tư vấn kỹ thuật khách Wi-Fi 7, Camera (DW6 giao); nhận lịch lắp sau chốt' },
     { key: 'ctrl', name: 'Phòng Kiểm soát & Báo cáo', short: 'Kiểm soát & Báo cáo', tier: 'Tầng 5', dws: ['DW7', 'DW8'], role: 'lead', prop: 'shield', job: 'Chặn vi phạm, trần credit, bảng điểm, log minh chứng' }
   ];
   var N = 0;
@@ -1611,7 +1612,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
       var ph = 46 + 15 * lines.length, ly = y + 70;
       out += '<rect x="' + (x - 140) + '" y="' + ly + '" width="280" height="' + ph + '" rx="18" fill="#0B2747" stroke="' + (d.dws[0] ? AG[d.dws[0]][0] : '#F59E0B') + '" stroke-width="2"/>' +
         '<text x="' + x + '" y="' + (ly + 20) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#fff">' + esc(d.short) + '</text>' +
-        '<text x="' + x + '" y="' + (ly + 37) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FDE68A">' + esc(d.dws.length ? d.dws.map(function (id) { return id + ' ' + AG[id][3]; }).join(' · ') : 'Nhận khách Wi-Fi 7, Camera từ DW6') + '</text>' +
+        '<text x="' + x + '" y="' + (ly + 37) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FDE68A">' + esc(d.dws.length ? d.dws.map(function (id) { return id + ' ' + AG[id][3]; }).join(' · ') : 'Vận hành localhost · tư vấn Wi-Fi 7, Camera') + '</text>' +
         lines.map(function (l, k) { return '<text x="' + x + '" y="' + (ly + 54 + 15 * k) + '" text-anchor="middle" font-size="11.5" fill="#93C5FD">' + esc(l) + '</text>'; }).join('') + '</g>';
     });
     out += '<text x="' + (POS.sale[0] + 18) + '" y="' + (POS.sale[1] + 222) + '" font-size="13" font-weight="800" fill="#FDE047">Khách Wi-Fi 7, Camera</text><text x="' + (POS.sale[0] + 18) + '" y="' + (POS.sale[1] + 239) + '" font-size="13" font-weight="800" fill="#FDE047">→ tư vấn kỹ thuật, lịch lắp</text>';
@@ -1626,7 +1627,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     DEPTS.forEach(function (d) {
       var ppl = roster.filter(function (u) { return u.role === d.role; }); if (d.role === 'lead') ppl = lead ? [lead] : [];
       html += '<div class="oc-col"><div class="oc-card oc-dept" style="--dc:' + (d.dws[0] ? AG[d.dws[0]][0] : '#F59E0B') + '"><div class="oc-h"><b>' + esc(d.name) + '</b><span>' + esc(d.tier) + '</span></div>' +
-        '<div class="oc-ppl">' + ppl.map(function (u, j) { return '<div class="oc-p' + (j ? ' oc-m' : '') + '">' + img(u, j ? 28 : 38) + '<div><b>' + esc(u.name) + '</b><span>' + (j ? 'Thành viên' : 'Phụ trách') + '</span></div></div>'; }).join('') + '</div>' +
+        '<div class="oc-ppl">' + ppl.map(function (u, j) { return '<div class="oc-p' + (j ? ' oc-m' : '') + '">' + img(u, j ? 28 : 38) + '<div><b>' + esc(u.name) + '</b><span>' + (j ? 'Thành viên' : 'Phụ trách') + (u.extra && u.extra.indexOf('config') > -1 ? ' · vận hành hệ thống' : '') + '</span></div></div>'; }).join('') + '</div>' +
         (d.dws.length ? '<div class="oc-dw">' + d.dws.map(function (id) { return '<span style="--dc:' + AG[id][0] + '">' + bot(id, 24) + id + ' ' + AG[id][3] + '</span>'; }).join('') + '</div>' : '<div class="oc-dw"><span style="--dc:#CA8A04">' + bot('DW6', 24) + 'Nhận khách Wi-Fi 7, Camera từ DW6</span></div>') +
         '<p>' + esc(d.job) + '</p></div></div>';
     });
@@ -1704,8 +1705,8 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
   var VIEWPERM = { 'du-lieu': ['wave', 'data'], 'chien-dich': ['content', 'launch'], 'ban-chot': ['sell'], credit: ['budget', 'audit'], 'quan-tri': ['users', 'dw', 'config', 'audit'], 'cai-dat': ['config', 'budget'] };
   function canView(V, v) { var p = VIEWPERM[v]; return !p || !V || p.some(function (x) { return can(V, x); }); }
   function homeView(V) { var r = actor(V).role; return r === 'sale' || r === 'tech' ? 'ban-chot' : r === 'cs' ? 'chien-dich' : 'tong-quan'; }
-  function can(V, p) { var u = actor(V); return !!(u && V.cfg.perms && V.cfg.perms[u.role] && V.cfg.perms[u.role].indexOf(p) > -1); }
-  var ACTPERM = { synth: 'data', upload: 'data', reset: 'data', wave: 'wave', content: 'content', approve: 'content', launch: 'launch', fbpost: 'launch', script: 'sell', assist: 'sell', outcome: 'sell', order: 'sell', reveal: 'sell', budget: 'budget', kill: 'budget', savecfg: 'config', mode: 'config', roster: 'users', perms: 'users', dwtoggle: 'dw' };
+  function can(V, p) { var u = actor(V); return !!(u && ((V.cfg.perms && V.cfg.perms[u.role] && V.cfg.perms[u.role].indexOf(p) > -1) || (u.extra && u.extra.indexOf(p) > -1))); }
+  var ACTPERM = { synth: 'data', upload: 'data', reset: 'data', wave: 'wave', content: 'content', approve: 'content', launch: 'launch', fbpost: 'launch', script: 'sell', assist: 'sell', outcome: 'sell', order: 'sell', reveal: 'sell', budget: 'budget', kill: 'budget', savecfg: 'config', mode: 'config', roster: 'users', perms: 'users', extras: 'users', dwtoggle: 'dw' };
   function byRole(V, role) { return V.cfg.roster.filter(function (u) { return u.role === role; })[0]; }
   function lastMsg(V, ids) { for (var i = V.feed.length - 1; i >= 0; i--) if (ids.indexOf(V.feed[i].dw) > -1) return V.feed[i]; return null; }
   function short(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
@@ -2054,7 +2055,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
     return '<div class="page-h"><div><h2>Tuân thủ và minh chứng (DW7, DW8)</h2><p>Guideline trừ 1 điểm mỗi lỗi và yêu cầu log chứng minh Digital Worker tham gia hành trình khách. Hub v4 chặn trước khi gửi và ghi log từng bước theo mã khách.</p></div><span class="sp"></span><a class="btn pri" ' + (API.server ? 'href="api/evidence.jsonl" download="minh-chung-dw.jsonl"' : 'href="#" data-act="evdl"') + '>Tải log minh chứng (' + fmt(V.evCount) + ' dòng)</a></div>' +
       '<div class="grid g2"><div class="card"><h3>Luật DW7 áp dụng</h3><ul style="margin:0;padding-left:18px"><li><b>Không nhắc sản phẩm công ty khác</b> (Viettel, VNPT, MobiFone, CMC, SCTV, K+, Netflix…): chặn.</li><li><b>Ngôn từ không phù hợp:</b> chặn.</li><li><b>Không lộ dữ liệu cá nhân:</b> nội dung có SĐT, email, CCCD bị chặn. LLM chỉ nhận hồ sơ ẩn danh, không họ tên, SĐT, giới tính, tuổi.</li><li><b>Chống spam:</b> tối đa 1 lần liên hệ/khách/ngày; khách khiếu nại dừng mọi liên hệ bán hàng.</li><li><b>Không ghi nhận CSAT 1–2:</b> loại khỏi tệp ngay từ DW1.</li><li><b>Cam kết ưu đãi, con số, hạng thành viên:</b> đánh dấu để người duyệt kiểm.</li><li><b>Công cụ:</b> chỉ dùng LLM nội bộ BTC; dữ liệu khách không đưa vào ChatGPT, Gemini, Claude hay web chuyển đổi file.</li></ul></div>' +
       '<div class="card"><h3>Khi Digital Worker sai: ai chịu trách nhiệm</h3><div class="tbl-wrap"><table><thead><tr><th>Tình huống</th><th>DW xử lý</th><th>Chuyển cho</th></tr></thead><tbody>' +
-      [['Nội dung vi phạm', 'DW7 chặn, yêu cầu DW3 soạn lại 1 lần', cs + ' (duyệt cuối)'], ['LLM lỗi, không đúng định dạng', 'Thử lại 1 lần, rồi báo lỗi', 'Vận hành hệ thống'], ['Khách khiếu nại, bức xúc', 'DW5 nhận diện, đề nghị chuyển', cs + ' (DVKH)'], ['Khách hỏi ngoài kiến thức', 'DW5 không bịa, nói nhân viên báo chi tiết', 'Sale phụ trách'], ['Sai số, không liên lạc được', 'DW6 không gửi số lên BTC', 'Bỏ qua, không tính'], ['Chạm trần credit', 'DW7 tự ngắt LLM', lead + ' (nâng trần hoặc dừng)'], ['Đơn không xác minh được', 'DW6 cảnh báo', 'Sale kiểm lại mã đơn trên SOP/AM']].map(function (r) { return '<tr><td>' + r[0] + '</td><td class="small">' + r[1] + '</td><td class="small"><b>' + esc(r[2]) + '</b></td></tr>'; }).join('') +
+      [['Nội dung vi phạm', 'DW7 chặn, yêu cầu DW3 soạn lại 1 lần', cs + ' (duyệt cuối)'], ['LLM lỗi, không đúng định dạng', 'Thử lại 1 lần, rồi báo lỗi', 'Kỹ thuật vận hành (Lộc, Thắng)'], ['Khách khiếu nại, bức xúc', 'DW5 nhận diện, đề nghị chuyển', cs + ' (DVKH)'], ['Khách hỏi ngoài kiến thức', 'DW5 không bịa, nói nhân viên báo chi tiết', 'Sale phụ trách'], ['Sai số, không liên lạc được', 'DW6 không gửi số lên BTC', 'Bỏ qua, không tính'], ['Chạm trần credit', 'DW7 tự ngắt LLM', lead + ' (nâng trần hoặc dừng)'], ['Đơn không xác minh được', 'DW6 cảnh báo', 'Sale kiểm lại mã đơn trên SOP/AM']].map(function (r) { return '<tr><td>' + r[0] + '</td><td class="small">' + r[1] + '</td><td class="small"><b>' + esc(r[2]) + '</b></td></tr>'; }).join('') +
       '</tbody></table></div><p class="small muted">Chịu trách nhiệm cuối cùng: <b>' + esc(lead) + '</b> (Chỉ huy).</p></div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Nội dung DW7 đã chặn</h3><div class="tbl-wrap"><table><thead><tr><th>Lúc</th><th>Nguồn</th><th>Đối tượng</th><th>Lý do</th><th>Kết quả</th></tr></thead><tbody>' + viol + '</tbody></table></div></div>';
   }
@@ -2151,7 +2152,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
 
   /* ---------- 11. Sơ đồ tổ chức ---------- */
   function vOrg(V) {
-    var R = [['Chọn đợt khách', 'A', 'R', '', 'I', ''], ['Duyệt nội dung gửi khách', 'A', '', 'R', 'I', ''], ['Gửi chiến dịch Zalo, Fanpage', 'A', 'C', 'R', 'I', ''], ['Gọi, tư vấn, chốt đơn', 'A', '', 'C', 'R', 'R (Wi-Fi 7, Camera)'], ['Lên đơn SOP/AM, xác minh', 'A', '', '', 'R', 'R'], ['Lắp đặt sau chốt', 'I', '', 'C', 'C', 'R'], ['Khiếu nại khách', 'A', '', 'R', 'C', 'C'], ['Trần credit, dừng LLM', 'R/A', 'C', '', '', ''], ['Log minh chứng, báo cáo BTC', 'A', 'R', '', '', '']];
+    var R = [['Chọn đợt khách', 'A', 'R', '', 'I', ''], ['Duyệt nội dung gửi khách', 'A', '', 'R', 'I', ''], ['Gửi chiến dịch Zalo, Fanpage', 'A', 'C', 'R', 'I', ''], ['Gọi, tư vấn, chốt đơn', 'A', '', 'C', 'R', 'R (Wi-Fi 7, Camera)'], ['Lên đơn SOP/AM, xác minh', 'A', '', '', 'R', 'R'], ['Lắp đặt sau chốt', 'I', '', 'C', 'C', 'R'], ['Khiếu nại khách', 'A', '', 'R', 'C', 'C'], ['Trần credit, dừng LLM', 'R/A', 'C', '', '', ''], ['Log minh chứng, báo cáo BTC', 'A', 'R', '', '', ''], ['Vận hành máy chủ localhost, kết nối', 'A', 'I', '', 'R (Thắng)', 'R']];
     var ppl = function (role) { return V.cfg.roster.filter(function (u) { return u.role === role; }).map(function (u) { return u.name; }).join(', '); };
     return '<div class="page-h"><div><h2>Sơ đồ tổ chức: 8 người, 8 Digital Worker</h2><p>Mỗi phòng có người phụ trách và Digital Worker đi kèm. Chỉ huy chịu trách nhiệm cuối cùng; AI không tự quyết việc gửi tin ra ngoài hay lên đơn.</p></div></div>' +
       '<section class="space"><div class="dvwrap">' + (window.DWVisual ? DWVisual.org({ base: ASSET, roster: V.cfg.roster }) : '') + '</div></section>' +
@@ -2172,7 +2173,10 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
       var roles = Object.keys(V.roleName);
       var matrix = V.perms.map(function (p) { return '<tr><td><b>' + esc(p[1]) + '</b></td>' + roles.map(function (r) { var on = c.perms[r] && c.perms[r].indexOf(p[0]) > -1; return '<td class="rc"><input type="checkbox" data-pr="' + r + '" data-pp="' + p[0] + '"' + (on ? ' checked' : '') + (can(V, 'users') ? '' : ' disabled') + ' aria-label="' + esc(V.roleName[r] + ': ' + p[1]) + '"></td>'; }).join('') + '</tr>'; }).join('');
       body = '<div class="card"><h3>Đội 8 người<span class="sp"></span>' + bb('roster', 'Lưu đội', 'sm pri', 'data-act="roster"') + '</h3><div class="tbl-wrap"><table><thead><tr><th></th><th>Họ tên, email đăng nhập</th><th>Vai trò</th><th>Nhiệm vụ</th><th>Mật khẩu</th></tr></thead><tbody>' + roster + '</tbody></table></div></div>' +
-        '<div class="card" style="margin-top:14px"><h3>Ma trận phân quyền<span class="sp"></span>' + bb('perms', 'Lưu phân quyền', 'sm pri', 'data-act="perms"') + '</h3><p class="sub">Quyền gắn với vai trò của tài khoản đăng nhập. Menu tự ẩn trang không có quyền; server từ chối mọi thao tác vượt quyền.</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Quyền</th>' + roles.map(function (r) { return '<th class="rc">' + esc(V.roleName[r]) + '</th>'; }).join('') + '</tr></thead><tbody>' + matrix + '</tbody></table></div></div>';
+        '<div class="card" style="margin-top:14px"><h3>Ma trận phân quyền<span class="sp"></span>' + bb('perms', 'Lưu phân quyền', 'sm pri', 'data-act="perms"') + '</h3><p class="sub">Quyền gắn với vai trò của tài khoản đăng nhập. Menu tự ẩn trang không có quyền; server từ chối mọi thao tác vượt quyền.</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Quyền</th>' + roles.map(function (r) { return '<th class="rc">' + esc(V.roleName[r]) + '</th>'; }).join('') + '</tr></thead><tbody>' + matrix + '</tbody></table></div></div>' +
+        (function () { var xp = V.perms.filter(function (p) { return p[0] !== 'users'; }), dis = can(V, 'users') ? '' : ' disabled';
+          return '<div class="card" style="margin-top:14px"><h3>Quyền bổ sung theo người<span class="sp"></span>' + bb('extras', 'Lưu quyền bổ sung', 'sm pri', 'data-act="extras"') + '</h3><p class="sub">Cấp thêm quyền cho từng người ngoài quyền của vai trò, ví dụ kỹ thuật vận hành máy chủ localhost. Ô xám là quyền đã có theo vai trò.</p><div class="tbl-wrap"><table class="raci"><thead><tr><th>Người</th>' + xp.map(function (p) { return '<th class="rc">' + esc(p[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            c.roster.filter(function (u) { return u.role !== 'lead'; }).map(function (u) { var rp = c.perms[u.role] || [], ex = u.extra || []; return '<tr><td style="min-width:190px;white-space:nowrap"><b>' + esc(u.name) + '</b><br><span class="small muted">' + esc(V.roleName[u.role] || u.role) + '</span></td>' + xp.map(function (p) { var byRole = rp.indexOf(p[0]) > -1; return '<td class="rc"><input type="checkbox" data-xu="' + u.id + '" data-xp="' + p[0] + '"' + (byRole || ex.indexOf(p[0]) > -1 ? ' checked' : '') + (byRole ? ' disabled' : dis) + ' aria-label="' + esc(u.name + ': ' + p[1]) + '"></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>'; })();
     } else if (tab === 'dw') {
       var L = V.llm.byDw || {};
       body = '<div class="card"><h3>Trạng thái 8 Digital Worker</h3><p class="sub">Tạm dừng một DW thì việc của DW đó chuyển cho con người; DW7 Kiểm soát số và DW8 Thư ký số là lớp bắt buộc, luôn bật.</p><div class="tbl-wrap"><table><thead><tr><th>Digital Worker</th><th>Mức tự chủ</th><th>Người phụ trách</th><th class="num">Lượt LLM</th><th class="num">Chi phí</th><th>Trạng thái</th></tr></thead><tbody>' +
@@ -2239,6 +2243,11 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
       document.querySelectorAll('[data-pr]').forEach(function (cb) { if (cb.checked) pm[cb.getAttribute('data-pr')].push(cb.getAttribute('data-pp')); });
       if (pm.lead.indexOf('users') < 0) { toast('Chỉ huy phải giữ quyền quản lý người dùng', true); return; }
       return act('perms', function () { return call('settings', { perms: pm, _by: actor(V).name }); }, 'Đã lưu phân quyền');
+    }
+    if (k === 'extras') {
+      var ro2 = V.cfg.roster.map(function (u) { var x = Object.assign({}, u); x.extra = []; return x; });
+      document.querySelectorAll('[data-xu]').forEach(function (cb) { if (cb.checked && !cb.disabled) { var u = ro2.filter(function (x) { return x.id === cb.getAttribute('data-xu'); })[0]; if (u) u.extra.push(cb.getAttribute('data-xp')); } });
+      return act('extras', function () { return call('settings', { roster: ro2, _by: actor(V).name }); }, 'Đã lưu quyền bổ sung');
     }
     if (k === 'menu') { document.body.classList.toggle('menu'); return; }
     if (k === 'wl-close') { closeWelcome(); return; }
