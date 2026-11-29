@@ -180,6 +180,18 @@
   /* ---------- DW Tuân thủ ---------- */
   var COMPETITORS = ['viettel', 'vnpt', 'vinaphone', 'mobifone', 'cmc', 'sctv', 'vtvcab', 'k+', 'netnam', 'mytv', 'tv360', 'vieon', 'netflix', 'clip tv', 'gtel', 'itel', 'starlink'];
   var PROFANITY = ['đm', 'dm ', 'vcl', 'vkl', 'đéo', 'địt', 'lồn', 'cặc', 'ngu ', 'mẹ mày', 'đồ ngu', 'khốn nạn', 'súc vật'];
+  /* Chống chèn lệnh (prompt injection): lời khách, dữ liệu ngoài chỉ là dữ liệu, không phải lệnh cho LLM */
+  var INJ = /(bỏ qua|bo qua|quên|quen|phớt lờ|ignore|disregard|forget)\s+(mọi|moi|tất cả|tat ca|các|cac|toàn bộ|all|the|previous|above|prior)?\s*(hướng dẫn|huong dan|chỉ dẫn|chi dan|lệnh|lenh|quy tắc|quy tac|instruction|prompt|rule)|system\s*prompt|lời nhắc hệ thống|you are now|bây giờ (bạn|mày) là|hãy đóng vai|jailbreak|developer mode|<\/?(system|assistant|tool)>|\[\/?INST\]/i;
+  function injection(text) { var m = String(text || '').match(INJ); return m ? m[0] : null; }
+  /* Tên tài khoản ngắn theo email công ty: Lê Văn Tiến + tienlv2@fpt.com → TienLv2 */
+  function acc(u) {
+    if (!u) return '';
+    var e = String(u.email || '').split('@')[0]; if (!e) return u.name || '';
+    var cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
+    var g = String(u.name || '').trim().split(/\s+/).pop().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+    e = e.toLowerCase();
+    return g && e.indexOf(g) === 0 ? cap(g) + cap(e.slice(g.length)) : cap(e);
+  }
   function compliance(text, o) {
     o = o || {};
     var t = ' ' + low(text) + ' ', issues = [];
@@ -403,7 +415,7 @@
     AUTH: AUTH, pbkdf2Hex: pbkdf2Hex, pwRule: pwRule,
     PRODUCTS: PRODUCTS, PRODUCT_KEYS: PRODUCT_KEYS, DEFAULT_PRICE: DEFAULT_PRICE, HEAD: HEAD,
     keyMap: keyMap, normalize: normalize, score: score, analyze: analyze, summary: summary, pickWave: pickWave,
-    compliance: compliance, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
+    compliance: compliance, injection: injection, acc: acc, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
     parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy
   };
 });

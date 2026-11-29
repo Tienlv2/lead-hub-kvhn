@@ -494,3 +494,11 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
 @keyframes igPulse{50%{transform:scale(1.35);opacity:.4}}
 .ig-tag{filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
 @media (max-width:700px){.ig-wrap .sp-head{padding-right:0}.ig-go{position:static;margin-top:6px}}
+.gov-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.gov-scroll svg{display:block;width:100%;min-width:900px;height:auto}
+.gov-act{margin-top:10px;gap:8px;justify-content:flex-end}
+@media (max-width:640px){.tbl-wrap table{min-width:560px}.tbl-wrap td,.tbl-wrap th{word-break:normal}}
+.gauge .mk.cap{top:auto;bottom:-22px}.gauge .mk.cap::after{top:auto;bottom:16px;height:22px}
+@media (max-width:640px){.gauge .mk{font-size:10.5px}}
+.inbox{display:flex;flex-direction:column;gap:8px;max-height:620px;overflow:auto}
+.ib{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface2)}
+.ib-t{margin:6px 0;font-size:13.5px}.ib-r{background:var(--info-bg);border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}

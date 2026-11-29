@@ -69,7 +69,8 @@
   }
 
   /* ---------- Câu 4: sơ đồ quản trị khi Digital Worker sai ---------- */
-  function governance() {
+  /* L (tùy chọn): số liệu sống khi nhúng vào Thăng Long Hub; slide gọi không có L thì giữ nguyên hình tĩnh */
+  function governance(L) {
     var W = 1240, H = 460, o = '<svg class="svv" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Sơ đồ quản trị: cổng kiểm soát DW7, vòng phát hiện, cô lập, sửa, học và người chịu trách nhiệm">' + DEFS + '<style>' + CSS + '</style>';
     // đầu vào: sản phẩm của agent
     o += txt(110, 30, 'Agent tạo ra', { fs: 13, c: '#93C5FD', fw: 800, ls: '.06em' });
@@ -82,7 +83,8 @@
     o += '<path d="M400 108 l78 30 v62 c0 52-35 82-78 96 c-43-14-78-44-78-96 v-62z" fill="rgba(124,58,237,.35)" stroke="#C4B5FD" stroke-width="2.4" filter="url(#sv-glow)"/>';
     o += bot('DW7', 62, 369, 150) + txt(400, 236, 'DW7 Kiểm soát số', { fs: 14, fw: 800, c: '#fff' }) + txt(400, 254, 'cổng trước khi ra ngoài', { fs: 11.5, c: '#DDD6FE' });
     [['Tên đối thủ', 330, 338], ['Hứa giá, quà tặng', 470, 338], ['Dữ liệu cá nhân', 330, 372], ['Trần credit tự ngắt', 470, 372]].forEach(function (t) { o += tag(t[1] - 66, t[2] - 14, 132, 26, t[0], '#A78BFA', { fs: 11.5 }); });
-    o += tag(304, 392, 192, 26, 'Chống spam: 60 phút, 2 lần/ngày', '#A78BFA', { fs: 11.5 });
+    o += tag(304, 392, 192, 26, 'Chống spam: ' + (L ? L.gap + ' phút, ' + L.maxCalls : '60 phút, 2') + ' lần/ngày', '#A78BFA', { fs: 11.5 });
+    if (L) o += tag(330, 66, 140, 28, 'Đã chặn: ' + L.blocked, '#C4B5FD', { fs: 12.5, bg: 'rgba(124,58,237,.55)' });
     // nhánh đạt / không đạt
     o += '<path class="svf" d="M478 170 C 510 150, 520 105, 540 100" fill="none" stroke="#4ADE80" stroke-width="2.6"/>' + tag(540, 80, 196, 40, 'Đạt → người duyệt\n→ gửi khách', '#4ADE80', { fs: 12 });
     o += '<path class="svf" d="M478 240 C 510 260, 520 300, 540 305" fill="none" stroke="#F87171" stroke-width="2.6"/>' + tag(540, 286, 196, 40, 'Sai → soạn lại 1 lần\n→ chuyển người', '#F87171', { fs: 12 });
@@ -92,10 +94,12 @@
     o += '<circle cx="996" cy="205" r="52" fill="rgba(11,21,48,.95)" stroke="#22D3EE" stroke-opacity=".6"/>' + txt(996, 200, 'Vòng quản trị', { fs: 13, fw: 800, c: '#fff' }) + txt(996, 218, 'khi agent sai', { fs: 11.5, c: '#A5F3FC' });
     steps.forEach(function (st, k) { var x = C[k][0] - bw / 2, y = C[k][1] - bh / 2; o += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="12" fill="rgba(11,21,48,.97)" stroke="' + st[2] + '" stroke-width="1.8"/>' + txt(C[k][0], y + 21, st[0], { fs: 13.5, fw: 800, c: st[2] }) + txt(C[k][0], y + 40, st[1], { fs: 11, c: '#DCE6F5', fw: 500 }); });
     [[946, 112, 1046, 112, '→'], [1150, 160, 1150, 250, '↓'], [1046, 298, 946, 298, '←'], [842, 250, 842, 160, '↑']].forEach(function (a) { o += txt((a[0] + a[2]) / 2, (a[1] + a[3]) / 2 + 6, a[4], { fs: 20, fw: 800, c: '#67E8F9' }); });
+    if (L) [[848, 50, L.detect, '#F97316'], [1128, 50, L.isolate, '#F87171'], [1128, 330, L.fix, '#FBBF24'], [848, 330, L.log, '#4ADE80']].forEach(function (b) { o += tag(b[0] - 106, b[1], 212, 24, '● ' + b[2], b[3], { fs: 11.5, bg: 'rgba(11,21,48,.97)', tc: b[3] }); });
     o += '<path class="svf" d="M736 306 C 760 300, 755 160, 759 140" fill="none" stroke="#F87171" stroke-width="2"/>';
     // người chịu trách nhiệm
     var who = [['Chỉ huy · chịu trách nhiệm cuối', '#F97316'], ['Kỹ thuật · hệ thống, kết nối', '#FBBF24'], ['DVKH · nội dung đã duyệt', '#DB2777'], ['Sale · cuộc gọi, đơn của mình', '#E11D48']];
-    o += txt(990, 368, 'Người chịu trách nhiệm', { fs: 12.5, c: '#FDBA74', fw: 800, ls: '.06em' });
+    if (L && L.who) who = who.map(function (w, k) { return [L.who[k] || w[0], w[1]]; });
+    o += txt(990, L ? 373 : 368, 'Người chịu trách nhiệm', { fs: 12.5, c: '#FDBA74', fw: 800, ls: '.06em' });
     who.forEach(function (w, k) { o += tag(560 + (k % 2) * 344, 380 + Math.floor(k / 2) * 38, 330, 30, w[0], w[1], { fs: 12.5, dot: w[1], tc: '#fff' }); });
     return o + '</svg>';
   }
