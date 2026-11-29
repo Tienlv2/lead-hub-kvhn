@@ -608,6 +608,13 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
   var NEW_MODEM = /(AX3000|AX1800|AX5400|MESH|G-97|BE\d)/i;
 
   /* ---------- DW Dữ liệu: chuẩn hóa ---------- */
+  /* ngày từ file BTC: chuỗi ISO, dd/mm/yyyy, hoặc số ngày kiểu Excel (vd 45678) */
+  function isoDate(v) {
+    var t = s(v); if (!t) return '';
+    if (/^\d{4,5}(\.\d+)?$/.test(t)) { var n0 = +t; if (n0 > 20000 && n0 < 80000) return new Date(Math.round((n0 - 25569) * 864e5)).toISOString().slice(0, 10); }
+    var m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(t); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return t.slice(0, 10);
+  }
   function normalize(row, km) {
     var g = function (k) { return km[k] ? row[km[k]] : undefined; };
     var netSt = s(g('netSt')), playSt = s(g('playSt')), camSt = s(g('camSt'));
@@ -630,7 +637,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
       net: netActive ? 'active' : (netEver ? 'left' : 'none'),
       play: playActive ? 'active' : (playEver ? 'left' : 'none'),
       cam: camActive ? 'active' : (camEver ? 'left' : 'none'),
-      outDate: s(g('outDate')).slice(0, 10),
+      outDate: isoDate(g('outDate')),
       netPrice: n(g('netPrice')), nService: n(g('nService')), renewal: n(g('renewal')),
       billing: n(g('billing')), remain: s(g('remain')) === '' ? null : n(g('remain')),
       modem: modem,
