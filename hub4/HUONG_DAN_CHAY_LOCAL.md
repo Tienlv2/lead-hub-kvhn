@@ -55,7 +55,26 @@ Mỗi thành viên đăng nhập bằng **email công ty**, mật khẩu mặc �
 - Sale và kỹ thuật chỉ thấy số điện thoại đầy đủ của khách được giao cho mình.
 - Khi chạy trên laptop, mật khẩu được kiểm tra ở server (băm PBKDF2, không lưu dạng chữ). Bản GitHub Pages chỉ là trình diễn: đăng nhập ở đó không bảo vệ dữ liệu thật.
 
-## 4. Thực hành với số liệu thật
+## 4. Nguồn dữ liệu và đấu nối (DW1)
+
+Mục **Nguồn dữ liệu và đấu nối** gom mọi nguồn vào hệ thống:
+
+| Nguồn | Dùng khi | Cách làm |
+|---|---|---|
+| File BTC (.xlsx) | Nạp 20.000 khách đã băm mã | **Dữ liệu và phân tích → Tải file .xlsx/.csv của BTC** (thay toàn bộ) |
+| Cus360 (API BTC) | Lấy số liên hệ và thông tin chi tiết | Tự chạy khi tạo đợt, theo `hash_ids`, lô 50 khách. Khách chưa có số: bấm **DW1 gọi lại Cus360** |
+| Google Sheet online | Nhiều người cùng cập nhật đơn hàng hoặc khách bổ sung | Google Sheet: **Tệp → Chia sẻ → Xuất bản lên web → CSV**, dán đường dẫn ở **Khai báo nguồn mới**, chọn lịch kéo |
+| Nhập tay, dán Excel | Ghi nhanh vài đơn hoặc vài khách | Sao chép vùng dữ liệu (có dòng tên cột), dán vào ô, **Xem trước** rồi **Nạp** |
+| File bổ sung | File khách hoặc file đơn hàng | **Tải file khách bổ sung** (giữ dữ liệu cũ) hoặc **Tải file đơn hàng** |
+| API ngoài | Nối hệ thống khác của công ty | Khai báo đường dẫn, phương thức, đường dẫn tới mảng; khóa đặt trong `.env` (`EXT_API_KEY`) |
+
+**Cột của bảng đơn hàng** (tải mẫu ngay trên trang): `CUS_ID`, `Mã đơn` (hoặc `reg_id`), `Kênh` (SOP/AM), `Mã NV`, `Sản phẩm`, `Giá trị`, `Đã lên tiền`, `Ghi chú`. DW6 xác minh từng đơn bằng API tra đơn của BTC. Doanh thu chỉ ghi nhận khi đơn **đã lên tiền**.
+
+**Mã NV và Zalo:** Chỉ huy điền **Mã NV** (SOP, IBB) và **tài khoản Zalo đã khai báo với BTC** cho từng người ở **Quản trị hệ thống → Người dùng và phân quyền**. Đơn lên từ Bàn chốt đơn tự gắn mã NV của sale phụ trách.
+
+**Chống spam:** DW7 chặn ghi nhận cuộc gọi khi khách vừa được liên hệ chưa đủ 60 phút, hoặc đã liên hệ 2 lần trong ngày. Khi chọn **Hẹn gọi lại**, nhập giờ hẹn để hàng đợi nhắc.
+
+## 5. Thực hành với số liệu thật
 
 1. **Kiểm tra kết nối:** mở **Quản trị hệ thống → Kết nối và bảo mật**. Dòng "Khóa API" phải là *Đã cấu hình*; LLM ở chế độ *Thật*.
 2. **Nạp dữ liệu BTC:** **Dữ liệu và phân tích** → **Tải file .xlsx/.csv của BTC**. Hệ thống tự tìm sheet có cột `CUS_ID`, loại khách CSAT 1–2 và chấm điểm 4 nghiệp vụ (không tốn credit).
@@ -73,7 +92,7 @@ Mặc định API nghiệp vụ (Cus360, Zalo, Fanpage, gửi số, tra đơn) c
 
 Ở chế độ Thật, nút **Gửi Zalo** sẽ **gửi tin tới khách thật**. Chỉ bấm khi mẫu đã được duyệt.
 
-## 5. Cho sale dùng điện thoại cùng Wi-Fi (tùy chọn)
+## 6. Cho sale dùng điện thoại cùng Wi-Fi (tùy chọn)
 
 1. Mở `hub4/.env` bằng TextEdit hoặc Notepad, sửa: `HOST=0.0.0.0` và `ACCESS_PIN=` một mã 6 số.
    - Trên Mac, Finder ẩn file bắt đầu bằng dấu chấm: nhấn **Cmd + Shift + .** để hiện.
@@ -83,7 +102,7 @@ Mặc định API nghiệp vụ (Cus360, Zalo, Fanpage, gửi số, tra đơn) c
    - Windows: mở Command Prompt, gõ `ipconfig`, xem dòng IPv4 Address.
 4. Trên điện thoại cùng Wi-Fi, mở `http://<IP>:8787`, nhập mã PIN và đăng nhập bằng email của mình.
 
-## 6. Dữ liệu, sao lưu, xử lý sự cố
+## 7. Dữ liệu, sao lưu, xử lý sự cố
 
 - Mọi dữ liệu vận hành nằm trong `hub4/data/` (dữ liệu khách, trạng thái, `evidence.jsonl`). Sao lưu thư mục này ra ổ khác cuối mỗi buổi; không gửi thư mục này cho ai ngoài đội.
 - Log minh chứng cho BTC: **Tuân thủ và minh chứng → Tải log minh chứng**.

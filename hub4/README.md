@@ -61,6 +61,7 @@ hub4/
   - LLM chỉ nhận hồ sơ ẩn danh.
   - Số điện thoại chỉ lưu trong `hub4/data/` trên laptop.
 - **Đăng nhập, phân quyền:** email công ty + mật khẩu (PBKDF2-SHA256, phiên HttpOnly 12 giờ), quyền theo sơ đồ tổ chức, kiểm tra ở từng API. Chi tiết: mục 3 của hướng dẫn chạy local.
+- **Nguồn dữ liệu và đấu nối (DW1):** file BTC, Cus360 gọi ngược theo `hash_ids`, Google Sheet online theo lịch, nhập tay/dán Excel, API ngoài; ghi nhận đơn với mã NV, kênh SOP/AM, trạng thái lên tiền.
 - **Minh chứng:** mỗi bước ghi 1 dòng vào `data/evidence.jsonl`, tải được ở mục *Tuân thủ và minh chứng*.
 
 ## Việc đội cần xác nhận
