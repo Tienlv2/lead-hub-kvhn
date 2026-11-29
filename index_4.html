@@ -582,13 +582,24 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     contact: ['INTER_CONTACT_FREQ'], camPkg: ['CAM_SUBSERVICENAME', 'CON_CAM_SUBSERVICENAME'],
     camPromo: ['CAM_PRICESTATEMENTNAME', 'CON_CAM_PRICESTATEMENTNAME'], camValue: ['CAM_PRICEVAT', 'CON_CAM_PRICEVAT'],
     camPrepaid: ['CAM_PREPAIDMONTH'], camNum: ['CAM_NUM_DEVICE', 'CON_CAM_NUM'], playPkg: ['FPL_PACKAGE_NAME'],
-    playLite: ['FPL_CUS_TYPE_LITE'], playSub: ['FPL_CUS_TYPE_SUB', 'FPL_CUS_TYPE_SA']
+    playLite: ['FPL_CUS_TYPE_LITE'], playSub: ['FPL_CUS_TYPE_SUB', 'FPL_CUS_TYPE_SA', 'FPL_CUS_TYPE_SAS']
   };
+  /* Khớp tên cột linh hoạt: bỏ dấu cách, gạch dưới, ký tự lạ; chấp nhận tên theo Guideline (CON_NET_STATUS, CON_CAM_NUM…) lẫn tên theo file mẫu (CON_NET_SERVICE_STATUS, CAM_NUM_DEVICE…) */
+  function nkey(h) { return s(h).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function keyMap(headers) {
-    var norm = {}; headers.forEach(function (h) { norm[s(h).toUpperCase().replace(/\s+/g, '')] = h; });
-    var m = {};
-    Object.keys(ALIAS).forEach(function (k) {
-      for (var i = 0; i < ALIAS[k].length; i++) { var a = ALIAS[k][i].toUpperCase(); if (norm[a] != null) { m[k] = norm[a]; break; } }
+    var norm = {}, used = {}; headers.forEach(function (h) { var k = nkey(h); if (k && norm[k] == null) norm[k] = h; });
+    var m = {}, keys = Object.keys(ALIAS);
+    keys.forEach(function (k) {
+      for (var i = 0; i < ALIAS[k].length; i++) { var a = nkey(ALIAS[k][i]); if (norm[a] != null && !used[norm[a]]) { m[k] = norm[a]; used[norm[a]] = 1; break; } }
+    });
+    /* chưa khớp: thử tên cột chứa phần lõi của bí danh (bỏ tiền tố CON/CUS/NET…), lõi đủ dài để tránh nhầm */
+    keys.forEach(function (k) {
+      if (m[k]) return;
+      for (var i = 0; i < ALIAS[k].length && !m[k]; i++) {
+        var core = nkey(ALIAS[k][i]).replace(/^(CON|CUS|NET|INF|INTER|CAM|FPL)/, '');
+        if (core.length < 7) continue;
+        Object.keys(norm).some(function (h) { if (!used[norm[h]] && h.indexOf(core) > -1) { m[k] = norm[h]; used[norm[h]] = 1; return true; } return false; });
+      }
     });
     return m;
   }
