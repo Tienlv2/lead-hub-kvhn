@@ -29,11 +29,11 @@
   ];
   /* 5 phòng ban, khớp 5 tầng kiến trúc và sơ đồ tổ chức */
   var DEPTS = [
-    { key: 'data', name: 'Phòng Dữ liệu & Phân tích', short: 'Dữ liệu & Phân tích', tier: 'Tầng 1–2', dws: ['DW1', 'DW2'], role: 'ops', prop: 'server', job: 'Làm sạch 20.000+ khách, chấm điểm 4 nghiệp vụ, chọn đợt' },
-    { key: 'mkt', name: 'Phòng Marketing số', short: 'Marketing số', tier: 'Tầng 3', dws: ['DW3', 'DW4'], role: 'cs', prop: 'phone', job: 'Soạn tin theo phân khúc, gửi Zalo, đăng Fanpage' },
-    { key: 'sale', name: 'Phòng Kinh doanh', short: 'Kinh doanh', tier: 'Tầng 4', dws: ['DW5', 'DW6'], role: 'sale', prop: 'chart', job: 'Kịch bản từng khách, giao khách, gọi chốt, lên đơn SOP/AM' },
-    { key: 'tech', name: 'Phòng Kỹ thuật', short: 'Kỹ thuật (kiêm tư vấn)', tier: 'Tầng 4 · tư vấn, lắp đặt', dws: [], role: 'tech', prop: 'tools', job: 'Vận hành máy chủ localhost; tư vấn kỹ thuật khách Wi-Fi 7, Camera (DW6 giao); nhận lịch lắp sau chốt' },
-    { key: 'ctrl', name: 'Phòng Kiểm soát & Báo cáo', short: 'Kiểm soát & Báo cáo', tier: 'Tầng 5', dws: ['DW7', 'DW8'], role: 'lead', prop: 'shield', job: 'Chặn vi phạm, trần credit, bảng điểm, log minh chứng' }
+    { key: 'data', name: 'Phòng Dữ liệu & Phân tích', short: 'Dữ liệu & Phân tích', tier: 'Nhóm 1–2', dws: ['DW1', 'DW2'], role: 'ops', prop: 'server', job: 'Làm sạch 20.000+ khách, chấm điểm 4 nghiệp vụ, chọn đợt' },
+    { key: 'mkt', name: 'Phòng Marketing số', short: 'Marketing số', tier: 'Nhóm 3', dws: ['DW3', 'DW4'], role: 'cs', prop: 'phone', job: 'Soạn tin theo phân khúc, gửi Zalo, đăng Fanpage' },
+    { key: 'sale', name: 'Phòng Kinh doanh', short: 'Kinh doanh', tier: 'Nhóm 4', dws: ['DW5', 'DW6'], role: 'sale', prop: 'chart', job: 'Kịch bản từng khách, giao khách, gọi chốt, lên đơn SOP/AM' },
+    { key: 'tech', name: 'Phòng Kỹ thuật', short: 'Kỹ thuật (kiêm tư vấn)', tier: 'Nhóm 4 · tư vấn, lắp đặt', dws: [], role: 'tech', prop: 'tools', job: 'Vận hành máy chủ localhost; tư vấn kỹ thuật khách Wi-Fi 7, Camera (DW6 giao); nhận lịch lắp sau chốt' },
+    { key: 'ctrl', name: 'Phòng Kiểm soát & Báo cáo', short: 'Kiểm soát & Báo cáo', tier: 'Nhóm 5', dws: ['DW7', 'DW8'], role: 'lead', prop: 'shield', job: 'Chặn vi phạm, trần credit, bảng điểm, log minh chứng' }
   ];
   var N = 0;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

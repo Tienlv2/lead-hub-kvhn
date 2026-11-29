@@ -63,6 +63,8 @@ hub4/
 - **Đăng nhập, phân quyền:** email công ty + mật khẩu (PBKDF2-SHA256, phiên HttpOnly 12 giờ), quyền theo sơ đồ tổ chức, kiểm tra ở từng API. Chi tiết: mục 3 của hướng dẫn chạy local.
 - **Nguồn dữ liệu và đấu nối (DW1):** file BTC, Cus360 gọi ngược theo `hash_ids`, Google Sheet online theo lịch, nhập tay/dán Excel, API ngoài; ghi nhận đơn với mã NV, kênh SOP/AM, trạng thái lên tiền.
 - **Kiến trúc và luồng dữ liệu:** trang sơ đồ 6 tầng (Đầu vào, Lõi suy luận, Bộ công cụ, Bộ nhớ, An toàn và kiểm soát, Quan sát) có đường dữ liệu chạy, số liệu thật tự cập nhật 5 giây/lần, dòng truy vết từng sự kiện qua các tầng; bản trình diễn có nút chạy thử 1 vòng.
+- **Chống chèn lệnh (prompt injection):** câu khách nói được bọc là dữ liệu; câu có dấu hiệu "bỏ qua hướng dẫn", "bây giờ bạn là…" bị DW7 chặn, không gửi LLM.
+- **Tên hiển thị:** ở chỗ hẹp và trong phòng chat dùng tên tài khoản theo email (Lê Văn Tiến → TienLv2).
 - **Minh chứng:** mỗi bước ghi 1 dòng vào `data/evidence.jsonl`, tải được ở mục *Tuân thủ và minh chứng*.
 
 ## Việc đội cần xác nhận
