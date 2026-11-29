@@ -65,9 +65,9 @@
     khong_nghe: ['Không nghe máy', 'gray', false], tu_choi: ['Từ chối', 'bad', false], sai_so: ['Sai số, thuê bao', 'bad', false],
     khieu_nai: ['Khiếu nại, chuyển DVKH', 'bad', false]
   };
-  var ROSTER_VER = 7;
+  var ROSTER_VER = 8;
   var ROSTER = [
-    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
+    { id: 'u1', name: 'Lê Văn Tiến', role: 'lead', title: 'Chỉ huy · toàn quyền hệ thống, chịu trách nhiệm cuối', photo: 'tienlv2', email: 'tienlv2@fpt.com' },
     { id: 'u2', name: 'Nguyễn Thị Quyên', role: 'sale', title: 'Phụ trách Phòng Kinh doanh · ca sáng', photo: 'quyennt79', email: 'quyennt79@fpt.com' },
     { id: 'u3', name: 'Phạm Tuấn Lộc', role: 'tech', title: 'Phụ trách Phòng Kỹ thuật · vận hành localhost, tư vấn Wi-Fi 7, Camera', photo: 'locpt9', email: 'locpt9@fpt.com', extra: ['config', 'audit'] },
     { id: 'u4', name: 'Đinh Hữu Cường', role: 'sale', title: 'Sale chốt đơn · ca chiều', photo: 'cuongdh14', email: 'cuongdh14@fpt.com' },
@@ -504,6 +504,8 @@
 
   P.settings = function (patch) {
     var c = this.S.cfg;
+    if (patch && patch.perms) patch.perms.lead = PERMS.map(function (x) { return x[0]; });
+    if (patch && Array.isArray(patch.roster)) { patch.roster.forEach(function (u) { if (u.id === 'u1') u.role = 'lead'; }); }
     if (patch && Array.isArray(patch.roster)) { var okP = PERMS.map(function (x) { return x[0]; }).filter(function (k) { return k !== 'users'; }); patch.roster.forEach(function (u) { u.extra = Array.isArray(u.extra) ? u.extra.filter(function (k, i, a) { return okP.indexOf(k) > -1 && a.indexOf(k) === i; }) : []; }); }
     Object.keys(patch || {}).forEach(function (k) { if (k in c) c[k] = patch[k]; });
     if (patch && 'kill' in patch) this.say('DW7', patch.kill ? 'Chỉ huy bật công tắc DỪNG: mọi lượt gọi LLM bị từ chối.' : 'Chỉ huy mở lại LLM.', { kind: patch.kill ? 'bad' : 'ok' });
@@ -517,7 +519,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.reveal && opt.reveal === x.sale ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked };
     });
     var top = [];
     if (this.items.length && opt.top) {
@@ -550,7 +552,7 @@
     var l = String(login || '').trim().toLowerCase(); if (!l) return null;
     return this.S.cfg.roster.filter(function (u) { var e = String(u.email || '').toLowerCase(); return e === l || (e.split('@')[0] === l && l.indexOf('@') < 0); })[0] || null;
   };
-  P.publicUser = function (u) { return u ? { id: u.id, name: u.name, role: u.role, title: u.title, photo: u.photo, email: u.email, extra: (u.extra || []).slice(), perms: (this.S.cfg.perms[u.role] || []).concat((u.extra || []).filter(function (p) { return (this.S.cfg.perms[u.role] || []).indexOf(p) < 0; }, this)) } : null; };
+  P.publicUser = function (u) { return u ? { id: u.id, name: u.name, role: u.role, title: u.title, photo: u.photo, email: u.email, extra: (u.extra || []).slice(), perms: u.role === 'lead' ? PERMS.map(function (x) { return x[0]; }) : (this.S.cfg.perms[u.role] || []).concat((u.extra || []).filter(function (p) { return (this.S.cfg.perms[u.role] || []).indexOf(p) < 0; }, this)) } : null; };
   P.can = function (uid, perm) { var u = this.S.cfg.roster.filter(function (x) { return x.id === uid; })[0]; return !!(u && this.S.cfg.perms[u.role] && this.S.cfg.perms[u.role].indexOf(perm) > -1); };
   P._hash = function (pw, salt, iter) { return this.ad.hash ? this.ad.hash(pw, salt, iter) : H.pbkdf2Hex(pw, salt, iter); };
   P._salt = function () { if (this.ad.randomHex) return this.ad.randomHex(16); var s = ''; for (var i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16); return s; };

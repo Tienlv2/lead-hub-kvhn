@@ -39,7 +39,7 @@ Mỗi thành viên đăng nhập bằng **email công ty**, mật khẩu mặc �
 
 | Thành viên | Email | Vai trò | Được dùng |
 |---|---|---|---|
-| Lê Văn Tiến | tienlv2@fpt.com | Chỉ huy | Toàn bộ, kể cả Quản trị, ngân sách, đặt lại mật khẩu |
+| Lê Văn Tiến | tienlv2@fpt.com | Chỉ huy | Toàn quyền (không thể bị bỏ quyền): Quản trị, ngân sách, đặt lại mật khẩu, xem đủ số mọi khách. Tài khoản dùng khi trình bày |
 | Trần Hồng Vân | vanth2@fpt.com | Vận hành dữ liệu | Dữ liệu, tạo đợt, bật/tắt DW, xem log |
 | Lê Thị Thúy | thuylt17@fpt.com | Nội dung, CSKH | Soạn, duyệt, gửi nội dung; bàn chốt; xem log |
 | Nguyễn Thị Quyên | quyennt79@fpt.com | Phụ trách Kinh doanh | Bàn chốt đơn (khách của mình) |
