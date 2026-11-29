@@ -36,7 +36,7 @@
   /* Tên cột có thể khác nhau giữa sheet mô tả và dữ liệu thật: chấp nhận nhiều bí danh */
   var ALIAS = {
     id: ['CUS_ID'], age: ['CUS_AGE'], gender: ['CUS_GENDER'], type: ['CUSTYPE', 'CUS_TYPE'],
-    sport: ['CUS_INTENT_SPORT'], camDev: ['CUS_CAM_DEVICE'], loyPts: ['CUS_LOYALTY_POINTS', 'CUS_LOYALTY_'],
+    sport: ['CUS_INTENT_SPORT'], camDev: ['CUS_CAM_DEVICE'], camIntent: ['CUS_CAM_INTENT'], complain: ['CNT_COMPLAIN_REQ', 'CNT_COMPLAIN'], loyPts: ['CUS_LOYALTY_POINTS', 'CUS_LOYALTY_'],
     loyRank: ['CUS_LOYALTY_RANK'], csatLast: ['CSAT_GAN_NHAT'], csatMin: ['CSAT_NHO_NHAT'],
     netSt: ['CON_NET_SERVICE_STATUS', 'CON_NET_STATUS'], playSt: ['CON_FPLAY_SERVICE_STATUS', 'CON_FPLAY_STATUS'],
     camSt: ['CON_CAM_SERVICE_STATUS', 'CON_CAM_STATUS'], outDate: ['CON_NET_OUT_DATE'], netPrice: ['CON_NET_MAX_PRICE'],
@@ -80,6 +80,14 @@
     var m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(t); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
     return t.slice(0, 10);
   }
+  /* CON_HAS_PLAN_OUT: file mẫu ghi Cao/Trung bình/Không; file thật HNI ghi Có/Không ("Có" = dự kiến rời mạng) */
+  function planOutOf(v) {
+    var t = s(v).toLowerCase(); if (!t) return 'Không';
+    if (/cao|high/.test(t)) return 'Cao';
+    if (/trung bình|trung binh|medium/.test(t)) return 'Trung bình';
+    if (/(^|,\s*)(có|co|yes|1)(\s*,|$)/.test(t)) return 'Cao';
+    return 'Không';
+  }
   function normalize(row, km) {
     var g = function (k) { return km[k] ? row[km[k]] : undefined; };
     var netSt = s(g('netSt')), playSt = s(g('playSt')), camSt = s(g('camSt'));
@@ -95,7 +103,7 @@
       type: s(g('type')) || 'Cá nhân',
       biz: has(g('type'), 'tổ chức') || has(g('type'), 'kinh doanh'),
       sport: n(g('sport')) > 0,
-      camDev: n(g('camDev')),
+      camDev: n(g('camDev')), camIntent: n(g('camIntent')),
       loyPts: n(g('loyPts')),
       rank: (s(g('loyRank')) || 'NA').toUpperCase(),
       csatLast: n(g('csatLast')), csatMin: n(g('csatMin')),
@@ -110,7 +118,9 @@
       modemNew: !!modem && NEW_MODEM.test(modem),
       dl: n(g('dl')), ul: n(g('ul')),
       outType: list(g('outType')), subs: list(g('subs')),
-      planOut: s(g('planOut')) || 'Không',
+      planOut: planOutOf(g('planOut')),
+      payStop: has(netSt, 'ngưng vì lý do thanh toán'),
+      complain: n(g('complain')),
       dropHigh: /thường xuyên|rời phiên cao/.test(drop),
       wifiReady: /(^|,\s*)READY/.test(wifi) || wifi === 'READY',
       wifiSoon: wifi.indexOf('UPCOMING') > -1,
@@ -124,7 +134,7 @@
   }
 
   /* ---------- DW Phân tích: chấm điểm theo nghiệp vụ ---------- */
-  var RANKW = { PLATINUM: 12, GOLD: 8, SILVER: 4 };
+  var RANKW = { DIAMOND: 14, PLATINUM: 12, GOLD: 8, SILVER: 4 };
   function score(c, opt) {
     opt = opt || {};
     var out = {}, why = {};
@@ -142,6 +152,7 @@
       add('CAMERA', c.cam === 'left' ? 26 : 32, c.cam === 'left' ? 'Từng dùng Camera FPT, đã ngưng' : 'Có Internet, chưa có Camera FPT');
       if (c.biz) add('CAMERA', 18, 'Tổ chức, hộ kinh doanh');
       if (c.camDev > 0) add('CAMERA', Math.min(20, c.camDev * 7), 'Đã có ' + c.camDev + ' thiết bị camera kết nối mạng');
+      if (c.camIntent >= 4) add('CAMERA', Math.min(20, (c.camIntent - 3) * 5), 'Tín hiệu quan tâm camera mức ' + c.camIntent);
       if (rk) add('CAMERA', Math.round(rk * 0.7), 'Hạng ' + c.rank);
     }
     // Wi-Fi 7: hạ tầng sẵn sàng, mạng rớt, modem đời cũ
@@ -158,8 +169,13 @@
       if (c.planOut === 'Cao') add('GIU_CHAN', 55, 'Dự báo rời mạng mức cao');
       else if (c.planOut === 'Trung bình') add('GIU_CHAN', 38, 'Dự báo rời mạng mức trung bình');
       if (c.remain != null && c.remain <= 1 && c.billing === 0) add('GIU_CHAN', 24, 'Sắp hết thời gian sử dụng, chưa trả trước');
+      if (c.payStop) add('GIU_CHAN', 30, 'Có hợp đồng đang ngưng vì lý do thanh toán');
       if (out.GIU_CHAN && c.dropHigh) add('GIU_CHAN', 8, 'Chất lượng mạng chưa ổn định');
-    } else if (c.net === 'left' && c.outDate) {
+    } else if (c.payStop && c.net !== 'none') {
+      add('GIU_CHAN', 45, 'Đang ngưng dịch vụ vì lý do thanh toán: khôi phục');
+      if (rk) add('GIU_CHAN', rk, 'Hạng ' + c.rank);
+    }
+    if (c.net === 'left' && c.outDate && !c.payStop) {
       var months = opt.today ? (Date.parse(opt.today) - Date.parse(c.outDate)) / 2.63e9 : 12;
       if (months >= 0 && months <= 24) add('GIU_CHAN', months <= 6 ? 40 : 28, 'Rời mạng ' + Math.max(1, Math.round(months)) + ' tháng trước');
       if (out.GIU_CHAN && rk) add('GIU_CHAN', rk, 'Hạng ' + c.rank);
@@ -168,6 +184,7 @@
     var excl = null;
     if (c.csatBad) excl = 'CSAT mức 1–2: BTC không ghi nhận';
     else if (!c.id) excl = 'Thiếu mã khách hàng';
+    else if (c.complain >= 1) excl = 'Có khiếu nại gần đây: chuyển DVKH, không bán';
     else if (c.net === 'none' && c.play !== 'active' && c.cam !== 'active') excl = 'Không có hợp đồng để bán chéo';
     PRODUCT_KEYS.forEach(function (k) {
       if (!out[k]) return;
@@ -428,9 +445,9 @@
       cols.push(col);
     });
     /* tóm tắt sau chuẩn hóa: vì sao có/không có khách giữ chân */
-    var sm = { netActive: 0, netLeft: 0, netNone: 0, planHigh: 0, planMid: 0, remainLe1NoPrepay: 0, left24: 0, leftOlder: 0 }, now = Date.parse(today || new Date().toISOString().slice(0, 10));
+    var sm = { payStop: 0, complain: 0, netActive: 0, netLeft: 0, netNone: 0, planHigh: 0, planMid: 0, remainLe1NoPrepay: 0, left24: 0, leftOlder: 0 }, now = Date.parse(today || new Date().toISOString().slice(0, 10));
     rows.forEach(function (r) {
-      var c = normalize(r, km);
+      var c = normalize(r, km); if (c.payStop) sm.payStop++; if (c.complain >= 1) sm.complain++;
       if (c.net === 'active') { sm.netActive++; if (c.planOut === 'Cao') sm.planHigh++; else if (c.planOut === 'Trung bình') sm.planMid++; if (c.remain != null && c.remain <= 1 && c.billing === 0) sm.remainLe1NoPrepay++; }
       else if (c.net === 'left') { sm.netLeft++; var m = c.outDate ? (now - Date.parse(c.outDate)) / 2.63e9 : null; if (m != null && m >= 0 && m <= 24) sm.left24++; else sm.leftOlder++; }
       else sm.netNone++;
