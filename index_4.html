@@ -1543,7 +1543,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     var od = { id: o.orderId || o.regId, kind: o.regId ? 'reg_id' : 'order_id', channel: ch, product: o.product || x.best, verified: ok, value: value || +o.value || 0, t: this.now(), saleCode: o.saleCode || (su && su.saleCode) || '', src: o.src || 'ban_chot', paid: !!o.paid, paidAt: o.paid ? this.now() : null };
     x.orders.push(od); if (x.status !== 'dong_y') x.status = 'dong_y';
     if (!x.sub && x.phone) await this._submit(x);
-    this.say('DW6', (ok ? 'Đã xác minh' : 'Chưa xác minh được') + ' đơn ' + od.id + ' (lên qua ' + (ch === 'AM' ? 'AM, Affiliate marketing' : 'SOP App') + ') của khách ' + id + ' bằng API tra đơn của BTC.' + (ok ? '' : ' Sale kiểm tra lại mã.'), { kind: ok ? 'ok' : 'warn', cus: id });
+    this.say('DW6', (ok ? 'Đã xác minh' : 'Chưa xác minh được') + ' đơn ' + od.id + ' (lên qua ' + (ch === 'AM' ? 'AM, Affiliate marketing' : 'SOP App') + ') của khách ' + id + ' bằng API tra đơn của BTC.' + (ok ? '' : ' (' + bizErr(r) + ').') + (ok ? '' : ' Sale kiểm tra lại mã.'), { kind: ok ? 'ok' : 'warn', cus: id });
     this.evidence('DW6', 'verify_order', id, { order: od.id, kind: od.kind, channel: ch, verified: ok, value: od.value, saleCode: od.saleCode, paid: od.paid, src: od.src });
     if (ok && this.ad.mockOrder && x.phone) this.ad.mockOrder(x.phone);
     this._save(); return od;
@@ -1838,7 +1838,10 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
   var PII_KEY = /phone|sdt|mobile|dien_thoai|contact|name|ten|gender|gioi|email|mail|address|dia_chi|cccd|cmnd|passport|birth|ngay_sinh|age|tuoi|hash|cus_id|^id$/i;
   /* Business API BTC: HTTP 200 nhưng phải đọc status trong body (200/201/202 là thành công) */
   function bizOk(r) { var st = r && r.json && +r.json.status; return !!(r && r.ok && r.json && (st === 200 || st === 201 || st === 202)); }
-  function bizErr(r) { if (!r) return 'không phản hồi'; if (!r.status) return 'hết thời gian chờ hoặc mất mạng' + (r.text ? ' (' + String(r.text).slice(0, 80) + ')' : ''); var j = r.json || {}; return 'status ' + (j.status != null ? j.status : r.status) + (j.status_description ? ' · ' + String(j.status_description).slice(0, 120) : '') + (j.tracing_id ? ' · tracing ' + j.tracing_id : ''); }
+  function bizErr(r) { if (!r) return 'không phản hồi'; if (!r.status) return 'hết thời gian chờ hoặc mất mạng' + (r.text ? ' (' + String(r.text).slice(0, 80) + ')' : ''); var j = r.json || {}, a = j.set_attributes || {}, e = a.error && typeof a.error === 'object' ? a.error : null;
+    var why = (e && e.details && typeof e.details === 'object' ? Object.keys(e.details).map(function (k) { return e.details[k]; }).join('; ') : '') || (e && e.message) || a.message || a.Message || '';
+    var desc = String(j.status_description || ''); if (/^error$/i.test(desc) && why) desc = '';
+    return 'status ' + (j.status != null ? j.status : r.status) + (desc ? ' · ' + desc.slice(0, 140) : '') + (why ? ' · ' + String(why).slice(0, 160) : '') + (j.tracing_id ? ' · tracing ' + j.tracing_id : ''); }
   /* tìm mảng object đầu tiên trong set_attributes (cấu trúc phản hồi SOP có thể khác nhau) */
   function findArr(o, test, depth) {
     depth = depth || 0; if (!o || typeof o !== 'object' || depth > 5) return null;
