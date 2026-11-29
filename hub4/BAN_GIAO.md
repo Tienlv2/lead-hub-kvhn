@@ -1,0 +1,73 @@
+# Bàn giao: Thăng Long Hub v4 (cập nhật 30/11/2026, 00:45)
+
+File này để một phiên Claude mới (hoặc thành viên đội) nắm đủ bối cảnh và làm tiếp. **Không chứa** khóa API, mật khẩu, link tải dữ liệu hay dữ liệu khách. Mọi thứ đó chỉ nằm trên laptop đội.
+
+Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và môi trường **lead-hub-kvhn** (cho phép gọi `chungket.aithucchien.ftel.info` và `api.chungket.aithucchien.ftel.info`), rồi nhắn: *"Đọc hub4/BAN_GIAO.md rồi làm tiếp"*.
+
+## 1. Cuộc thi và mốc thời gian
+
+- Chung kết AI Thực chiến 2026, hạng mục nhóm, đội Khu vực Hà Nội (tài khoản đội trên cổng BTC: `ha-noi`).
+- **Ghi nhận kết quả: 06:00 30/11 → 10:00 03/12/2026.** Nộp bài và chốt số cùng lúc 10:00 03/12 (trễ bị trừ 10 điểm mỗi 10 phút).
+- Chấm: BGK nghiệp vụ 30% + BGK công nghệ 30% + Hiệu quả AI thực chiến 40% (kinh doanh 40, credit 50, tuân thủ 10). Công thức đã cài trong `lib/core.js → btcScore`, khớp Guideline.
+- Trình bày tối đa 10 phút, Q&A 10 phút, tối đa 15 slide nội dung. Slide: `slide_chung_ket.html` (5 câu hỏi BTC).
+- Tài liệu BTC (Đầu bài, Guideline, file mẫu, Câu hỏi BTC) ở thư mục Google Drive của đội; đã đối chiếu xong.
+
+## 2. Trạng thái hệ thống (main = `288107a`, PR #10 → #17 đã gộp)
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Bản demo GitHub Pages `index_4.html` | Chạy, dữ liệu giả lập; đây là link nộp BGK |
+| Chạy thật trên laptop (`node hub4/server.js`, `start-windows.bat`) | Đã chạy trên laptop Chỉ huy; LLM thật, API nghiệp vụ thật |
+| Kiến trúc 6 tầng, Bản đồ AI Agent, Sơ đồ quản trị (đồng bộ slide câu 4) | Xong, số liệu sống |
+| Đấu nối API BTC (bảng trong `README.md`) | Xong, đã gọi thử API thật: LLM, Cus360, order-detail, pages, fb/pages, submissions |
+| Chatbot Fanpage, theo dõi và tạm dừng chiến dịch Zalo, nút Báo sai | Xong |
+| Chống chèn lệnh vào AI, tên tài khoản ngắn (TienLv2…) | Xong |
+| Luật chấm DW2 khớp file thật HNI.xlsx | Xong (PR #17) |
+
+Lỗi lớn đã sửa trong phiên trước (để không lặp lại):
+- `act()` vẽ lại trang trước khi đọc form → Áp dụng, Lưu cài đặt, Tạo đợt không nhận giá trị mới (PR #14).
+- `GET team/submissions` chỉ cho `page_size` ≤ 100 (PR #13).
+- Business API luôn HTTP 200: phải đọc `status` trong body (200/201/202), lỗi nằm ở `set_attributes.error.details` (PR #13, #16).
+- Áp dụng chế độ Thật giờ ghi vào `hub4/.env` (`LLM_MODE`, `BIZ_MODE`) (PR #15).
+
+## 3. Dữ liệu thật HNI.xlsx (chỉ số tổng hợp)
+
+- 20.083 khách, sheet `Sheet1`, 45 cột. **71% khách (14.256) để trống hầu hết cột chi tiết** (CSAT, modem, camera, liên hệ): đặc điểm dữ liệu.
+- Khác file mẫu BTC (đã xử lý trong `lib/core.js`):
+  - `CON_HAS_PLAN_OUT` ghi **Có/Không** (mẫu ghi Cao/Trung bình) → "Có" = dự báo rời mạng cao.
+  - `CON_NET_OUT_DATE` là **số ngày Excel** (40574–46251) → `isoDate()`.
+  - Không có `CUS_CAM_DEVICE`; có **`CUS_CAM_INTENT`** (2–8, mức quan tâm camera) → cộng điểm từ mức 4.
+  - Có hạng **DIAMOND**; có **`CNT_COMPLAIN_REQ`** (60 khách ≥1 → loại khỏi bán, chuyển DVKH); 199 khách "Ngưng vì lý do thanh toán" → tín hiệu khôi phục.
+  - Cột mới chưa dùng: `FPLAY_SERVICE_TELEVISION`, `FPL_CUS_TYPE`, `FPL_NUM_DEVICE`, `CURR_NET/PAY/CAM`, `PAST_NET/PAY/CAM`.
+- Kết quả chấm sau sửa: đủ điều kiện **≈ 4.179**; Play 1.936 · Camera 1.023 · Wi-Fi 7 1.023 · **Giữ chân 197**; đợt đầu 150 khách điểm 62–93.
+- Muốn xem lại cấu trúc dữ liệu: trang **Nguồn dữ liệu và đấu nối → Hồ sơ giá trị cột** (không có PII). **Không gửi file dữ liệu cho Claude** (Guideline IV.3).
+
+## 4. Việc còn chờ
+
+1. **SOP Zalo OA, Fanpage:** `tienlv2@fpt.com` có trên SOP nhưng **0 Zalo OA, 0 Fanpage** (đã gọi API thật). Đang hỏi mentor/BTC email nào được gán OA, Fanpage. Có email đúng → Cài đặt → Lưu → **Lấy page từ SOP** → thử Zalo tới số thành viên, xem `@gender` hiển thị đúng chưa. Trong lúc chờ: chỉ dùng **Chỉ giao sale gọi điện**.
+2. **Nạp lại HNI.xlsx** trên laptop sau khi cập nhật bản #17; kiểm tra đủ điều kiện ≈ 4.179, giữ chân 197.
+3. **Tài khoản 8 người:** Chỉ huy đặt mật khẩu ban đầu ở Quản trị, mỗi người đổi ngay.
+4. **Sale dùng điện thoại:** `.env` đặt `HOST=0.0.0.0` và **bắt buộc** `ACCESS_PIN`.
+5. **03/12 10:00:** điền 11 ô `KQ` cuối `slide_chung_ket.html` (phân tích, tiếp cận, lead, đơn, CR, doanh thu, credit, credit/đơn, token/đơn, lỗi, chặn). Đề xuất chưa làm: nút "Xuất số liệu cho slide" trong Hub.
+6. Credit: trần mặc định 12 USD; muốn đạt trần điểm cao nhất cần dùng ≥ 10 USD (bậc 3). Không tạo lượt gọi vô nghĩa (Guideline cấm).
+
+## 5. Quy tắc an toàn (bắt buộc)
+
+- Không đẩy `hub4/.env`, `hub4/data/`, file HNI.xlsx lên GitHub (đã có trong `.gitignore`). Không dùng "Upload files" trên GitHub.
+- Không dán khóa API, mật khẩu cổng BTC, link S3 vào chat hay vào repo. Khóa API lấy ở cổng BTC → API & LLM → Sao chép; **không bấm "Tạo khóa mới"** (khóa cũ ngừng ngay).
+- Repo để **Public tới hết 03/12** (GitHub Pages gói miễn phí cần Public để link demo chạy). Đã quét: không có khóa, mật khẩu; số điện thoại trong repo đều là số giả lập. Sau 03/12 có thể chuyển Private.
+- Sau 03/12: xóa HNI.xlsx khỏi laptop (Tải xuống, `hub4/data`).
+
+## 6. Quy trình làm việc đã thống nhất
+
+- Mỗi thay đổi: nhánh mới → PR → **chỉ gộp khi Chỉ huy trả lời "gộp"** → chờ GitHub Pages dựng xong.
+- Sửa giao diện: chỉ sửa `hub4/web/*`, `hub4/lib/*`, `assets_v4/*.js`, rồi chạy `node hub4/build.js` để ghép ra `index_4.html` (commit cả hai).
+- Kiểm thử trước khi mở PR:
+  - Giao diện: Playwright mở `index_4.html` (đặt `sessionStorage.tlh4_uid='u1'`, `tlh4_hi='1'`), duyệt 15 trang ở iPhone 13 / 820px / 1440px, vai trò `u1` (Chỉ huy) và `u2` (Sale), không lỗi JS, không tràn ngang.
+  - Server: chép `hub4` sang thư mục tạm (đừng chạy trên `hub4/data` thật), tạo `data/state.json` có mật khẩu thử, chạy `PORT=8790 node server.js`, thử đăng nhập, tải xlsx, phân quyền 403, tạo đợt, soạn, duyệt, giao sale, gọi, gửi số, chatbot, chiến dịch.
+  - Gọi API thật trong container cần `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`.
+- Cập nhật laptop: đóng cửa sổ đen → Code → Download ZIP → giải nén thư mục mới → chép `hub4\data` và `hub4\.env` sang → `start-windows`.
+
+## 7. Đội và vai trò (tên tài khoản)
+
+TienLv2 (Chỉ huy, toàn quyền) · VanTh2 (dữ liệu, tạo đợt) · ThuyLt17 (DVKH, duyệt nội dung) · LocPt9 (kỹ thuật, máy chủ chính) · ThangCv (sale, cùng vận hành máy chủ) · QuyenNt79, HangNtt22, CuongDh14 (sale). Liên hệ BTC về dữ liệu/API: anh HungAM, chị ChauLN.
