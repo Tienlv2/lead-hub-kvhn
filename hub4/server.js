@@ -57,7 +57,7 @@ const live = {
   submit: phone => call('POST', CFG.base + '/team/submissions', { phone }, limBiz, 30000),
   submissions: async () => {
     const all = []; let page = 1;
-    for (;;) { const r = await call('GET', CFG.base + '/team/submissions?page=' + page + '&page_size=200', null, limBiz, 30000); if (!r.ok) return page === 1 ? r : { ok: true, json: { items: all } }; const it = (r.json && r.json.items) || []; all.push(...it); if (!it.length || all.length >= (r.json.total || 0) || page > 50) break; page++; }
+    for (;;) { const r = await call('GET', CFG.base + '/team/submissions?page=' + page + '&page_size=100', null, limBiz, 30000); if (!r.ok) return page === 1 ? r : { ok: true, json: { items: all } }; const it = (r.json && r.json.items) || []; all.push(...it); if (!it.length || all.length >= (r.json.total || 0) || page > 50) break; page++; }
     return { ok: true, json: { items: all, total: all.length } };
   }
 };
@@ -173,6 +173,12 @@ const ROUTES = {
   'POST /api/assign': async (req, u, me) => { need(me, 'launch'); return { n: await E.assign() }; },
   'POST /api/script': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.script(b.id); },
   'POST /api/report': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.reportWrong(b.id, b.what, b.note, H.acc(me)); },
+  'POST /api/sop/pages': async (req, u, me) => { need(me, 'config'); return E.sopPages(); },
+  'POST /api/camp/sync': async (req, u, me) => { need(me, 'launch'); return E.campSync(); },
+  'POST /api/camp/pause': async (req, u, me) => { if (!me.perms.includes('launch') && !me.perms.includes('budget')) need(me, 'launch'); const b = await json(req); return E.campPause(!!b.pause, H.acc(me)); },
+  'POST /api/fb/inbox': async (req, u, me) => { need(me, 'content'); return E.fbInbox(); },
+  'POST /api/fb/reply': async (req, u, me) => { need(me, 'content'); const b = await json(req); return E.inboxReply(b.id); },
+  'POST /api/fb/lead': async (req, u, me) => { need(me, 'content'); const b = await json(req); return E.inboxLead(b.id, H.acc(me)); },
   'POST /api/assist': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.assist(b.id, b.text); },
   'POST /api/outcome': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.outcome(b.id, b); },
   'POST /api/order': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.order(b.id, b); },
