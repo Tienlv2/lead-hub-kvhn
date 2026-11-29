@@ -48,8 +48,9 @@ Lỗi lớn đã sửa trong phiên trước (để không lặp lại):
 2. **Nạp lại HNI.xlsx** trên laptop sau khi cập nhật bản #17; kiểm tra đủ điều kiện ≈ 4.179, giữ chân 197.
 3. **Tài khoản 8 người:** Chỉ huy đặt mật khẩu ban đầu ở Quản trị, mỗi người đổi ngay.
 4. **Sale dùng điện thoại:** `.env` đặt `HOST=0.0.0.0` và **bắt buộc** `ACCESS_PIN`.
-5. **03/12 10:00:** điền 11 ô `KQ` cuối `slide_chung_ket.html` (phân tích, tiếp cận, lead, đơn, CR, doanh thu, credit, credit/đơn, token/đơn, lỗi, chặn). Đề xuất chưa làm: nút "Xuất số liệu cho slide" trong Hub.
-6. Credit: trần mặc định 12 USD; muốn đạt trần điểm cao nhất cần dùng ≥ 10 USD (bậc 3). Không tạo lượt gọi vô nghĩa (Guideline cấm).
+5. **03/12 10:00:** điền 11 ô `KQ` cuối `slide_chung_ket.html` (phân tích, tiếp cận, lead, đơn, CR, doanh thu, credit, credit/đơn, token/đơn, lỗi, chặn). Dùng **Bảng điểm BTC → Xuất số liệu cho slide → Sao chép dòng KQ**, rồi thay dòng `var KQ = …` cuối slide. Token/đơn chỉ đếm lượt gọi trong giờ thi (`llm.cTok`, ghi từ bản này trở đi; state cũ thì lấy tổng token).
+6. Credit: trần mặc định giờ là 10,5 USD (máy đã có state cũ vẫn giữ 12: vào trang Credit đặt lại 10,5). Tiêu nhiều mở trần cao hơn nhưng làm giảm E2 (đơn/USD); tối 02/12 xem **Bảng điểm BTC → So sánh bậc 2 và bậc 3** để quyết dừng ~$5–6 hay lên $10. Không tạo lượt gọi vô nghĩa (Guideline cấm).
+7. Gửi lead: mặc định "Quan tâm hoặc đồng ý". Có thêm lựa chọn "Quan tâm, đồng ý hoặc hẹn gọi lại". Khách khiếu nại không bao giờ bị gửi số (kể cả chế độ "mọi khách nghe máy").
 
 ## 5. Quy tắc an toàn (bắt buộc)
 
