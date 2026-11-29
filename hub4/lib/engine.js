@@ -375,9 +375,13 @@
   P.sopPages = async function () {
     var c = this.S.cfg; if (!c.sopEmail) throw new Error('Nhập email FTEL đã kết nối SOP trước');
     var z = await this.ad.biz('ai_thuc_chien/pages', { email: c.sopEmail }), f = await this.ad.biz('ai_thuc_chien/fb/pages', { email: c.sopEmail });
-    var norm = function (r) { var a = bizOk(r) ? findArr(r.json.set_attributes, function (o) { return pick(o, /^(id|page_id)$/i) != null; }) : null; return (a || []).map(function (o) { return { id: String(pick(o, /^(id|page_id)$/i)), name: String(pick(o, /(^name$|page_name|title|display)/i) || pick(o, /name/i) || '') }; }); };
+    var IDRE = /^(id|page_?id|pageid|fb_?page_?id|oa_?id|zalo_?id|zalo_?page_?id)$/i;
+    var idOf = function (o) { var v = pick(o, IDRE); return v != null ? v : pick(o, /(^|_)id$/i); };
+    var norm = function (r) { var a = bizOk(r) ? findArr(r.json.set_attributes, function (o) { return idOf(o) != null; }) : null; return (a || []).map(function (o) { return { id: String(idOf(o)), name: String(pick(o, /(^name$|page_?name|oa_?name|title|display)/i) || pick(o, /name/i) || '') }; }); };
     var out = { zalo: norm(z), fb: norm(f), zaloErr: bizOk(z) ? null : bizErr(z), fbErr: bizOk(f) ? null : bizErr(f) };
     var live = !!(this.ad.mode && this.ad.mode.biz === 'live'); out.live = live;
+    if (!out.zaloErr && !out.zalo.length) out.zaloHint = 'SOP trả 0 Zalo OA cho ' + c.sopEmail + ': email chưa được gán OA đủ điều kiện tạo chiến dịch trên portal-sop.fpt.vn (SOP DVKH). Nhờ quản trị OA gán, hoặc dùng email đã kết nối.';
+    if (!out.fbErr && !out.fb.length) out.fbHint = 'SOP trả 0 Fanpage cho ' + c.sopEmail + ': email chưa kết nối hoặc chưa được chia sẻ Fanpage trên portal-sop.fpt.vn (SOP Chat).';
     if (!live) { out.note = 'API nghiệp vụ đang GIẢ LẬP: đây là page mẫu, không điền vào cấu hình. Chuyển "Thật", bấm Áp dụng rồi lấy lại.'; this._save(); return out; }
     /* đang thật: thay mã giả lập cũ (nếu từng bị điền) bằng page thật khi chỉ có 1 page */
     var MOCKZ = ['362'], MOCKF = ['104512345678901'];
