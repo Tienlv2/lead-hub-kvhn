@@ -304,7 +304,7 @@ details.help summary{cursor:pointer;font-weight:600}
 /* màn chào */
 body.wl-open{overflow:hidden}
 .welcome{position:fixed;inset:0;z-index:90;background:var(--space);color:#E7EDF6;overflow-y:auto;display:flex;justify-content:center;padding:24px 16px}
-.wl-in{max-width:1040px;width:100%;position:relative;text-align:center;animation:aiIn .45s both}
+.wl-in{max-width:1040px;width:100%;position:relative;padding-top:48px;text-align:center;animation:aiIn .45s both}
 .wl-x{position:absolute;right:0;top:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:6px 12px;z-index:2}
 .wl-poster{display:block;width:100%;max-width:760px;height:auto;max-height:34vh;object-fit:cover;object-position:center 30%;border-radius:16px;margin:0 auto 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
 .welcome h2{font-size:32px;line-height:1.2;margin:8px 0;color:#fff}
@@ -2923,7 +2923,6 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     var sm = V.summary || { total: 0, eligible: 0, combo: 0 }, k = V.kpi;
     var w = document.createElement('div'); w.className = 'welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Chào mừng');
     w.innerHTML = '<div class="wl-in"><button class="wl-x" data-act="wl-close" aria-label="Đóng">Bỏ qua ✕</button>' +
-      '<img class="wl-poster" src="' + ASSET + 'doi-hn.jpg" alt="Đội AI Hà Nội, Hào khí Thăng Long" width="1672" height="941">' +
       '<div class="ah-k" style="text-align:center">✨ Thăng Long Hub v4 · Chung kết AI Thực chiến 2026</div><h2>Xin chào đội Hà Nội,<br><span class="ai-grad-t">8 Digital Worker đã sẵn sàng</span></h2>' +
       '<p>Dữ liệu số làm sạch tệp, Phân tích số chấm điểm, Nội dung số soạn tin, Tiếp cận số gửi Zalo, Tư vấn số kèm sale, Điều phối số giao khách, Kiểm soát số giữ luật và ngân sách, Thư ký số báo cáo.</p>' + botRow(V, 48) +
       '<div class="wl-stats"><div><b>' + fmt(sm.total) + '</b><span>khách đã phân tích</span></div><div><b>' + fmt(sm.eligible) + '</b><span>khách đủ điều kiện</span></div><div><b>' + fmt(sm.combo) + '</b><span>khách bán được combo</span></div><div><b>' + fmt(k.orders) + '</b><span>đơn đã chốt</span></div><div><b>' + usd(V.budget.spent) + '</b><span>credit đã dùng</span></div></div>' +
