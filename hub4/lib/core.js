@@ -391,6 +391,34 @@
     ['sport', 'Quan tâm thể thao', 'nen_co'], ['camDev', 'Đã có thiết bị camera', 'nen_co'], ['type', 'Cá nhân hay hộ kinh doanh', 'nen_co'],
     ['loyRank', 'Hạng thành viên', 'nen_co'], ['dl', 'Lưu lượng tải xuống', 'nen_co'], ['nService', 'Số dịch vụ đang dùng', 'nen_co']
   ];
+  /* Hồ sơ giá trị cột: giá trị phổ biến của từng cột phân loại (không gồm mã khách, tuổi, giới tính) để đối chiếu luật chấm với dữ liệu thật */
+  function profile(rows, today) {
+    if (!rows || !rows.length) return null;
+    var km = keyMap(Object.keys(rows[0])), skip = { id: 1, age: 1, gender: 1 }, cols = [];
+    Object.keys(ALIAS).forEach(function (k) {
+      if (skip[k] || !km[k]) return;
+      var cnt = {}, blank = 0, nums = [], allNum = true;
+      rows.forEach(function (r) {
+        var v = r[km[k]]; if (v == null || String(v).trim() === '') { blank++; return; }
+        var t = String(v).trim().slice(0, 40); cnt[t] = (cnt[t] || 0) + 1;
+        var x = Number(String(v).replace(',', '.')); if (isNaN(x)) allNum = false; else nums.push(x);
+      });
+      var keys = Object.keys(cnt), col = { key: k, col: km[k], distinct: keys.length, blank: blank };
+      if (k === 'outDate') { var y = {}; keys.forEach(function (t) { var yy = t.slice(0, 4); y[yy] = (y[yy] || 0) + cnt[t]; }); col.top = Object.keys(y).sort().map(function (yy) { return [yy, y[yy]]; }); }
+      else if (allNum && keys.length > 12) { nums.sort(function (a, b) { return a - b; }); col.num = [nums[0], nums[Math.floor(nums.length / 2)], nums[nums.length - 1]]; }
+      else col.top = keys.sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 8).map(function (t) { return [t, cnt[t]]; });
+      cols.push(col);
+    });
+    /* tóm tắt sau chuẩn hóa: vì sao có/không có khách giữ chân */
+    var sm = { netActive: 0, netLeft: 0, netNone: 0, planHigh: 0, planMid: 0, remainLe1NoPrepay: 0, left24: 0, leftOlder: 0 }, now = Date.parse(today || new Date().toISOString().slice(0, 10));
+    rows.forEach(function (r) {
+      var c = normalize(r, km);
+      if (c.net === 'active') { sm.netActive++; if (c.planOut === 'Cao') sm.planHigh++; else if (c.planOut === 'Trung bình') sm.planMid++; if (c.remain != null && c.remain <= 1 && c.billing === 0) sm.remainLe1NoPrepay++; }
+      else if (c.net === 'left') { sm.netLeft++; var m = c.outDate ? (now - Date.parse(c.outDate)) / 2.63e9 : null; if (m != null && m >= 0 && m <= 24) sm.left24++; else sm.leftOlder++; }
+      else sm.netNone++;
+    });
+    return { rows: rows.length, cols: cols, retention: sm };
+  }
   function colCheck(headers) {
     var km = keyMap(headers || []);
     return FIELD_INFO.map(function (f) { return { key: f[0], label: f[1], level: f[2], col: km[f[0]] || null, alias: ALIAS[f[0]][0] }; });
@@ -415,7 +443,7 @@
     AUTH: AUTH, pbkdf2Hex: pbkdf2Hex, pwRule: pwRule,
     PRODUCTS: PRODUCTS, PRODUCT_KEYS: PRODUCT_KEYS, DEFAULT_PRICE: DEFAULT_PRICE, HEAD: HEAD,
     keyMap: keyMap, normalize: normalize, score: score, analyze: analyze, summary: summary, pickWave: pickWave,
-    compliance: compliance, injection: injection, acc: acc, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
+    compliance: compliance, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
     parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy
   };
 });

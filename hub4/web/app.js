@@ -338,6 +338,18 @@
   /* ---------- 3. Dữ liệu và phân tích ---------- */
   /* ---------- Nguồn dữ liệu và đấu nối (DW1) ---------- */
   function csvHref(head) { return 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + head.join(',') + '\n'); }
+  /* Hồ sơ giá trị cột: để đối chiếu luật chấm DW2 với dữ liệu thật (không có mã khách, tuổi, giới tính, SĐT) */
+  function profCard(V) {
+    var P = V.data && V.data.profile; if (!P) return '';
+    var R = P.retention, row = function (c) {
+      var v = c.top ? c.top.map(function (t) { return '<span class="pv">' + esc(t[0]) + ' <b>' + fmt(t[1]) + '</b></span>'; }).join(' ') : c.num ? 'số: nhỏ nhất <b>' + c.num[0] + '</b> · giữa <b>' + c.num[1] + '</b> · lớn nhất <b>' + c.num[2] + '</b>' : '';
+      return '<tr><td class="mono small nowrap">' + esc(c.col) + '</td><td class="num">' + fmt(c.distinct) + '</td><td class="num">' + fmt(c.blank) + '</td><td class="small">' + v + '</td></tr>';
+    };
+    return '<div class="card" style="margin-top:14px"><h3>Hồ sơ giá trị cột (đối chiếu luật chấm DW2)<span class="sp"></span>' + chip(fmt(P.rows) + ' dòng', 'gray') + '</h3>' +
+      '<p class="small muted" style="margin:0 0 8px">Giá trị phổ biến nhất của từng cột phân loại; không có mã khách, tuổi, giới tính, số điện thoại. Dùng để kiểm tra luật chấm có khớp cách BTC ghi dữ liệu.</p>' +
+      '<div class="row small" style="gap:6px;margin-bottom:10px"><b>Giữ chân:</b>' + chip('Internet đang dùng ' + fmt(R.netActive), 'info') + chip('đã rời ' + fmt(R.netLeft), 'info') + chip('chưa dùng ' + fmt(R.netNone), 'gray') + chip('dự báo rời "Cao" ' + fmt(R.planHigh), R.planHigh ? 'ok' : 'bad') + chip('"Trung bình" ' + fmt(R.planMid), R.planMid ? 'ok' : 'bad') + chip('còn ≤1 tháng, chưa trả trước ' + fmt(R.remainLe1NoPrepay), R.remainLe1NoPrepay ? 'ok' : 'bad') + chip('rời ≤24 tháng ' + fmt(R.left24), R.left24 ? 'ok' : 'bad') + chip('rời >24 tháng hoặc không ngày ' + fmt(R.leftOlder), 'gray') + '</div>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>Cột</th><th>Số giá trị</th><th>Trống</th><th>Giá trị phổ biến (số khách)</th></tr></thead><tbody>' + P.cols.map(row).join('') + '</tbody></table></div></div>';
+  }
   function vSource(V) {
     var D = V.data || {}, sm = V.summary, src = V.src, srcs = D.sources || [], c3 = D.c360 || {}, sv = API.server, canD = can(V, 'data'), canS = can(V, 'sell');
     var nG = srcs.filter(function (x) { return x.kind === 'gsheet' || x.kind === 'csv'; }).length, nA = srcs.filter(function (x) { return x.kind === 'api'; }).length;
@@ -378,7 +390,7 @@
     var LOGK = { file: 'File', gsheet: 'Google Sheet', csv: 'CSV online', api: 'API ngoài', manual: 'Nhập tay' }, LOGP = { customers: 'Khách', orders: 'Đơn hàng' };
     var log = '<div class="card"><h3>Lịch sử nạp</h3>' + ((D.ingest || []).length ? '<div class="tbl-wrap"><table><thead><tr><th>Lúc</th><th>Nguồn</th><th>Loại</th><th class="num">Dòng</th><th class="num">Thêm</th><th>Ghi chú</th></tr></thead><tbody>' + D.ingest.map(function (e) { return '<tr><td class="small">' + hhmm(e.t) + '</td><td><b>' + esc(e.name) + '</b><br><span class="small muted">' + esc(LOGK[e.kind] || e.kind) + '</span></td><td>' + chip(LOGP[e.purpose] || e.purpose, 'gray') + '</td><td class="num">' + fmt(e.rows) + '</td><td class="num">' + (e.ok ? fmt(e.added == null ? e.rows : e.added) : chip('Lỗi', 'bad')) + '</td><td class="small">' + esc(e.note || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:14px">Chưa có lượt nạp nào.</div>') + '</div>';
     return '<div class="page-h"><div><h2>Nguồn dữ liệu và đấu nối (DW1)</h2><p>Một nơi quản lý mọi nguồn vào hệ thống: file BTC, Google Sheet online, nhập tay, Cus360 và API ngoài. Mỗi lượt nạp đều ghi log minh chứng.</p></div></div>' +
-      flow + '<div class="grid g2" style="margin-top:14px">' + c360 + colCard + '</div><div style="margin-top:14px">' + online + '</div><div class="grid g2" style="margin-top:14px">' + manual + log + '</div>';
+      flow + '<div class="grid g2" style="margin-top:14px">' + c360 + colCard + '</div>' + profCard(V) + '<div style="margin-top:14px">' + online + '</div><div class="grid g2" style="margin-top:14px">' + manual + log + '</div>';
   }
   function vData(V) {
     var sm = V.summary, c = V.cfg;

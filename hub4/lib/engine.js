@@ -731,9 +731,10 @@
     this._save(); return { asked: miss.length, found: found };
   };
   P.dataView = function () {
+    if (this.rows && this.rows.length && this._profRows !== this.rows) { this._profRows = this.rows; try { this._prof = H.profile(this.rows, new Date(this.now()).toISOString().slice(0, 10)); } catch (e) { this._prof = null; } }
     var cus = Object.values(this.S.cus), c360 = { asked: cus.length, phone: 0, info: 0, missing: 0 };
     cus.forEach(function (x) { if (x.phone) c360.phone++; else if (x.status === 'thieu_sdt') c360.missing++; if (x.c360) c360.info++; });
-    return { sources: (this.S.sources || []).map(function (x) { return Object.assign({}, x, { kindName: SRC_KIND[x.kind], purposeName: SRC_PURPOSE[x.purpose], schedName: SCHED[x.sched] }); }), ingest: (this.S.ingest || []).slice(0, 30), cols: H.colCheck((this.S.src && this.S.src.headers) || []), c360: c360, kinds: SRC_KIND, purposes: SRC_PURPOSE, scheds: SCHED, orderCols: H.ORDER_ALIAS };
+    return { profile: this._prof || null, sources: (this.S.sources || []).map(function (x) { return Object.assign({}, x, { kindName: SRC_KIND[x.kind], purposeName: SRC_PURPOSE[x.purpose], schedName: SCHED[x.sched] }); }), ingest: (this.S.ingest || []).slice(0, 30), cols: H.colCheck((this.S.src && this.S.src.headers) || []), c360: c360, kinds: SRC_KIND, purposes: SRC_PURPOSE, scheds: SCHED, orderCols: H.ORDER_ALIAS };
   };
   function pickArray(json, path) {
     var v = json; if (path) String(path).split('.').forEach(function (k) { if (v != null) v = v[k]; });

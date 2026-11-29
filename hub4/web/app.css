@@ -502,3 +502,4 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
 .inbox{display:flex;flex-direction:column;gap:8px;max-height:620px;overflow:auto}
 .ib{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface2)}
 .ib-t{margin:6px 0;font-size:13.5px}.ib-r{background:var(--info-bg);border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
+.pv{display:inline-block;background:var(--gray-bg);border-radius:6px;padding:1px 6px;margin:1px 2px;white-space:nowrap}
