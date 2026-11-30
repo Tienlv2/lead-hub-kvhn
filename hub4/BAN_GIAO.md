@@ -132,4 +132,9 @@ Chỗ nối 2 bên:
 - Bảng kênh lấy kênh từ `UTM_Source`.
 - Lead ngoài giao thẳng cho người nhận cũng được gửi email.
 
-**Phạm vi email (Chỉ huy chốt 30/11):** email giao việc chỉ dùng cho **dữ liệu nguồn ngoài** (file lead website, Ads không có CUS_ID; lead ngoài; khách Fanpage). **Khách thuộc tệp dữ liệu BTC không gửi email**, sale xem số trên Hub như cũ (Guideline IV.3). File lead trên Drive chứa dữ liệu khách của đội: xóa hoặc tắt chia sẻ sau 03/12.
+**Nội dung email (Chỉ huy chốt 30/11):**
+- **Lead nguồn ngoài** (file lead website, Ads không có CUS_ID; lead ngoài; khách Fanpage): email đầy đủ theo mẫu của mentor. Gửi qua Gmail; muốn dùng email công ty thì đổi `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` trong `.env` sang máy chủ SMTP của FPT.
+- **Khách tệp dữ liệu BTC:** email chỉ có mã khách, đợt, nghiệp vụ, điểm, lý do DW2 chọn, hạn liên hệ và link mở Bàn chốt đơn. **Không có SĐT, họ tên, địa chỉ** (Guideline IV.3). Địa chỉ Hub trong link đặt ở Cài đặt → Email giao việc; để trống thì Hub tự lấy IP mạng nội bộ của laptop.
+- **Kéo file từ Drive và tải file Excel tay đều dùng được** (Excel là dự phòng). File trên Drive chỉ mở chia sẻ khi cần kéo, xóa sau 03/12.
+
+**Hợp đồng, đơn hàng vào Pipeline:** sale nhập mã đơn ở Bàn chốt đơn thì DW6 tra API BTC. **DW8 tự tra lại 30 phút/lần** các đơn chưa xác minh, chưa hoàn tất, ghi nguyên văn trạng thái BTC trả về; không tự suy ra "đã lên tiền". 4 cột hợp đồng trong file lead của mentor vẫn là đường dự phòng cho HĐ ký ngoài Hub.

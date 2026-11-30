@@ -119,10 +119,17 @@ async function fetchSourceLive(src) {
   } catch (e) { throw new Error(e.name === 'AbortError' ? 'Hết thời gian chờ (60 giây)' : e.message); }
   finally { clearTimeout(to); }
 }
+/* địa chỉ Hub gợi ý cho link trong email: HOST=0.0.0.0 thì lấy IP mạng nội bộ của laptop */
+function hubUrlGuess() {
+  if (CFG.host !== '0.0.0.0') return 'http://localhost:' + CFG.port;
+  const nets = require('os').networkInterfaces();
+  for (const k of Object.keys(nets)) for (const n of nets[k] || []) if (n.family === 'IPv4' && !n.internal) return 'http://' + n.address + ':' + CFG.port;
+  return 'http://localhost:' + CFG.port;
+}
 const STATE_F = path.join(DATA, 'state.json'), ROWS_F = path.join(DATA, 'rows.json'), EV_F = path.join(DATA, 'evidence.jsonl');
 let saveT = null;
 const adapter = {
-  get mode() { return { llm: CFG.llmMode, biz: CFG.bizMode, server: true, keySet: !!CFG.key, mail: CFG.mailMode, mailFrom: CFG.smtp.from, smtpSet: !!(CFG.smtp.user && CFG.smtp.pass) }; },
+  get mode() { return { llm: CFG.llmMode, biz: CFG.bizMode, server: true, keySet: !!CFG.key, mail: CFG.mailMode, mailFrom: CFG.smtp.from, smtpSet: !!(CFG.smtp.user && CFG.smtp.pass), hubUrl: hubUrlGuess() }; },
   mail: async m => {
     if (CFG.mailMode !== 'live') { const r = await mock.mail(m); console.log('[email giả lập] → ' + m.to + ' · ' + m.subject); return r; }
     await limMail(); return Mailer.send(CFG.smtp, m);

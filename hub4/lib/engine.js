@@ -87,7 +87,7 @@
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -523,6 +523,8 @@
         this.S.lastAutoSync = now;
         try { await this.sync(); did.sync = true; this.evidence('DW8', 'auto_sync', null, {}); } catch (e) { this.say('DW8', 'Tự đồng bộ BTC lỗi: ' + e.message, { kind: 'warn' }); }
       }
+      // DW8 tra lại đơn chưa xác minh, cập nhật trạng thái đơn
+      if (!this.S.lastOrderCheck || now - this.S.lastOrderCheck >= (c.orderRecheckMin || 30) * 60e3) { this.S.lastOrderCheck = now; try { did.orders = await this.recheckOrders(20); } catch (e) { this.say('DW8', 'Tra lại đơn lỗi: ' + e.message, { kind: 'warn' }); } }
       // DW5 soạn trước kịch bản cho khách sắp gọi (trong giờ thi, giờ làm việc, chưa chạm mức cảnh báo credit)
       var b = this.budgetState();
       if (this.inContest() && work && !b.soft && !b.kill && !(c.dwOff && c.dwOff.DW5) && (c.scriptAhead || 0) > 0) {
@@ -628,10 +630,11 @@
   var MAIL_SUBJECT = 'Thông Tin Đăng Ký Dịch Vụ FPT Telecom', MAIL_TRIES = 3;
   P.mailTo = function (u) { return String((u && (u.notifyEmail || u.email)) || '').trim().toLowerCase(); };
   P._mailOn = function () { return !!(this.S.cfg.mailOn && this.ad.mail); };
-  /* Email chỉ cho nguồn dữ liệu ngoài (lead file, lead ngoài, Fanpage). Khách tệp BTC (SĐT từ Cus360) không gửi email: giữ đúng Guideline IV.3 */
+  /* Nguồn ngoài (file lead website, lead ngoài, Fanpage): email đầy đủ theo mẫu của mentor.
+     Khách tệp BTC (SĐT từ Cus360): email báo việc KHÔNG có SĐT, họ tên, địa chỉ; nhân viên mở Hub để xem (Guideline IV.3). */
   P._mailable = function (x) { return !!(x && (x.lead || x.ext || x.src === 'fanpage')); };
   P._queueMail = function (x, u) {
-    if (!this._mailOn() || !this._mailable(x) || (x.mail && x.mail.st === 'sent')) return;
+    if (!this._mailOn() || (x.mail && x.mail.st === 'sent')) return;
     x.mail = { st: 'queued', to: this.mailTo(u), sale: u.id, tries: 0, t: this.now() };
   };
   P._kickMail = function () {
@@ -639,7 +642,21 @@
     setTimeout(function () { self._drainMail().catch(function (e) { self.say('DW6', 'Gửi email giao việc lỗi: ' + e.message, { kind: 'bad' }); }); }, 0);
   };
   /* reg: lượt đăng ký lại (cùng số, Date mới) -> email dùng Services, Note, Date của lượt đó; thông tin khách giữ nguyên */
+  P._hubLink = function () { var b = String(this.S.cfg.hubUrl || (this.ad.mode && this.ad.mode.hubUrl) || '').trim().replace(/\/+$/, ''); return b ? b + '/#ban-chot' : ''; };
+  P._btcMail = function (x, u) {
+    var t = function (ms) { var d = new Date(ms + 7 * 3600e3), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' ' + p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1); };
+    var prod = x.best && H.PRODUCTS[x.best] ? H.PRODUCTS[x.best].name + (x.combo && H.PRODUCTS[x.combo] ? ' + ' + H.PRODUCTS[x.combo].name : '') : 'chưa rõ', link = this._hubLink();
+    return {
+      to: this.mailTo(u), subject: 'Giao khách mới ' + x.id + ' · ' + (x.best && H.PRODUCTS[x.best] ? H.PRODUCTS[x.best].short : 'Thăng Long Hub'),
+      text: 'Chào ' + ((u && u.name) || 'anh/chị') + ',\n\nDW6 vừa giao cho anh/chị 1 khách thuộc tệp dữ liệu BTC.\n\n' +
+        'Mã khách: ' + x.id + '\n' + (x.wave ? 'Đợt: ' + x.wave + '\n' : '') + 'Nghiệp vụ đề xuất: ' + prod + '\n' + (x.score != null ? 'Điểm DW2: ' + x.score + '\n' : '') +
+        ((x.why || []).length ? 'Vì sao DW2 chọn: ' + x.why.join('; ') + '\n' : '') + (x.dueAt ? 'Liên hệ trước: ' + t(x.dueAt) + '\n' : '') +
+        '\nMở Bàn chốt đơn để xem số điện thoại, kịch bản DW5 và tin Zalo soạn sẵn: ' + (link || 'mở Thăng Long Hub trên máy của đội') + '\n\n' +
+        'Theo Guideline IV.3 của BTC, số điện thoại và họ tên khách không gửi qua email.\n'
+    };
+  };
   P.buildAssignMail = function (x, u, reg) {
+    if (!this._mailable(x) && x.id !== 'TEST') return this._btcMail(x, u);
     var t = new Date((x.assignedAt || this.now()) + 7 * 3600e3), p = function (n) { return (n < 10 ? '0' : '') + n; };
     var date = p(t.getUTCDate()) + '/' + p(t.getUTCMonth() + 1) + '/' + t.getUTCFullYear() + ' ' + p(t.getUTCHours()) + ':' + p(t.getUTCMinutes());
     var svc = reg ? (reg.service || '') : x.lead ? (x.service || '') : x.best && H.PRODUCTS[x.best] ? H.PRODUCTS[x.best].name + (x.combo && H.PRODUCTS[x.combo] ? ' + ' + H.PRODUCTS[x.combo].name : '') : '';
@@ -818,6 +835,25 @@
     this.evidence('DW6', 'verify_order', id, { order: od.id, kind: od.kind, channel: ch, verified: ok, value: od.value, saleCode: od.saleCode, paid: od.paid, src: od.src });
     if (ok && this.ad.mockOrder && x.phone) this.ad.mockOrder(x.phone);
     this._save(); return od;
+  };
+  /* DW8 tra lại đơn qua API BTC: đơn chưa xác minh (sale nhập mã trước khi hệ thống có đơn) và cập nhật trạng thái đơn.
+     Chỉ ghi nguyên văn trạng thái BTC trả về, không tự suy ra "đã lên tiền". */
+  P.recheckOrders = async function (limit) {
+    var self = this, n = 0, changed = 0, list = [];
+    Object.values(this.S.cus).forEach(function (x) { (x.orders || []).forEach(function (o) { if (!o.verified || !o.final) list.push([x, o]); }); });
+    for (var i = 0; i < list.length && n < (limit || 20); i++) {
+      var x = list[i][0], o = list[i][1], key = o.kind === 'reg_id' ? { reg_id: parseInt(o.id, 10) } : { order_id: parseInt(o.id, 10) };
+      var r = await this.ad.biz('ai_thuc_chien/saleplatform/order-detail', key); n++;
+      var a = r.json && r.json.set_attributes || {}, ok = r.ok && (a.Code === 200 || a.code === 200);
+      var st = ok ? String(findKey(a, /^(status|status_name|trang_thai|tinh_trang|order_status)$/i) || '').slice(0, 60) : '', val = ok ? num(findKey(a, /(total|amount|value|price|tong|gia)/i)) : 0;
+      o.checkedAt = this.now();
+      if (ok && !o.verified) { o.verified = true; changed++; x.hist.push({ t: this.now(), who: 'DW8', what: 'Tra lại API BTC: đã xác minh đơn ' + o.id }); }
+      if (ok && val && !o.value) o.value = val;
+      if (st && st !== o.st) { o.st = st; changed++; x.hist.push({ t: this.now(), who: 'DW8', what: 'Trạng thái đơn ' + o.id + ' trên hệ thống BTC: ' + st }); }
+      if (st && /(activ|kích hoạt|hoàn tất|hoan tat|cancel|hủy|huy|refund)/i.test(st)) o.final = true;
+    }
+    if (changed) { this.say('DW8', 'Tra lại ' + n + ' đơn qua API BTC: cập nhật ' + changed + ' thay đổi.', { kind: 'ok' }); this.evidence('DW8', 'order_recheck', null, { checked: n, changed: changed }); }
+    this._save(); return { checked: n, changed: changed };
   };
   P.sync = async function () {
     var r = await this.ad.submissions(); if (!r.ok) throw new Error('Không đọc được danh sách số đã gửi');
