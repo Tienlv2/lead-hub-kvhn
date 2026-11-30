@@ -1,4 +1,4 @@
-# Bàn giao: Thăng Long Hub v4 (cập nhật 30/11/2026, 00:45)
+# Bàn giao: Thăng Long Hub v4 (cập nhật sau PR #24, main = `d7033cb`)
 
 File này để một phiên Claude mới (hoặc thành viên đội) nắm đủ bối cảnh và làm tiếp. **Không chứa** khóa API, mật khẩu, link tải dữ liệu hay dữ liệu khách. Mọi thứ đó chỉ nằm trên laptop đội.
 
@@ -9,69 +9,91 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 - Chung kết AI Thực chiến 2026, hạng mục nhóm, đội Khu vực Hà Nội (tài khoản đội trên cổng BTC: `ha-noi`).
 - **Ghi nhận kết quả: 06:00 30/11 → 10:00 03/12/2026.** Nộp bài và chốt số cùng lúc 10:00 03/12 (trễ bị trừ 10 điểm mỗi 10 phút).
 - Chấm: BGK nghiệp vụ 30% + BGK công nghệ 30% + Hiệu quả AI thực chiến 40% (kinh doanh 40, credit 50, tuân thủ 10). Công thức đã cài trong `lib/core.js → btcScore`, khớp Guideline.
-- Trình bày tối đa 10 phút, Q&A 10 phút, tối đa 15 slide nội dung. Slide: `slide_chung_ket.html` (5 câu hỏi BTC).
-- Tài liệu BTC (Đầu bài, Guideline, file mẫu, Câu hỏi BTC) ở thư mục Google Drive của đội; đã đối chiếu xong.
+- **Dưới $2 credit thì 0/50 điểm credit.** Bậc 1 từ $2, bậc 2 từ $5, bậc 3 từ $10. Đơn chốt là yếu tố lớn nhất: điểm kinh doanh, E2 (đơn/USD, 35 điểm) và thưởng 1,5 điểm/đơn từ tệp BTC.
+- Trình bày tối đa 10 phút, Q&A 10 phút, tối đa 15 slide nội dung. Slide: `slide_chung_ket.html` (5 câu hỏi BTC). Biên bản họp 30/11 yêu cầu trình bày rõ: DW gồm gì, phối hợp ra sao, con người tham gia ở bước nào, đo kết quả thế nào.
+- Tài liệu BTC (Đầu bài, Guideline, từ điển dữ liệu `FeatureDataAIRound3`, file bộ lọc `DW1,2.xlsx` của VanTh2, biên bản họp 30/11) ở thư mục Google Drive của đội.
 
-## 2. Trạng thái hệ thống (main = `288107a`, PR #10 → #17 đã gộp)
+## 2. Trạng thái hệ thống (main = `d7033cb`)
 
-| Hạng mục | Trạng thái |
-|---|---|
-| Bản demo GitHub Pages `index_4.html` | Chạy, dữ liệu giả lập; đây là link nộp BGK |
-| Chạy thật trên laptop (`node hub4/server.js`, `start-windows.bat`) | Đã chạy trên laptop Chỉ huy; LLM thật, API nghiệp vụ thật |
-| Kiến trúc 6 tầng, Bản đồ AI Agent, Sơ đồ quản trị (đồng bộ slide câu 4) | Xong, số liệu sống |
-| Đấu nối API BTC (bảng trong `README.md`) | Xong, đã gọi thử API thật: LLM, Cus360, order-detail, pages, fb/pages, submissions |
-| Chatbot Fanpage, theo dõi và tạm dừng chiến dịch Zalo, nút Báo sai | Xong |
-| Chống chèn lệnh vào AI, tên tài khoản ngắn (TienLv2…) | Xong |
-| Luật chấm DW2 khớp file thật HNI.xlsx | Xong (PR #17) |
+Đã gộp: PR #10 → #17 (phiên trước), #18 bàn giao, #19, #20, #22, #23, #24.
 
-Lỗi lớn đã sửa trong phiên trước (để không lặp lại):
-- `act()` vẽ lại trang trước khi đọc form → Áp dụng, Lưu cài đặt, Tạo đợt không nhận giá trị mới (PR #14).
-- `GET team/submissions` chỉ cho `page_size` ≤ 100 (PR #13).
-- Business API luôn HTTP 200: phải đọc `status` trong body (200/201/202), lỗi nằm ở `set_attributes.error.details` (PR #13, #16).
-- Áp dụng chế độ Thật giờ ghi vào `hub4/.env` (`LLM_MODE`, `BIZ_MODE`) (PR #15).
+| Hạng mục | Trạng thái | PR |
+|---|---|---|
+| Bản demo GitHub Pages `index_4.html` | Chạy, dữ liệu giả lập; đây là link nộp BGK | |
+| Chạy thật trên laptop (`node hub4/server.js`, `start-windows.bat`) | Đã chạy trên laptop Chỉ huy; LLM thật, API nghiệp vụ thật. **Cần cập nhật laptop lên `d7033cb`** | |
+| Đấu nối API BTC (bảng trong `README.md`) | Xong: LLM, Cus360, order-detail, pages, fb/pages, submissions | #13–#16 |
+| Xuất số liệu cho slide; so sánh bậc 2 và bậc 3; chính sách gửi lead | Xong | #19 |
+| Tự động hóa toàn trình, giao theo lô, nới DW7 (mục 8) | Xong | #20 |
+| Giá LLM theo BTC, đợt 200, hồ sơ dịch vụ, 2 luồng, bộ lọc DW1,2, tin Zalo riêng, Việc cần người xử lý (mục 9) | Xong | #22 |
+| Nhận lead ngoài, báo cáo theo kênh (mục 10) | Xong | #23 |
+| Bản mentor: email giao việc, kéo file lead từ Google Drive, hợp đồng; DW8 tra lại đơn (mục 11) | Xong | #24 |
+
+Tất cả phần mới (#19 → #24) **mới kiểm thử với dữ liệu, LLM, API và email giả lập**; chưa chạy với LLM, API BTC, SMTP thật.
+
+Lỗi lớn đã sửa (để không lặp lại):
+- `act()` vẽ lại trang trước khi đọc form (PR #14). `GET team/submissions` chỉ cho `page_size` ≤ 100 (PR #13). Business API luôn HTTP 200: đọc `status` trong body (PR #13, #16).
+- **Giá LLM sai**: Hub dùng $3/$24 cho 1 triệu token, tính credit cao gấp ~13 lần cổng BTC (Hub $0,93 so với cổng $0,0704 cho cùng số token). Đã sửa thành $0,1624 / $1,8 (PR #22).
+- **Mọi đơn bị đếm là "đơn từ tệp BTC"**, kể cả đơn Fanpage, lead ngoài, lead file của mentor, nên điểm thưởng 1,5 bị tính dư. Đã sửa (PR #23, #24).
+- **Lọc tục tĩu bắt nhầm** "nguyên", "nguồn", "nguyện" (chứa "ngu"), chặn oan mẫu tin, kịch bản (PR #20).
+- **Hiểu sai cột** `CUS_CAM_INTENT` (là "có kết nối thiết bị camera", không phải mức quan tâm); đời modem G-97RG3 bị coi là modem mới (PR #22).
+- **Mỗi người mở `localhost` trên máy mình là một Hub riêng**, không thấy khách được giao. Cả đội phải mở Hub chung qua IP laptop (mục 4).
+- Ghép bản mentor (dựa trên PR #20): hai bên trùng tên hàm `leadKeyMap`, `normPhone`. Hàm định nghĩa sau âm thầm đè hàm trước; đã đổi tên phía PR #23 thành `extKeyMap`, `EXT_ALIAS` (PR #24).
 
 ## 3. Dữ liệu thật HNI.xlsx (chỉ số tổng hợp)
 
-- 20.083 khách, sheet `Sheet1`, 45 cột. **71% khách (14.256) để trống hầu hết cột chi tiết** (CSAT, modem, camera, liên hệ): đặc điểm dữ liệu.
-- Khác file mẫu BTC (đã xử lý trong `lib/core.js`):
-  - `CON_HAS_PLAN_OUT` ghi **Có/Không** (mẫu ghi Cao/Trung bình) → "Có" = dự báo rời mạng cao.
-  - `CON_NET_OUT_DATE` là **số ngày Excel** (40574–46251) → `isoDate()`.
-  - Không có `CUS_CAM_DEVICE`; có **`CUS_CAM_INTENT`** (2–8, mức quan tâm camera) → cộng điểm từ mức 4.
-  - Có hạng **DIAMOND**; có **`CNT_COMPLAIN_REQ`** (60 khách ≥1 → loại khỏi bán, chuyển DVKH); 199 khách "Ngưng vì lý do thanh toán" → tín hiệu khôi phục.
-  - Cột mới chưa dùng: `FPLAY_SERVICE_TELEVISION`, `FPL_CUS_TYPE`, `FPL_NUM_DEVICE`, `CURR_NET/PAY/CAM`, `PAST_NET/PAY/CAM`.
-- Kết quả chấm sau sửa: đủ điều kiện **≈ 4.179**; Play 1.936 · Camera 1.023 · Wi-Fi 7 1.023 · **Giữ chân 197**; đợt đầu 150 khách điểm 62–93.
-- Muốn xem lại cấu trúc dữ liệu: trang **Nguồn dữ liệu và đấu nối → Hồ sơ giá trị cột** (không có PII). **Không gửi file dữ liệu cho Claude** (Guideline IV.3).
+- 20.083 khách đọc được (BTC ghi 20.148: **chưa rõ 65 dòng chênh**), sheet `Sheet1`, 45 cột. **71% khách để trống hầu hết cột chi tiết** (CSAT, modem, camera, liên hệ).
+- Khác file mẫu BTC (đã xử lý trong `lib/core.js`): `CON_HAS_PLAN_OUT` ghi Có/Không; `CON_NET_OUT_DATE` là số ngày Excel; có hạng DIAMOND; `CNT_COMPLAIN_REQ` ≥ 1 thì loại khỏi bán, chuyển DVKH.
+- Theo từ điển BTC: `CUS_CAM_INTENT` = có kết nối thiết bị camera; `CURR_NET/PAY/CAM` = đang dùng, `PAST_*` = đã từng dùng (đã dùng từ PR #22).
+- Bộ lọc DW1,2 áp dụng mặc định: loại tổ chức/hộ kinh doanh, loại "Ngưng vì lý do thanh toán" (nên 199 khách trước đây là nhóm khôi phục nay bị loại), loại "Rời phiên cao" khỏi bán thêm.
+- Số cũ (trước PR #22): đủ điều kiện ≈ 4.179. **Sau khi cập nhật laptop số sẽ khác**, vì Hub đọc thêm cột dịch vụ, sửa cột camera, sửa đời modem và áp bộ lọc. Cần ghi lại số mới vào đây.
+- Xem cấu trúc dữ liệu: **Nguồn dữ liệu và đấu nối → Hồ sơ giá trị cột** (không có PII). **Không gửi file dữ liệu cho Claude** (Guideline IV.3).
 
 ## 4. Việc còn chờ
 
-1. **SOP Zalo OA, Fanpage:** `tienlv2@fpt.com` có trên SOP nhưng **0 Zalo OA, 0 Fanpage** (đã gọi API thật). Đang hỏi mentor/BTC email nào được gán OA, Fanpage. Có email đúng → Cài đặt → Lưu → **Lấy page từ SOP** → thử Zalo tới số thành viên, xem `@gender` hiển thị đúng chưa. Trong lúc chờ: chỉ dùng **Chỉ giao sale gọi điện**.
-2. **Nạp lại HNI.xlsx** trên laptop sau khi cập nhật bản #17; kiểm tra đủ điều kiện ≈ 4.179, giữ chân 197.
-3. **Tài khoản 8 người:** Chỉ huy đặt mật khẩu ban đầu ở Quản trị, mỗi người đổi ngay.
-4. **Sale dùng điện thoại:** `.env` đặt `HOST=0.0.0.0` và **bắt buộc** `ACCESS_PIN`.
-5. **03/12 10:00:** điền 11 ô `KQ` cuối `slide_chung_ket.html` (phân tích, tiếp cận, lead, đơn, CR, doanh thu, credit, credit/đơn, token/đơn, lỗi, chặn). Dùng **Bảng điểm BTC → Xuất số liệu cho slide → Sao chép dòng KQ**, rồi thay dòng `var KQ = …` cuối slide. Token/đơn chỉ đếm lượt gọi trong giờ thi (`llm.cTok`, ghi từ bản này trở đi; state cũ thì lấy tổng token).
-6. Credit: trần mặc định giờ là 10,5 USD (máy đã có state cũ vẫn giữ 12: vào trang Credit đặt lại 10,5). Tiêu nhiều mở trần cao hơn nhưng làm giảm E2 (đơn/USD); tối 02/12 xem **Bảng điểm BTC → So sánh bậc 2 và bậc 3** để quyết dừng ~$5–6 hay lên $10. Không tạo lượt gọi vô nghĩa (Guideline cấm).
-7. Gửi lead: mặc định "Quan tâm hoặc đồng ý". Có thêm lựa chọn "Quan tâm, đồng ý hoặc hẹn gọi lại". Khách khiếu nại không bao giờ bị gửi số (kể cả chế độ "mọi khách nghe máy").
+**Trên laptop (đội làm):**
+1. **Cập nhật laptop lên `d7033cb`** (quy trình ở mục 6). Kiểm tra: credit trên Hub gần bằng cổng BTC; ghi số khách đủ điều kiện mới vào mục 3; tải thử 1 file lead ngoài.
+2. **Một Hub chung cho cả đội:** chỉ laptop có dữ liệu chạy `start-windows`; các máy khác **không chạy Hub riêng** (có `.env` chứa khóa là có thể gửi trùng lead, tiêu credit). `.env` đặt `HOST=0.0.0.0` và **bắt buộc** `ACCESS_PIN`; thành viên mở `http://<IP laptop>:8787`, không gõ `localhost`. Laptop cắm sạc, tắt chế độ ngủ.
+3. **Tài khoản 8 người:** Chỉ huy đặt mật khẩu ban đầu ở Quản trị, mỗi người đổi ngay. Điền **Gmail nhận** của từng người ở Quản trị → Đội.
+4. **Zalo OA, Fanpage:** đội tự kết nối tài khoản Zalo, Zalo OA, Facebook trên SOP (BTC không gán). Xong thì Cài đặt → **Lấy page từ SOP**. Chưa có OA thì DW6 chỉ giao gọi điện; sale gửi tin Zalo riêng từ Zalo cá nhân.
+5. **Email thật:** `hub4\.env` điền `SMTP_PASS` (App Password 16 ký tự của `webmaster.net.vn@gmail.com`) → Cài đặt → Email giao việc: điền địa chỉ Hub, chọn **Thật**, **Gửi thử**. Mặc định đang giả lập.
+6. **Trần credit:** vào Credit đặt **10,5** nếu máy còn trần cũ 12. Giá thật ~$0,0016/lượt (giá mới $0,15/$1 thì ~$0,0009/lượt): $10 cần khoảng 6.000–10.600 lượt việc thật. **Tối 02/12** xem Bảng điểm BTC → **So sánh bậc 2 và bậc 3** để quyết.
+7. **03/12 trước 10:00:** Bảng điểm BTC → **Xuất số liệu cho slide** → dán dòng `var KQ = …` vào `slide_chung_ket.html`; nộp bài trước 10:00.
+
+**Câu hỏi còn chờ BTC hoặc đội trả lời (Claude không tự điền):**
+- Chọn **Lead SOP hay gửi số qua API** (mentor: làm 1 trong 2, ưu tiên SOP; gửi qua API phải giữ minh chứng). Hub hiện vẫn gửi số qua API khi khách quan tâm hoặc đồng ý.
+- **File mẫu upload Lead SOP** (chỉ dòng tiêu đề) để Hub xuất danh sách đúng mẫu.
+- **Nguyên nhân 632 lead bị trùng** (thực tế 24): Hub chỉ gửi mỗi số 1 lần, nghi do công cụ hoặc Hub khác.
+- **CSAT = 0** có loại không (file DW1,2 sheet Features ghi Loại, sheet Bộ lọc chỉ ghi 1 và 2; loại thì mất ~90% tệp mẫu).
+- **Luồng Bán mới cho khách đi vắng, đã chấm dứt:** bán sản phẩm gì; các điều kiện loại (VIP7, Offnet, khách sạn, chuyển tỉnh) nằm ở cột nào.
+- **Danh sách ưu đãi chính thức** (Fgold, quà tặng): DW7 đang chặn mọi ưu đãi chưa xác nhận.
+- **Mẫu trạng thái trả về của API tra đơn** (dòng "BTC: …" trên đơn thật đầu tiên) để map sang chặng Lên tiền, Lắp đặt, Kích hoạt.
+- Hạn mức đợt 200 (đang 65/35/65/35) và giới hạn liên hệ (2 lần/ngày, cách 60 phút) có cần đổi không.
 
 ## 5. Quy tắc an toàn (bắt buộc)
 
-- Không đẩy `hub4/.env`, `hub4/data/`, file HNI.xlsx lên GitHub (đã có trong `.gitignore`). Không dùng "Upload files" trên GitHub.
-- Không dán khóa API, mật khẩu cổng BTC, link S3 vào chat hay vào repo. Khóa API lấy ở cổng BTC → API & LLM → Sao chép; **không bấm "Tạo khóa mới"** (khóa cũ ngừng ngay).
-- Repo để **Public tới hết 03/12** (GitHub Pages gói miễn phí cần Public để link demo chạy). Đã quét: không có khóa, mật khẩu; số điện thoại trong repo đều là số giả lập. Sau 03/12 có thể chuyển Private.
-- Sau 03/12: xóa HNI.xlsx khỏi laptop (Tải xuống, `hub4/data`).
+- Không đẩy `hub4/.env`, `hub4/data/`, file HNI.xlsx, file lead lên GitHub (đã có trong `.gitignore`). Không dùng "Upload files" trên GitHub.
+- Không dán khóa API, mật khẩu cổng BTC, App Password Gmail, link S3 vào chat hay vào repo. Khóa API lấy ở cổng BTC → API & LLM → Sao chép; **không bấm "Tạo khóa mới"** (khóa cũ ngừng ngay).
+- **Claude không vào Hub đang chứa dữ liệu thật** (sẽ thấy SĐT khách, vi phạm Guideline IV.3). Kiểm thử bằng bản sao với dữ liệu giả lập; ảnh chụp gửi Claude phải che SĐT.
+- **Email:** khách tệp BTC không có SĐT, họ tên, địa chỉ trong email; chỉ lead nguồn ngoài có email đầy đủ.
+- File lead trên Google Drive chỉ mở chia sẻ khi cần kéo. Sau 03/12: xóa HNI.xlsx, file lead (Tải xuống, `hub4/data`, Drive).
+- Repo để **Public tới hết 03/12** (GitHub Pages gói miễn phí cần Public). Số điện thoại trong repo đều là số giả lập. Sau 03/12 có thể chuyển Private.
 
 ## 6. Quy trình làm việc đã thống nhất
 
 - Mỗi thay đổi: nhánh mới → PR → **chỉ gộp khi Chỉ huy trả lời "gộp"** → chờ GitHub Pages dựng xong.
+- Không tự đoán luật nghiệp vụ: chỉ dùng Guideline, biên bản, câu trả lời mentor, từ điển BTC, file bộ lọc của đội; chỗ chưa có nguồn thì hỏi.
 - Sửa giao diện: chỉ sửa `hub4/web/*`, `hub4/lib/*`, `assets_v4/*.js`, rồi chạy `node hub4/build.js` để ghép ra `index_4.html` (commit cả hai).
+- Nhận code từ người khác (zip): tìm commit gốc người đó sửa, commit nguyên văn lên gốc đó, rồi **gộp** vào `main`. Không chép đè.
 - Kiểm thử trước khi mở PR:
-  - Giao diện: Playwright mở `index_4.html` (đặt `sessionStorage.tlh4_uid='u1'`, `tlh4_hi='1'`), duyệt 15 trang ở iPhone 13 / 820px / 1440px, vai trò `u1` (Chỉ huy) và `u2` (Sale), không lỗi JS, không tràn ngang.
-  - Server: chép `hub4` sang thư mục tạm (đừng chạy trên `hub4/data` thật), tạo `data/state.json` có mật khẩu thử, chạy `PORT=8790 node server.js`, thử đăng nhập, tải xlsx, phân quyền 403, tạo đợt, soạn, duyệt, giao sale, gọi, gửi số, chatbot, chiến dịch.
+  - Giao diện: Playwright mở `index_4.html` (đặt `sessionStorage.tlh4_uid='u1'`, `tlh4_hi='1'`) và server; duyệt **16 trang** ở iPhone 13 / 820px / 1440px, vai trò `u1` (Chỉ huy) và `u2` (Sale); không lỗi JS, không tràn ngang.
+  - Server: chép `hub4` sang thư mục tạm (đừng chạy trên `hub4/data` thật), tạo `data/state.json` có mật khẩu thử, đặt `contestStart` trước giờ hiện tại, chạy `LLM_MODE=mock BIZ_MODE=mock PORT=8790 node server.js`; thử đăng nhập, phân quyền 403, tạo đợt → DW3 tự soạn → duyệt → DW6 giao lô, gọi, gửi số, lead ngoài, file lead mentor, email giả lập.
+  - Engine: dùng `lib/mock.js` với đồng hồ giả (giờ Việt Nam) để thử `autoTick`, giao lô, tin riêng, bộ lọc, lead ngoài, hợp đồng.
   - Gọi API thật trong container cần `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`.
 - Cập nhật laptop: đóng cửa sổ đen → Code → Download ZIP → giải nén thư mục mới → chép `hub4\data` và `hub4\.env` sang → `start-windows`.
 
 ## 7. Đội và vai trò (tên tài khoản)
 
-TienLv2 (Chỉ huy, toàn quyền) · VanTh2 (dữ liệu, tạo đợt) · ThuyLt17 (DVKH, duyệt nội dung) · LocPt9 (kỹ thuật, máy chủ chính) · ThangCv (sale, cùng vận hành máy chủ) · QuyenNt79, HangNtt22, CuongDh14 (sale). Liên hệ BTC về dữ liệu/API: anh HungAM, chị ChauLN.
+TienLv2 (Chỉ huy, toàn quyền) · VanTh2 (dữ liệu, tạo đợt, bộ lọc DW1,2) · ThuyLt17 (DVKH, duyệt nội dung) · LocPt9 (kỹ thuật, máy chủ chính) · ThangCv (sale, cùng vận hành máy chủ; email trong Hub đang là `@vienthongtin.com`, cần kiểm tra) · QuyenNt79, HangNtt22, CuongDh14 (sale). Liên hệ BTC về dữ liệu, API: anh HungAM (mentor), chị ChauLN.
 
 ## 8. Tự động hóa toàn trình (bản 30/11)
 
@@ -103,8 +125,7 @@ Cài đặt vận hành → **Tự động hóa toàn trình: Bật** (mặc đ�
 - 3 luật loại khách trong file bộ lọc DW1,2 **đã áp dụng mặc định**: loại tổ chức/hộ kinh doanh (`CUS_TYPE`), loại khách ngưng vì thanh toán (`CON_NET_STATUS`, `CON_FPLAY_STATUS`), loại khách "Rời phiên cao" khỏi bán thêm (`NET_SESSION_DROP_FREQ`). Chỉ huy có thể tắt ở Cài đặt.
 - Khách không có trạng thái Internet: không tự xếp luồng. Gợi ý nâng cấp Pay chỉ khi FPT Play đúng 3 trạng thái trong bộ lọc; khách đang dùng Camera thì gợi ý nâng cấp Cam An Tâm.
 
-Còn chờ chốt: chọn Lead SOP hay gửi số API; dòng tiêu đề file mẫu upload Lead SOP; nguyên nhân 632 lead trùng; cột chứa các điều kiện loại ở luồng Bán mới; danh sách ưu đãi chính thức.
-
+Các câu còn chờ chốt: xem mục 4.
 
 ## 10. Luồng nhận lead ngoài (Ads, SEO, affiliate, hotline)
 
