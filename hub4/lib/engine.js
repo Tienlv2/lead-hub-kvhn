@@ -40,7 +40,7 @@
   /* Pipeline toàn trình: 1 khách, 1 mã, 8 chặng */
   var STAGES = [
     { k: 'picked', name: 'Đã chọn', who: ['DW1', 'DW2'], human: 'ops', desc: 'DW2 chọn theo điểm, DW1 lấy số Cus360' },
-    { k: 'reach', name: 'Đã tiếp cận', who: ['DW4', 'DW6'], human: 'sale', desc: 'DW6 giao người gọi và đã gửi email thông tin khách cho nhân viên (hoặc khách đã nhận Zalo)' },
+    { k: 'reach', name: 'Đã tiếp cận', who: ['DW4', 'DW6'], human: 'sale', desc: 'DW6 giao người gọi (lead nguồn ngoài: đã gửi email thông tin khách cho nhân viên), hoặc khách đã nhận Zalo' },
     { k: 'care', name: 'Đang chăm sóc', who: ['DW5'], human: 'sale', desc: 'Hẹn gọi lại, chưa nghe máy' },
     { k: 'lead', name: 'Quan tâm · lead', who: ['DW6'], human: 'sale', desc: 'Khách quan tâm, DW6 đã gửi số BTC' },
     { k: 'agree', name: 'Đồng ý, chờ đơn', who: ['DW5'], human: 'sale', desc: 'Sale lên đơn qua SOP (App) hoặc AM' },
@@ -628,8 +628,10 @@
   var MAIL_SUBJECT = 'Thông Tin Đăng Ký Dịch Vụ FPT Telecom', MAIL_TRIES = 3;
   P.mailTo = function (u) { return String((u && (u.notifyEmail || u.email)) || '').trim().toLowerCase(); };
   P._mailOn = function () { return !!(this.S.cfg.mailOn && this.ad.mail); };
+  /* Email chỉ cho nguồn dữ liệu ngoài (lead file, lead ngoài, Fanpage). Khách tệp BTC (SĐT từ Cus360) không gửi email: giữ đúng Guideline IV.3 */
+  P._mailable = function (x) { return !!(x && (x.lead || x.ext || x.src === 'fanpage')); };
   P._queueMail = function (x, u) {
-    if (!this._mailOn() || (x.mail && x.mail.st === 'sent')) return;
+    if (!this._mailOn() || !this._mailable(x) || (x.mail && x.mail.st === 'sent')) return;
     x.mail = { st: 'queued', to: this.mailTo(u), sale: u.id, tries: 0, t: this.now() };
   };
   P._kickMail = function () {

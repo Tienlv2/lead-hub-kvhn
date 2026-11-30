@@ -1205,7 +1205,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
   /* Pipeline toàn trình: 1 khách, 1 mã, 8 chặng */
   var STAGES = [
     { k: 'picked', name: 'Đã chọn', who: ['DW1', 'DW2'], human: 'ops', desc: 'DW2 chọn theo điểm, DW1 lấy số Cus360' },
-    { k: 'reach', name: 'Đã tiếp cận', who: ['DW4', 'DW6'], human: 'sale', desc: 'DW6 giao người gọi và đã gửi email thông tin khách cho nhân viên (hoặc khách đã nhận Zalo)' },
+    { k: 'reach', name: 'Đã tiếp cận', who: ['DW4', 'DW6'], human: 'sale', desc: 'DW6 giao người gọi (lead nguồn ngoài: đã gửi email thông tin khách cho nhân viên), hoặc khách đã nhận Zalo' },
     { k: 'care', name: 'Đang chăm sóc', who: ['DW5'], human: 'sale', desc: 'Hẹn gọi lại, chưa nghe máy' },
     { k: 'lead', name: 'Quan tâm · lead', who: ['DW6'], human: 'sale', desc: 'Khách quan tâm, DW6 đã gửi số BTC' },
     { k: 'agree', name: 'Đồng ý, chờ đơn', who: ['DW5'], human: 'sale', desc: 'Sale lên đơn qua SOP (App) hoặc AM' },
@@ -1793,8 +1793,10 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
   var MAIL_SUBJECT = 'Thông Tin Đăng Ký Dịch Vụ FPT Telecom', MAIL_TRIES = 3;
   P.mailTo = function (u) { return String((u && (u.notifyEmail || u.email)) || '').trim().toLowerCase(); };
   P._mailOn = function () { return !!(this.S.cfg.mailOn && this.ad.mail); };
+  /* Email chỉ cho nguồn dữ liệu ngoài (lead file, lead ngoài, Fanpage). Khách tệp BTC (SĐT từ Cus360) không gửi email: giữ đúng Guideline IV.3 */
+  P._mailable = function (x) { return !!(x && (x.lead || x.ext || x.src === 'fanpage')); };
   P._queueMail = function (x, u) {
-    if (!this._mailOn() || (x.mail && x.mail.st === 'sent')) return;
+    if (!this._mailOn() || !this._mailable(x) || (x.mail && x.mail.st === 'sent')) return;
     x.mail = { st: 'queued', to: this.mailTo(u), sale: u.id, tries: 0, t: this.now() };
   };
   P._kickMail = function () {
@@ -3562,7 +3564,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
       (function () {
         var mq = V.cus.filter(function (x) { return x.mail; }), cnt = function (s) { return mq.filter(function (x) { return x.mail.st === s; }).length; };
         var me = actor(V), def = (me && (me.notifyEmail || me.email)) || '';
-        return '<div class="card" style="margin-top:14px"><h3>Email giao việc (DW6)</h3><p class="small muted" style="margin:0 0 8px">Khi DW6 giao khách, hệ thống gửi email "Thông Tin Đăng Ký Dịch Vụ FPT Telecom" tới Gmail của nhân viên được giao (sửa ở Quản trị hệ thống → Đội; trống thì dùng email đăng nhập). Khách chỉ vào chặng <b>Đã tiếp cận</b> khi email đã gửi.</p><div class="row">' +
+        return '<div class="card" style="margin-top:14px"><h3>Email giao việc (DW6)</h3><p class="small muted" style="margin:0 0 8px">Khi DW6 giao <b>lead nguồn ngoài</b> (file lead website, Ads, hotline, Fanpage), hệ thống gửi email "Thông Tin Đăng Ký Dịch Vụ FPT Telecom" tới Gmail của nhân viên được giao. Khách thuộc tệp dữ liệu BTC không gửi email (tuân thủ Guideline IV.3), sale xem số trên Hub như cũ (sửa ở Quản trị hệ thống → Đội; trống thì dùng email đăng nhập). Khách chỉ vào chặng <b>Đã tiếp cận</b> khi email đã gửi.</p><div class="row">' +
           chip('Gửi từ: ' + (m.mailFrom || (API.server ? 'chưa cấu hình' : 'webmaster.net.vn@gmail.com')), m.mailFrom || !API.server ? 'info' : 'gray') + (API.server ? chip('SMTP: ' + (m.smtpSet ? 'đã có App Password' : 'chưa có SMTP_PASS'), m.smtpSet ? 'ok' : 'bad') : chip('Bản trình diễn: email giả lập', 'gray')) +
           chip('Đã gửi ' + cnt('sent'), 'ok') + (cnt('queued') + cnt('retry') ? chip('Đang chờ ' + (cnt('queued') + cnt('retry')), 'warn') : '') + (cnt('failed') ? chip('Lỗi ' + cnt('failed'), 'bad') : '') + '</div>' +
           '<div class="row" style="margin-top:8px">' + (API.server ? '<label class="field" style="width:220px"><span>Chế độ gửi</span><select id="mMail"><option value="live"' + (m.mail === 'live' ? ' selected' : '') + '>Thật (SMTP Gmail)</option><option value="mock"' + (m.mail !== 'live' ? ' selected' : '') + '>Giả lập (chỉ ghi log)</option></select></label>' + bb('mailmode', 'Áp dụng', 'pri', 'data-act="mailmode" style="align-self:flex-end"') : '') +

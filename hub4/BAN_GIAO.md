@@ -132,4 +132,4 @@ Chỗ nối 2 bên:
 - Bảng kênh lấy kênh từ `UTM_Source`.
 - Lead ngoài giao thẳng cho người nhận cũng được gửi email.
 
-**Lưu ý tuân thủ (Guideline IV.3):** email chứa họ tên, SĐT, địa chỉ khách, gửi qua Gmail; file lead trên Drive phải mở "Bất kỳ ai có đường liên kết". Đội đã chọn giữ nguyên cách làm của mentor; cần cân nhắc khi bật `MAIL_MODE=live` cho khách thuộc tệp BTC.
+**Phạm vi email (Chỉ huy chốt 30/11):** email giao việc chỉ dùng cho **dữ liệu nguồn ngoài** (file lead website, Ads không có CUS_ID; lead ngoài; khách Fanpage). **Khách thuộc tệp dữ liệu BTC không gửi email**, sale xem số trên Hub như cũ (Guideline IV.3). File lead trên Drive chứa dữ liệu khách của đội: xóa hoặc tắt chia sẻ sau 03/12.

@@ -127,7 +127,9 @@ Ngày thi nên mang 2 laptop đã cài sẵn: máy chính chạy hệ thống, m
 
 ## 8. Email giao việc cho nhân viên (DW6)
 
-Khi DW6 giao khách cho một người, hệ thống gửi email **"Thông Tin Đăng Ký Dịch Vụ FPT Telecom"** (họ tên, địa chỉ, dịch vụ, số điện thoại, ghi chú, thời gian) từ `webmaster.net.vn@gmail.com` tới Gmail của người đó. Khách chỉ vào chặng **Đã tiếp cận** khi email đã gửi; email lỗi hiện chip "Email lỗi" ở Pipeline, tự thử lại mỗi phút (tối đa 3 lần).
+Chỉ áp dụng cho dữ liệu nguồn ngoài. Khách thuộc tệp dữ liệu BTC (số lấy từ Cus360) **không gửi email**: sale xem số trên Hub như cũ, đúng Guideline IV.3.
+
+Khi DW6 giao **lead nguồn ngoài** (file lead website/Ads không có CUS_ID, lead ngoài, khách Fanpage) cho một người, hệ thống gửi email **"Thông Tin Đăng Ký Dịch Vụ FPT Telecom"** (họ tên, địa chỉ, dịch vụ, số điện thoại, ghi chú, thời gian) từ `webmaster.net.vn@gmail.com` tới Gmail của người đó. Khách chỉ vào chặng **Đã tiếp cận** khi email đã gửi; email lỗi hiện chip "Email lỗi" ở Pipeline, tự thử lại mỗi phút (tối đa 3 lần).
 
 1. Tài khoản `webmaster.net.vn@gmail.com`: bật **Xác minh 2 bước** (myaccount.google.com → Bảo mật), rồi tạo **Mật khẩu ứng dụng** (myaccount.google.com/apppasswords), đặt tên "Thang Long Hub", sao chép 16 ký tự.
 2. Trong `hub4/.env`: `SMTP_USER=webmaster.net.vn@gmail.com`, `SMTP_PASS=<16 ký tự>`, `MAIL_FROM=webmaster.net.vn@gmail.com`. Không commit `.env`.
