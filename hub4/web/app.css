@@ -175,7 +175,7 @@ tr.me td{background:var(--orange-soft);font-weight:600}
 .hbars .hb{display:grid;grid-template-columns:120px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px}
 .hbars .hb .t{height:14px;border-radius:5px;background:var(--line2);overflow:hidden}
 .hbars .hb .t i{display:block;height:100%;border-radius:5px}
-.c-FPT_PLAY{background:var(--blue)}.c-CAMERA{background:#2E8B57}.c-WIFI7{background:var(--orange)}.c-GIU_CHAN{background:#7A4FC9}
+.c-FPT_PLAY{background:var(--blue)}.c-CAMERA{background:#2E8B57}.c-WIFI7{background:var(--orange)}.c-GIU_CHAN{background:#7A4FC9}.c-INTERNET{background:#0891B2}
 details.help{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface)}
 details.help summary{cursor:pointer;font-weight:600}
 .cols2{columns:2;column-gap:24px}
