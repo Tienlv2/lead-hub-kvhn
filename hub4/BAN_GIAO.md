@@ -82,3 +82,26 @@ Cài đặt vận hành → **Tự động hóa toàn trình: Bật** (mặc đ�
 - DW7: kịch bản cho sale chỉ **cảnh báo** con số, thông số (không bắt soạn lại, tiết kiệm credit); gợi ý trả lời nhắc nhà mạng khác thì DW5 **viết lại 1 lần** rồi mới chuyển người.
 - Sửa lỗi DW7 bắt nhầm "nguyên", "nguồn", "nguyện" là tục tĩu (so khớp nguyên từ).
 - Điện thoại: Bàn chốt đơn hiện khách đang gọi lên đầu, hàng đợi xuống dưới.
+
+## 9. Theo biên bản họp và trả lời của mentor 30/11
+
+Đã chốt với BTC:
+- Không có API tạo Lead hay cập nhật chăm sóc trên SOP: làm tay hoặc bằng script.
+- Lead hợp lệ: làm 1 trong 2 (Lead SOP hoặc gửi số qua API của cổng thi), ưu tiên SOP. Nếu gửi qua API thì phải giữ minh chứng (ảnh, ghi âm).
+- Zalo, Fanpage: đội tự kết nối tài khoản trên SOP (BTC không gán).
+- Sale dán tin của khách để AI soạn câu trả lời: BTC tính là "Agent gen kịch bản hỗ trợ tư vấn".
+- Giá LLM: $0,1624 vào / $1,8 ra cho 1 triệu token (sắp hạ còn $0,15 / $1). Mentor nói cứ tiêu token cho việc thật.
+
+Đã làm trong Hub:
+- Đơn giá LLM sửa theo BTC, chỉnh được ở Cài đặt. Trước đây Hub tính cao gấp ~13 lần.
+- Đợt thử nghiệm mặc định 200 khách (hạn mức 65/35/65/35).
+- Đọc từ điển BTC: `CUS_CAM_INTENT` là số thiết bị camera đã kết nối (trước đây Hub hiểu sai là mức quan tâm); dùng thêm `CURR_*`, `PAST_*`.
+- Trang Dữ liệu có thêm: hồ sơ dịch vụ đang dùng (khách dùng nhiều dịch vụ), 2 luồng Bán thêm / Bán mới theo bộ lọc DW1,2, đời Wi-Fi của modem.
+- Gợi ý điều hướng: modem Wi-Fi 4/5 thì mời nâng cấp thiết bị, chưa có Play thì mời nâng cấp Play, Loyalty trên 1.000 thì đổi điểm mua Camera hoặc thiết bị. Chưa nêu mức ưu đãi cụ thể.
+- DW3 soạn **tin Zalo riêng cho từng khách**; sale bấm **Mở Zalo**, gửi từ Zalo cá nhân rồi bấm **Đã gửi Zalo**; Hub ghi người gửi để khách trả lời thì đúng người đó chăm sóc.
+- Trang mới **Việc cần người xử lý**.
+- 3 luật loại khách trong file bộ lọc DW1,2 **đã áp dụng mặc định**: loại tổ chức/hộ kinh doanh (`CUS_TYPE`), loại khách ngưng vì thanh toán (`CON_NET_STATUS`, `CON_FPLAY_STATUS`), loại khách "Rời phiên cao" khỏi bán thêm (`NET_SESSION_DROP_FREQ`). Chỉ huy có thể tắt ở Cài đặt.
+- Khách không có trạng thái Internet: không tự xếp luồng. Gợi ý nâng cấp Pay chỉ khi FPT Play đúng 3 trạng thái trong bộ lọc; khách đang dùng Camera thì gợi ý nâng cấp Cam An Tâm.
+
+Còn chờ chốt: chọn Lead SOP hay gửi số API; dòng tiêu đề file mẫu upload Lead SOP; nguyên nhân 632 lead trùng; cột chứa các điều kiện loại ở luồng Bán mới; danh sách ưu đãi chính thức.
+

@@ -48,6 +48,15 @@
           if (/bực|khiếu nại|tổng đài|không ai|chán|tệ/.test(q)) { it = 'khieu_nai'; hand = true; tl = 'Dạ em rất xin lỗi vì trải nghiệm chưa tốt. Em chuyển ngay bộ phận chăm sóc khách hàng và kỹ thuật xử lý dứt điểm cho anh/chị trong hôm nay ạ.'; }
           return reply(name, { tra_loi: tl, y_dinh: it, chuyen_nguoi: hand, ly_do: hand ? 'Khách bức xúc về chất lượng dịch vụ' : '' }, body, 260);
         }
+        if (name === 'tin_rieng') {
+          var pf = u.toLowerCase(), tn = 'Dạ em chào anh/chị, em là nhân viên FPT Telecom Hà Nội. ';
+          if (/wi-fi 4|wi-fi 5/.test(pf)) tn += 'Em thấy modem nhà mình đã dùng khá lâu, mạng có thể chưa ổn định khi nhiều thiết bị cùng dùng. ';
+          else if (/play/.test(pf) && /chưa dùng|đã ngưng/.test(pf)) tn += 'Nhà mình đang dùng Internet FPT nhưng chưa có FPT Play để xem truyền hình, thể thao. ';
+          else if (/camera/.test(pf)) tn += 'Em gửi anh/chị giải pháp camera an ninh xem qua điện thoại. ';
+          else tn += 'Em cảm ơn anh/chị đã đồng hành cùng FPT. ';
+          tn += 'Em gửi anh/chị ưu đãi hiện hành dành cho khách hàng thân thiết, anh/chị nhắn lại để em tư vấn chi tiết nhé ạ.';
+          return reply(name, { tin_nhan: tn }, body, 180);
+        }
         return reply(name, {}, body, 200);
       },
       biz: async function (ep, payload) {
