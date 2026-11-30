@@ -117,3 +117,15 @@ Mặc định API nghiệp vụ (Cus360, Zalo, Fanpage, gửi số, tra đơn) c
 | Muốn làm lại từ đầu | **Cài đặt vận hành → Xóa dữ liệu vận hành** (không xóa được dữ liệu đã gửi BTC) |
 
 Ngày thi nên mang 2 laptop đã cài sẵn: máy chính chạy hệ thống, máy dự phòng có cùng bản và cùng `.env`.
+
+## 8. Email giao việc cho nhân viên (DW6)
+
+Khi DW6 giao khách cho một người, hệ thống gửi email **"Thông Tin Đăng Ký Dịch Vụ FPT Telecom"** (họ tên, địa chỉ, dịch vụ, số điện thoại, ghi chú, thời gian) từ `webmaster.net.vn@gmail.com` tới Gmail của người đó. Khách chỉ vào chặng **Đã tiếp cận** khi email đã gửi; email lỗi hiện chip "Email lỗi" ở Pipeline, tự thử lại mỗi phút (tối đa 3 lần).
+
+1. Tài khoản `webmaster.net.vn@gmail.com`: bật **Xác minh 2 bước** (myaccount.google.com → Bảo mật), rồi tạo **Mật khẩu ứng dụng** (myaccount.google.com/apppasswords), đặt tên "Thang Long Hub", sao chép 16 ký tự.
+2. Trong `hub4/.env`: `SMTP_USER=webmaster.net.vn@gmail.com`, `SMTP_PASS=<16 ký tự>`, `MAIL_FROM=webmaster.net.vn@gmail.com`. Không commit `.env`.
+3. **Quản trị hệ thống → Đội**: điền ô **Gmail nhận thông tin khách** cho từng người, bấm **Lưu đội**. Để trống thì gửi về email đăng nhập.
+4. **Cài đặt → Email giao việc**: chọn **Thật (SMTP Gmail)** → **Áp dụng**, rồi **Gửi thử email** tới chính mình.
+5. Tắt: **Cài đặt → Vận hành → Email thông tin khách khi giao: Tắt** (khách giao thẳng vào Đã tiếp cận như trước).
+
+Gmail miễn phí cho phép khoảng 500 email/ngày; hệ thống giới hạn 20 email/phút.
