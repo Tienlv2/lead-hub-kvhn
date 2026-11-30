@@ -53,7 +53,7 @@
       biz: async function (ep, payload) {
         await wait(opt.delay == null ? 200 : opt.delay / 2);
         if (ep === 'ai_thuc_chien/cus360/data-ai') {
-          var data = (payload.hash_ids || []).filter(function () { return R() < 0.93; }).map(function (id) { return { hash_id: id, phone: '09' + String(Math.floor(R() * 1e8)).padStart(8, '0'), name: 'Khách ' + id.slice(-3), gender: R() < 0.5 ? 'Nam' : 'Nữ', goi_cuoc: ['Giga', 'Sky', 'Meta', 'Lux 500'][Math.floor(R() * 4)], thiet_bi: ['AX1800', 'AC1000', 'G-97RG6M', 'AX3000'][Math.floor(R() * 4)], ky_thanh_toan: ['Hằng tháng', '6 tháng', '12 tháng'][Math.floor(R() * 3)], lan_goi_tong_dai_90n: Math.floor(R() * 4), kenh_ua_thich: ['Zalo', 'Gọi điện', 'Hi FPT'][Math.floor(R() * 3)] }; });
+          var data = (payload.hash_ids || []).filter(function () { return R() < 0.93; }).map(function (id) { return { hash_id: id, phone: '09' + String(Math.floor(R() * 1e8)).padStart(8, '0'), name: 'Khách ' + id.slice(-3), gender: R() < 0.5 ? 'Nam' : 'Nữ', dia_chi: R() < 0.85 ? 'Số ' + (1 + Math.floor(R() * 200)) + ' ' + ['Cầu Giấy', 'Đống Đa', 'Hai Bà Trưng', 'Thanh Xuân', 'Hoàng Mai', 'Long Biên'][Math.floor(R() * 6)] + ', Hà Nội (MOCK)' : '', goi_cuoc: ['Giga', 'Sky', 'Meta', 'Lux 500'][Math.floor(R() * 4)], thiet_bi: ['AX1800', 'AC1000', 'G-97RG6M', 'AX3000'][Math.floor(R() * 4)], ky_thanh_toan: ['Hằng tháng', '6 tháng', '12 tháng'][Math.floor(R() * 3)], lan_goi_tong_dai_90n: Math.floor(R() * 4), kenh_ua_thich: ['Zalo', 'Gọi điện', 'Hi FPT'][Math.floor(R() * 3)] }; });
           return { ok: true, status: 200, json: { status: 200, status_description: 'MOCK', set_attributes: { data: data }, tracing_id: 'mock-' + Math.floor(R() * 1e9) } };
         }
         if (ep === 'ai_thuc_chien/campaigns/create') return { ok: true, status: 200, json: { status: 202, status_description: 'pending_data (MOCK)', set_attributes: { campaign_id: Math.floor(R() * 1e5) }, tracing_id: 'mock-' + Math.floor(R() * 1e9) } };
@@ -75,9 +75,16 @@
       },
       fetchSource: async function (src, ctx) {
         await wait(opt.delay == null ? 300 : opt.delay);
+        if (/lead/i.test(src.url)) return { rows: [ /* lead mẫu cùng cột file Google Drive: kéo lại thì bỏ qua dòng đã nạp */
+          { Date: '30/11/2026 09:12', Name: 'Trần Minh Anh', Phone: '0901234561', Address: 'Số 12 Trần Duy Hưng, Cầu Giấy', Services: 'Internet Giga + FPT Play', Note: 'Gọi sau 18h', UTM_Source: 'facebook', UTM_Medium: 'cpc', UTM_Campaign: 'T11', UTM_Term: '', UTM_Content: '', IP: '', 'From Page': 'https://fpt.vn/dang-ky' },
+          { Date: '30/11/2026 10:40', Name: 'Lê Thu Hà', Phone: '+84901234562', Address: 'Số 5 Kim Mã, Ba Đình', Services: 'Camera trong nhà', Note: '', UTM_Source: 'google', UTM_Medium: 'cpc', UTM_Campaign: 'CAM', UTM_Term: 'camera', UTM_Content: '', IP: '', 'From Page': 'https://fpt.vn/camera' },
+          { Date: '30/11/2026 11:05', Name: 'Phạm Quang Huy', Phone: '901234563', Address: '', Services: 'Nâng cấp Wi-Fi 7', Note: 'Nhà 3 tầng', UTM_Source: 'zalo', UTM_Medium: 'oa', UTM_Campaign: '', UTM_Term: '', UTM_Content: '', IP: '', 'From Page': '' }
+        ] };
         if (src.purpose === 'orders') { var ids = (ctx && ctx.cus || []).slice(0, 40).filter(function () { return R() < 0.08; }).slice(0, 3); return { rows: ids.map(function (id, i) { return { CUS_ID: id, 'Mã đơn': String(1074400000 + Math.floor(R() * 9999)), 'Kênh': i % 2 ? 'AM' : 'SOP', 'Sản phẩm': '', 'Đã lên tiền': R() < 0.5 ? 'x' : '' }; }) }; }
         var base = Math.floor(R() * 1e6); return { rows: H.synth(25, base).map(function (r, i) { r.CUS_ID = 'GS' + base + '_' + i; return r; }) };
       },
+      /* gửi email giả lập: không gửi thật, giữ 50 email gần nhất để xem */
+      mail: async function (m) { await wait(40); var L = this.outbox || (this.outbox = []); L.push({ t: now(), to: m.to, subject: m.subject, text: m.text }); if (L.length > 50) L.shift(); return { ok: true, mock: true, id: 'mock-' + Math.floor(R() * 1e9) }; },
       submit: async function (phone) { await wait(80); subs[phone] = { phone: phone, status: R() < 0.93 ? 'lead' : 'not_lead', created_at: new Date(now()).toISOString() }; return { ok: true, status: 201, json: { phone: phone, status: 'checking' } }; },
       mockOrder: function (phone) { if (subs[phone]) { subs[phone].status = 'lead'; subs[phone].order_status = 'created'; subs[phone].ostep = 0; } },
       submissions: async function () { await wait(80); var ST = ['created', 'paid', 'deployment_ticket', 'appointment', 'activated']; Object.keys(subs).forEach(function (k) { var x = subs[k]; if (x.order_status && x.ostep < 4 && R() < 0.6) { x.ostep++; x.order_status = ST[x.ostep]; } }); return { ok: true, status: 200, json: { items: Object.keys(subs).map(function (k) { return subs[k]; }), total: Object.keys(subs).length } }; }

@@ -1,6 +1,10 @@
 /* Đọc .xlsx / .csv không cần thư viện ngoài (chỉ dùng zlib có sẵn của Node). */
 'use strict';
 const zlib = require('zlib');
+const { isLeadHeader } = require('./core.js');
+/* dòng tiêu đề: có CUS_ID (khách BTC) hoặc có cột Phone/Số điện thoại (lead mới) */
+const isCus = v => String(v == null ? '' : v).trim().toUpperCase() === 'CUS_ID';
+const headKind = r => !r ? null : r.some(isCus) ? 'cus' : r.some(v => v != null && isLeadHeader(v)) ? 'lead' : null;
 
 function unzip(buf) {
   let eocd = -1;
@@ -49,21 +53,21 @@ function readXlsx(buf, prefer) {
   let best = null;
   for (const sh of sheets) {
     if (!sh.path) continue;
-    const rows = parse(sh.path); const hi = rows.findIndex(r => r && r.some(v => String(v || '').toUpperCase() === 'CUS_ID'));
+    const rows = parse(sh.path); let hi = rows.findIndex(r => headKind(r) === 'cus'); if (hi < 0) hi = rows.findIndex(r => headKind(r) === 'lead');
     if (hi < 0) continue;
-    const cand = { sheet: sh.name, rows, hi };
+    const cand = { sheet: sh.name, rows, hi, lead: headKind(rows[hi]) === 'lead' };
     if (prefer && sh.name === prefer) { best = cand; break; }
-    if (!best || rows.length - hi > best.rows.length - best.hi) best = cand;
+    if (!best || (best.lead && !cand.lead) || (best.lead === cand.lead && rows.length - hi > best.rows.length - best.hi)) best = cand;
   }
-  if (!best) throw new Error('Không tìm thấy sheet có cột CUS_ID');
-  const head = best.rows[best.hi].map(h => String(h == null ? '' : h).trim());
+  if (!best) throw new Error('Không tìm thấy sheet có cột CUS_ID (khách BTC) hoặc cột Phone/Số điện thoại (lead mới)');
+  const head = best.rows[best.hi].map(h => String(h == null ? '' : h).trim()), pk = best.lead ? head.find(h => isLeadHeader(h)) : 'CUS_ID';
   const out = [];
   for (let i = best.hi + 1; i < best.rows.length; i++) {
     const r = best.rows[i]; if (!r) continue; const o = {}; let any = false;
     head.forEach((h, j) => { if (!h) return; const v = r[j]; o[h] = v == null ? '' : v; if (v != null && v !== '') any = true; });
-    if (any && o.CUS_ID) out.push(o);
+    if (any && String(o[pk] || '').trim()) out.push(o);
   }
-  return { sheet: best.sheet, rows: out };
+  return { sheet: best.sheet, rows: out, lead: best.lead };
 }
 
 function readCsv(text) {
@@ -74,10 +78,10 @@ function readCsv(text) {
     else if (ch === '"') q = true; else if (ch === ',') { row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch;
   }
   if (cur || row.length) { row.push(cur); rows.push(row); }
-  const hi = rows.findIndex(r => r.some(v => v.trim().toUpperCase() === 'CUS_ID'));
-  if (hi < 0) throw new Error('CSV không có cột CUS_ID');
-  const head = rows[hi].map(h => h.trim());
-  return { sheet: 'csv', rows: rows.slice(hi + 1).filter(r => r.length > 1).map(r => { const o = {}; head.forEach((h, j) => { if (h) o[h] = r[j] == null ? '' : r[j]; }); return o; }).filter(o => o.CUS_ID) };
+  let hi = rows.findIndex(r => headKind(r) === 'cus'); if (hi < 0) hi = rows.findIndex(r => headKind(r) === 'lead');
+  if (hi < 0) throw new Error('CSV không có cột CUS_ID (khách BTC) hoặc cột Phone/Số điện thoại (lead mới)');
+  const head = rows[hi].map(h => h.trim()), lead = headKind(rows[hi]) === 'lead', pk = lead ? head.find(h => isLeadHeader(h)) : 'CUS_ID';
+  return { sheet: 'csv', lead, rows: rows.slice(hi + 1).filter(r => r.length > 1).map(r => { const o = {}; head.forEach((h, j) => { if (h) o[h] = r[j] == null ? '' : r[j]; }); return o; }).filter(o => String(o[pk] || '').trim()) };
 }
 
 function readAny(buf, name) {
