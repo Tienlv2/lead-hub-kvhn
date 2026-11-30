@@ -47,7 +47,8 @@
     contact: ['INTER_CONTACT_FREQ'], camPkg: ['CAM_SUBSERVICENAME', 'CON_CAM_SUBSERVICENAME'],
     camPromo: ['CAM_PRICESTATEMENTNAME', 'CON_CAM_PRICESTATEMENTNAME'], camValue: ['CAM_PRICEVAT', 'CON_CAM_PRICEVAT'],
     camPrepaid: ['CAM_PREPAIDMONTH'], camNum: ['CAM_NUM_DEVICE', 'CON_CAM_NUM'], playPkg: ['FPL_PACKAGE_NAME'],
-    playLite: ['FPL_CUS_TYPE_LITE'], playSub: ['FPL_CUS_TYPE_SUB', 'FPL_CUS_TYPE_SA', 'FPL_CUS_TYPE_SAS']
+    playLite: ['FPL_CUS_TYPE_LITE'], playSub: ['FPL_CUS_TYPE_SUB', 'FPL_CUS_TYPE_SA', 'FPL_CUS_TYPE_SAS'],
+    currNet: ['CURR_NET'], currPay: ['CURR_PAY'], currCam: ['CURR_CAM'], pastNet: ['PAST_NET'], pastPay: ['PAST_PAY'], pastCam: ['PAST_CAM'], playTv: ['FPLAY_SERVICE_TELEVISION'], playDev: ['FPL_NUM_DEVICE']
   };
   /* Khớp tên cột linh hoạt: bỏ dấu cách, gạch dưới, ký tự lạ; chấp nhận tên theo Guideline (CON_NET_STATUS, CON_CAM_NUM…) lẫn tên theo file mẫu (CON_NET_SERVICE_STATUS, CAM_NUM_DEVICE…) */
   function nkey(h) { return s(h).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
@@ -69,8 +70,18 @@
     return m;
   }
 
-  var OLD_MODEM = /^(AC1000|N300|TPLINK|TP-LINK|ARCHER|G-93|TW-|AC1200)/i;
-  var NEW_MODEM = /(AX3000|AX1800|AX5400|MESH|G-97|BE\d)/i;
+  /* Đời Wi-Fi của modem theo danh mục bộ lọc DW1,2 (VanTh2):
+     Wi-Fi 4: N300C, G-97RG3, TPLink-TD-W8151N-V3, G-93RG1, TW-FP801W
+     Wi-Fi 5: AC1000F, AC1000C V2, AC1000HI, AC1000Z, ArcherC5, G-97D2
+     Wi-Fi 6: AX3000HV2, AX3000GZV2, AX1800GZ, AX3000HI, AX3000CV2, Mesh Router AX3000S */
+  function wifiGen(m) {
+    var t = s(m).toUpperCase().replace(/[\s_]+/g, ''); if (!t) return 0;
+    if (/BE\d|WIFI7/.test(t)) return 7;
+    if (/^AX|MESH|AX\d{4}/.test(t)) return 6;
+    if (/^AC\d|ARCHER|G-?97D/.test(t)) return 5;
+    if (/N300|G-?97RG|G-?93RG|TD-?W|TW-?FP|TPLINK|TP-LINK/.test(t)) return 4;
+    return 0;
+  }
 
   /* ---------- DW Dữ liệu: chuẩn hóa ---------- */
   /* ngày từ file BTC: chuỗi ISO, dd/mm/yyyy, hoặc số ngày kiểu Excel (vd 45678) */
@@ -98,37 +109,50 @@
     var wifi = s(g('wifi7')).toUpperCase();
     var modem = s(g('modem'));
     var drop = low(g('drop'));
+    /* CURR_* / PAST_*: cờ dịch vụ theo từ điển BTC (0/1). Có giá trị thì ưu tiên hơn trạng thái chữ */
+    var flag = function (k) { var v = g(k); return v == null || s(v) === '' || s(v) === 'NA' ? null : n(v) > 0; };
+    var cur = { net: flag('currNet'), pay: flag('currPay'), cam: flag('currCam') }, past = { net: flag('pastNet'), pay: flag('pastPay'), cam: flag('pastCam') };
+    function svc(text, active, ever, cK) { if (cur[cK] === true) return 'active'; if (cur[cK] === false && past[cK] === true) return 'left'; if (cur[cK] === false && past[cK] === false) return text ? (active ? 'active' : ever ? 'left' : 'none') : 'none'; return active ? 'active' : (ever ? 'left' : 'none'); }
+    var gen = wifiGen(modem);
+    /* Luồng theo bộ lọc DW1,2: Internet "Bình thường" = bán thêm; đi vắng, đã chấm dứt, chưa dùng = bán mới */
+    var flow = has(netSt, 'bình thường') ? 'ban_them' : (has(netSt, 'đi vắng') || has(netSt, 'chấm dứt') || has(netSt, 'chưa sử dụng') || !netSt) ? 'ban_moi' : 'ban_them';
     var c = {
       id: s(g('id')),
       type: s(g('type')) || 'Cá nhân',
       biz: has(g('type'), 'tổ chức') || has(g('type'), 'kinh doanh'),
       sport: n(g('sport')) > 0,
-      camDev: n(g('camDev')), camIntent: n(g('camIntent')),
+      /* Từ điển BTC: CUS_CAM_INTENT = "KH có kết nối thiết bị camera" (số thiết bị), không phải mức quan tâm */
+      camDev: Math.max(n(g('camDev')), n(g('camIntent'))),
       loyPts: n(g('loyPts')),
       rank: (s(g('loyRank')) || 'NA').toUpperCase(),
       csatLast: n(g('csatLast')), csatMin: n(g('csatMin')),
-      net: netActive ? 'active' : (netEver ? 'left' : 'none'),
-      play: playActive ? 'active' : (playEver ? 'left' : 'none'),
-      cam: camActive ? 'active' : (camEver ? 'left' : 'none'),
+      net: svc(netSt, netActive, netEver, 'net'),
+      play: svc(playSt, playActive, playEver, 'pay'),
+      cam: svc(camSt, camActive, camEver, 'cam'),
+      flow: flow, gen: gen,
+      playPayStop: has(playSt, 'ngưng vì lý do thanh toán'),
       outDate: isoDate(g('outDate')),
       netPrice: n(g('netPrice')), nService: n(g('nService')), renewal: n(g('renewal')),
       billing: n(g('billing')), remain: s(g('remain')) === '' ? null : n(g('remain')),
       modem: modem,
-      modemOld: !!modem && OLD_MODEM.test(modem.replace(/\s+/g, '')),
-      modemNew: !!modem && NEW_MODEM.test(modem),
+      modemOld: gen === 4 || gen === 5,
+      modemNew: gen >= 6,
       dl: n(g('dl')), ul: n(g('ul')),
       outType: list(g('outType')), subs: list(g('subs')),
       planOut: planOutOf(g('planOut')),
       payStop: has(netSt, 'ngưng vì lý do thanh toán'),
       complain: n(g('complain')),
       dropHigh: /thường xuyên|rời phiên cao/.test(drop),
+      dropVeryHigh: /rời phiên cao/.test(drop),
       wifiReady: /(^|,\s*)READY/.test(wifi) || wifi === 'READY',
       wifiSoon: wifi.indexOf('UPCOMING') > -1,
       contactVeryHigh: has(g('contact'), 'rất cao'),
       contactHigh: has(g('contact'), 'cao'),
       camNum: n(g('camNum')), camValue: n(g('camValue')),
-      playPkg: list(g('playPkg'))
+      playPkg: list(g('playPkg')), playDev: n(g('playDev')),
+      detail: !!(s(g('csatLast')) || s(g('modem')) || s(g('camPkg')) || s(g('contact')))
     };
+    c.services = ['net', 'play', 'cam'].filter(function (k) { return c[k] === 'active'; });
     c.csatBad = [1, 2].indexOf(c.csatLast) > -1 || [1, 2].indexOf(c.csatMin) > -1;
     return c;
   }
@@ -151,15 +175,14 @@
     if (c.net === 'active' && c.cam !== 'active') {
       add('CAMERA', c.cam === 'left' ? 26 : 32, c.cam === 'left' ? 'Từng dùng Camera FPT, đã ngưng' : 'Có Internet, chưa có Camera FPT');
       if (c.biz) add('CAMERA', 18, 'Tổ chức, hộ kinh doanh');
-      if (c.camDev > 0) add('CAMERA', Math.min(20, c.camDev * 7), 'Đã có ' + c.camDev + ' thiết bị camera kết nối mạng');
-      if (c.camIntent >= 4) add('CAMERA', Math.min(20, (c.camIntent - 3) * 5), 'Tín hiệu quan tâm camera mức ' + c.camIntent);
+      if (c.camDev > 0) add('CAMERA', Math.min(24, c.camDev * 6), 'Nhà đã có ' + c.camDev + ' thiết bị camera kết nối mạng');
       if (rk) add('CAMERA', Math.round(rk * 0.7), 'Hạng ' + c.rank);
     }
     // Wi-Fi 7: hạ tầng sẵn sàng, mạng rớt, modem đời cũ
     if (c.net === 'active' && (c.wifiReady || c.wifiSoon)) {
       add('WIFI7', c.wifiReady ? 30 : 16, c.wifiReady ? 'Hạ tầng XGSPON đã sẵn sàng' : 'Hạ tầng sẵn sàng trong 72 giờ');
       if (c.dropHigh) add('WIFI7', 22, 'Mạng rớt phiên thường xuyên');
-      if (c.modemOld) add('WIFI7', 16, 'Modem đời cũ ' + c.modem);
+      if (c.modemOld) add('WIFI7', c.gen === 4 ? 20 : 14, 'Modem Wi-Fi ' + c.gen + ' (' + c.modem + ')');
       else if (!c.modemNew && c.modem) add('WIFI7', 6, 'Modem ' + c.modem);
       if (c.dl + c.ul > 1500000) add('WIFI7', 8, 'Lưu lượng lớn');
       if (rk) add('WIFI7', Math.round(rk * 0.6), 'Hạng ' + c.rank);
@@ -186,6 +209,11 @@
     else if (!c.id) excl = 'Thiếu mã khách hàng';
     else if (c.complain >= 1) excl = 'Có khiếu nại gần đây: chuyển DVKH, không bán';
     else if (c.net === 'none' && c.play !== 'active' && c.cam !== 'active') excl = 'Không có hợp đồng để bán chéo';
+    /* Bộ lọc DW1,2 (VanTh2): bật/tắt ở Cài đặt, chờ Chỉ huy chốt */
+    var F = opt.filters || {};
+    if (!excl && F.biz && c.biz) excl = 'Tổ chức, hộ kinh doanh: tránh khách đặc biệt (bộ lọc DW1,2)';
+    if (!excl && F.payStop && (c.payStop || c.playPayStop)) excl = 'Ngưng vì lý do thanh toán (bộ lọc DW1,2)';
+    if (!excl && F.drop && c.dropVeryHigh && c.flow === 'ban_them') excl = 'Rời phiên cao: không bán thêm (bộ lọc DW1,2)';
     PRODUCT_KEYS.forEach(function (k) {
       if (!out[k]) return;
       if (c.contactVeryHigh) { out[k] -= 12; (why[k] = why[k] || []).push('Đã liên hệ rất nhiều: giảm ưu tiên, tránh làm phiền'); }
@@ -194,7 +222,12 @@
     var ranked = PRODUCT_KEYS.filter(function (k) { return out[k] >= (opt.min || 40); }).sort(function (a, b) { return out[b] - out[a]; });
     var best = ranked[0] || null;
     var combo = ranked.length > 1 && out[ranked[1]] >= (opt.comboMin || 50) ? ranked[1] : null;
-    return { scores: out, why: why, best: best, combo: combo, top: best ? out[best] : 0, excluded: excl };
+    /* Gợi ý điều hướng thông minh (bộ lọc DW1,2): không nêu mức ưu đãi cụ thể khi chưa có chương trình chính thức */
+    var hints = [];
+    if (c.gen === 4 || c.gen === 5) hints.push('Modem Wi-Fi ' + c.gen + ': mời nâng cấp thiết bị (modem, converter, access point)');
+    if (c.flow === 'ban_them' && c.play !== 'active') hints.push('Chưa dùng hoặc đã ngưng FPT Play: mời nâng cấp Play');
+    if (c.loyPts > 1000) hints.push('Điểm Loyalty ' + Math.round(c.loyPts) + ': chăm sóc theo hướng đổi điểm mua Camera, thiết bị');
+    return { scores: out, why: why, best: best, combo: combo, top: best ? out[best] : 0, excluded: excl, hints: hints, flow: c.flow };
   }
 
   /* ---------- chọn đợt tiếp cận ---------- */
@@ -337,12 +370,18 @@
   }
 
   function summary(items) {
-    var sm = { total: items.length, excluded: 0, exclReasons: {}, eligible: 0, byBest: {}, byAny: {}, combo: 0, hist: [0, 0, 0, 0, 0] };
+    var sm = { total: items.length, excluded: 0, exclReasons: {}, eligible: 0, byBest: {}, byAny: {}, combo: 0, hist: [0, 0, 0, 0, 0],
+      svc: {}, multi: 0, flow: { ban_them: 0, ban_moi: 0 }, flowEligible: { ban_them: 0, ban_moi: 0 }, gen: { 4: 0, 5: 0, 6: 0, 7: 0, 0: 0 }, loy1000: 0, detail: 0,
+      filterImpact: { biz: 0, payStop: 0, drop: 0 } };
     items.forEach(function (it) {
+      var c = it.c, key = c.services.length ? c.services.map(function (k) { return { net: 'Net', play: 'Play', cam: 'Cam' }[k]; }).join(' + ') : 'Không dịch vụ đang dùng';
+      sm.svc[key] = (sm.svc[key] || 0) + 1; if (c.services.length > 1) sm.multi++;
+      sm.flow[c.flow] = (sm.flow[c.flow] || 0) + 1; sm.gen[c.gen] = (sm.gen[c.gen] || 0) + 1; if (c.loyPts > 1000) sm.loy1000++; if (c.detail) sm.detail++;
+      if (!c.csatBad) { if (c.biz) sm.filterImpact.biz++; if (c.payStop || c.playPayStop) sm.filterImpact.payStop++; if (c.dropVeryHigh && c.flow === 'ban_them') sm.filterImpact.drop++; }
       if (it.r.excluded) { sm.excluded++; sm.exclReasons[it.r.excluded] = (sm.exclReasons[it.r.excluded] || 0) + 1; return; }
       PRODUCT_KEYS.forEach(function (k) { if ((it.r.scores[k] || 0) >= 40) sm.byAny[k] = (sm.byAny[k] || 0) + 1; });
       if (!it.r.best) return;
-      sm.eligible++; sm.byBest[it.r.best] = (sm.byBest[it.r.best] || 0) + 1; if (it.r.combo) sm.combo++;
+      sm.eligible++; sm.byBest[it.r.best] = (sm.byBest[it.r.best] || 0) + 1; if (it.r.combo) sm.combo++; sm.flowEligible[c.flow]++;
       sm.hist[Math.min(4, Math.floor(it.r.top / 20))]++;
     });
     return sm;
@@ -356,13 +395,16 @@
     p.push('Internet: ' + (c.net === 'active' ? 'đang dùng' : c.net === 'left' ? 'đã rời mạng' : 'chưa dùng') + (c.subs.length ? ' (gói ' + c.subs.slice(0, 2).join(', ') + ')' : ''));
     p.push('FPT Play: ' + ({ active: 'đang dùng', left: 'đã ngưng', none: 'chưa dùng' })[c.play]);
     p.push('Camera: ' + ({ active: 'đang dùng', left: 'đã ngưng', none: 'chưa dùng' })[c.cam]);
-    if (c.modem) p.push('Modem: ' + c.modem + (c.modemOld ? ' (đời cũ)' : ''));
+    if (c.modem) p.push('Modem: ' + c.modem + (c.gen ? ' (Wi-Fi ' + c.gen + ')' : ''));
+    p.push('Luồng: ' + (c.flow === 'ban_them' ? 'bán thêm cho khách đang dùng Internet' : 'bán mới, khôi phục cho khách đã ngưng hoặc chưa dùng'));
+    if (c.camDev > 0) p.push('Thiết bị camera đang kết nối mạng: ' + c.camDev);
     if (c.wifiReady) p.push('Hạ tầng Wi-Fi 7 (XGSPON): sẵn sàng');
     if (c.dropHigh) p.push('Mạng rớt phiên thường xuyên');
     if (c.sport) p.push('Quan tâm thể thao');
     if (c.planOut !== 'Không') p.push('Dự báo rời mạng: ' + c.planOut);
     if (r && r.best) p.push('Nghiệp vụ đề xuất: ' + PRODUCTS[r.best].name + (r.combo ? ' kèm ' + PRODUCTS[r.combo].name : ''));
     if (r && r.best) p.push('Lý do: ' + (r.why[r.best] || []).join('; '));
+    if (r && r.hints && r.hints.length) p.push('Gợi ý: ' + r.hints.join('; '));
     return p.join('\n');
   }
 

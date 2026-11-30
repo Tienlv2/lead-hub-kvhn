@@ -83,8 +83,8 @@
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 3, priceOut: 24, prices: Object.assign({}, H.DEFAULT_PRICE),
-        waveSize: 150, quota: { FPT_PLAY: 50, CAMERA: 25, WIFI7: 50, GIU_CHAN: 25 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, batchPerSale: 6, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: false, payStop: false, drop: false }, personalAhead: 10, prices: Object.assign({}, H.DEFAULT_PRICE),
+        waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, batchPerSale: 6, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
         baseline: { analyzeMinPer1000: 90, writeMinPerMsg: 6, scriptMinPerCus: 5, reportMinPerDay: 60, salaryPerHour: 85000, contactPerSaleDay: 50 },
@@ -114,6 +114,13 @@
     if (!this.S.cfg.dwOff) this.S.cfg.dwOff = {};
     if (this.S.cfg.rosterVer !== ROSTER_VER) { this.S.cfg.roster = ROSTER.map(function (u) { return Object.assign({}, u); }); if ((this.S.cfg.rosterVer || 0) < 7) this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS)); this.S.cfg.rosterVer = ROSTER_VER; }
     Object.keys(base).forEach(function (k) { if (this.S.cfg[k] == null) this.S.cfg[k] = base[k]; }, this);
+    /* 30/11: đơn giá LLM theo BTC (0,1624 / 1,8 USD mỗi 1 triệu token) và đợt thử nghiệm 200 khách theo biên bản họp */
+    if (this.S.cfg.mig !== 'r30') {
+      var cf = this.S.cfg;
+      if (cf.priceIn === 3 && cf.priceOut === 24) { cf.priceIn = base.priceIn; cf.priceOut = base.priceOut; }
+      if (cf.waveSize === 150) { cf.waveSize = base.waveSize; cf.quota = JSON.parse(JSON.stringify(base.quota)); }
+      cf.mig = 'r30';
+    }
     if (this.ad.loadRows) { var rows = await this.ad.loadRows(); if (rows && rows.length) this._index(rows); }
     return this;
   };
@@ -152,7 +159,7 @@
   /* ---------- DW1 Dữ liệu ---------- */
   P._index = function (rows) {
     this.rows = rows;
-    this.items = H.analyze(rows, { today: new Date(this.now()).toISOString().slice(0, 10) });
+    this.items = H.analyze(rows, { today: new Date(this.now()).toISOString().slice(0, 10), filters: this.S && this.S.cfg && this.S.cfg.filters });
     var m = {}; this.items.forEach(function (it) { m[it.c.id] = it; }); this.byId = m;
   };
   P.loadRows = async function (rows, name) {
@@ -521,6 +528,11 @@
         });
         for (var i = 0; i < jobs.length && i < 8; i++) { try { await this.script(jobs[i]); did.scripts++; } catch (e) { break; } }
         if (did.scripts) this.say('DW5', 'Soạn sẵn ' + did.scripts + ' kịch bản cho khách sắp tới lượt gọi.', { kind: 'info', to: 'human' });
+        // DW3 soạn tin Zalo riêng cho khách đã giao, chưa liên hệ
+        did.msgs = 0;
+        var pj = Object.values(this.S.cus).filter(function (x) { return x.sale && x.phone && !x.msg && !x.contacts && !OUTCOMES[x.status] && !x.blocked; }).sort(function (a, b2) { return b2.score - a.score; }).slice(0, c.personalAhead || 0);
+        for (var j = 0; j < pj.length && !(c.dwOff && c.dwOff.DW3); j++) { try { await this.personal(pj[j].id); did.msgs++; } catch (e) { if (/DW7/.test(e.message)) continue; break; } }
+        if (did.msgs) this.say('DW3', 'Soạn sẵn ' + did.msgs + ' tin Zalo riêng cho khách đã giao. Sale mở khách, bấm "Mở Zalo" để gửi từ Zalo của mình.', { kind: 'info', to: 'human' });
       }
       // DW2 tự mở đợt mới khi đợt đang gọi đã xử lý đủ, không còn đợt nào chờ
       var busy = this.S.waves.some(function (w) { return ['lay_lien_he', 'cho_noi_dung', 'cho_duyet'].indexOf(w.status) > -1; });
@@ -562,6 +574,43 @@
       this.evidence('DW6', 'assign', null, { n: given, waiting: waiting, load: load, refill: !!opt.quiet });
     }
     this._save(); return given;
+  };
+
+  /* ---------- DW3 tin Zalo riêng cho từng khách (sale gửi từ Zalo cá nhân) ---------- */
+  var TOOL_PERSONAL = { type: 'function', function: { name: 'tin_rieng', description: 'Tin Zalo riêng cho 1 khách', parameters: { type: 'object', properties: { tin_nhan: { type: 'string', description: 'Tin Zalo 2–4 câu, mở đầu "Dạ em chào anh/chị", nêu đúng 1 lý do phù hợp hồ sơ, mời khách phản hồi để được tư vấn' } }, required: ['tin_nhan'] } } };
+  P.personal = async function (id) {
+    var x = this.S.cus[id], it = this.byId[id]; if (!x) throw new Error('Không có khách');
+    if (x.msg && x.msg.text) return x.msg;
+    this._dwOn('DW3');
+    var prof = it ? H.promptProfile(it.c, it.r) : 'Nghiệp vụ: ' + H.PRODUCTS[x.best].name;
+    var sys = 'Bạn là DW Nội dung số của FPT Telecom Hà Nội, soạn tin Zalo cá nhân mà nhân viên kinh doanh gửi cho 1 khách. Xưng "em", gọi "anh/chị". Ngắn, tự nhiên, không quảng cáo dồn dập. Chỉ nói về sản phẩm FPT, không nhắc nhà mạng khác. Không nêu giá, mức giảm, quà tặng, miễn phí hay con số cam kết: nói "em gửi anh/chị ưu đãi hiện hành". Không chèn họ tên, số điện thoại. Không bịa thông tin ngoài hồ sơ.';
+    var msgs = [{ role: 'system', content: sys }, { role: 'user', content: 'Hồ sơ khách (ẩn danh):\n' + prof }];
+    var r = await this.llm('DW3', 'tin_rieng', msgs, TOOL_PERSONAL, 700, id);
+    var text = String(r.args.tin_nhan || '').trim(), chk = H.compliance(text, { max: 500 });
+    if (!text) throw new Error('DW3 không trả nội dung tin');
+    if (!chk.ok || chk.issues.some(function (z) { return z.code === 'promo'; })) {
+      this.S.viol.push({ t: this.now(), src: 'DW3', cus: id, issues: chk.issues, prevented: true });
+      r = await this.llm('DW3', 'tin_rieng_lai', msgs.concat([{ role: 'user', content: 'Bản trước có lỗi: ' + chk.issues.map(function (z) { return z.msg; }).join('; ') + '. Viết lại đúng yêu cầu.' }]), TOOL_PERSONAL, 700, id);
+      text = String(r.args.tin_nhan || '').trim(); chk = H.compliance(text, { max: 500 });
+    }
+    if (!chk.ok) { this.say('DW7', 'Chặn tin Zalo riêng cho ' + id + ': ' + chk.issues[0].msg + '. Sale tự soạn hoặc bấm soạn lại.', { kind: 'bad', cus: id }); this.S.viol.push({ t: this.now(), src: 'DW3', cus: id, issues: chk.issues, prevented: true }); this._save(); throw new Error('Tin bị DW7 chặn'); }
+    x.msg = { text: text, at: this.now(), warn: chk.review ? chk.issues.map(function (z) { return z.msg; }) : null };
+    x.hist.push({ t: this.now(), who: 'DW3', what: 'Soạn tin Zalo riêng' });
+    this.evidence('DW3', 'personal_msg', id, { cost: +r.cost.toFixed(6) });
+    this._save(); return x.msg;
+  };
+  /* Sale đã gửi tin từ Zalo cá nhân: ghi nhận người gửi để khách trả lời thì đúng người đó chăm sóc */
+  P.zaloSent = function (id, uid) {
+    var x = this.S.cus[id]; if (!x) throw new Error('Không có khách');
+    var c = this.S.cfg, day = new Date(this.now()).toDateString(), log = x.callLog || (x.callLog = []);
+    var today = log.filter(function (z) { return new Date(z.t).toDateString() === day; }).length;
+    if (today >= (c.maxCallsPerDay || 2)) throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay');
+    var u = c.roster.filter(function (r) { return r.id === uid; })[0];
+    log.push({ t: this.now(), by: uid, outcome: 'zalo', ch: 'zalo' });
+    x.contacts++; x.lastContact = this.now(); x.zaloBy = uid; if (x.status === 'co_sdt') x.status = 'da_gui_tin';
+    x.hist.push({ t: this.now(), who: u ? H.acc(u) : 'Sale', what: 'Gửi tin Zalo cá nhân (khách trả lời thì ' + (u ? H.acc(u) : 'người gửi') + ' chăm sóc tiếp)' });
+    this.evidence('human', 'zalo_personal', id, { by: uid });
+    this._save(); return x;
   };
 
   /* ---------- DW5 Tư vấn ---------- */
@@ -631,6 +680,7 @@
     if (!chk.ok) { this.S.viol.push({ t: this.now(), src: 'DW5', cus: id, issues: chk.issues, prevented: true }); r.args.tra_loi = 'Dạ, em xin phép ghi nhận ý kiến của anh/chị và chuyển chuyên viên phụ trách hỗ trợ chi tiết ạ.'; r.args.chuyen_nguoi = true; r.args.ly_do = 'DW7 chặn câu gợi ý gốc'; }
     else if (chk.review) r.args.warn = chk.issues.map(function (x) { return x.msg; });
     x.hist.push({ t: this.now(), who: 'DW5', what: 'Gợi ý trả lời (' + r.args.y_dinh + ')' + (r.args.chuyen_nguoi ? ', đề nghị chuyển người' : '') });
+    x.handover = r.args.chuyen_nguoi ? { t: this.now(), why: r.args.ly_do || r.args.y_dinh } : null;
     if (r.args.chuyen_nguoi) this.say('DW5', 'Khách ' + id + ' cần người xử lý: ' + (r.args.ly_do || r.args.y_dinh) + '. Chuyển ' + (r.args.y_dinh === 'khieu_nai' ? this.owner('cs') + ' (DVKH)' : this.owner('lead')) + '.', { kind: 'warn', to: 'human', cus: id });
     this.evidence('DW5', 'assist', id, { intent: r.args.y_dinh, handover: !!r.args.chuyen_nguoi });
     this._save(); return r.args;
@@ -862,8 +912,13 @@
     if (patch && patch.perms) patch.perms.lead = PERMS.map(function (x) { return x[0]; });
     if (patch && Array.isArray(patch.roster)) { patch.roster.forEach(function (u) { if (u.id === 'u1') u.role = 'lead'; }); }
     if (patch && Array.isArray(patch.roster)) { var okP = PERMS.map(function (x) { return x[0]; }).filter(function (k) { return k !== 'users'; }); patch.roster.forEach(function (u) { u.extra = Array.isArray(u.extra) ? u.extra.filter(function (k, i, a) { return okP.indexOf(k) > -1 && a.indexOf(k) === i; }) : []; }); }
+    var oldF = JSON.stringify(c.filters || {});
     Object.keys(patch || {}).forEach(function (k) { if (k in c) c[k] = patch[k]; });
     if (patch && 'kill' in patch) this.say('DW7', patch.kill ? 'Chỉ huy bật công tắc DỪNG: mọi lượt gọi LLM bị từ chối.' : 'Chỉ huy mở lại LLM.', { kind: patch.kill ? 'bad' : 'ok' });
+    if (patch && 'filters' in patch && this.rows && JSON.stringify(c.filters || {}) !== oldF) {
+      this._index(this.rows); var smf = H.summary(this.items), F = c.filters || {};
+      this.say('DW2', 'Áp dụng bộ lọc DW1,2' + (F.biz || F.payStop || F.drop ? ' (' + [F.biz && 'loại tổ chức, hộ kinh doanh', F.payStop && 'loại ngưng vì thanh toán', F.drop && 'loại rời phiên cao khỏi bán thêm'].filter(Boolean).join(', ') + ')' : ': tắt cả 3 bộ lọc') + '. Còn ' + fmt(smf.eligible) + ' khách đủ điều kiện.', { kind: 'info' });
+    }
     if (patch && 'budget' in patch) { this._softWarned = false; this.say('DW7', 'Trần ngân sách mới: ' + c.budget + ' USD.', { kind: 'info' }); }
     this.evidence('human', 'settings', null, { keys: Object.keys(patch || {}).filter(function (k) { return k !== '_by'; }), by: patch && patch._by || null });
     this._save(); return c;
@@ -874,7 +929,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, zaloBy: x.zaloBy || null, handover: x.handover || null, flow: self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {

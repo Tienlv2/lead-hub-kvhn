@@ -181,6 +181,8 @@ const ROUTES = {
   'POST /api/fbpost': async (req, u, me) => { need(me, 'launch'); return E.fbPost((await json(req)).tpl); },
   'POST /api/assign': async (req, u, me) => { need(me, 'launch'); return { n: await E.assign() }; },
   'POST /api/script': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.script(b.id); },
+  'POST /api/personal': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.personal(b.id); },
+  'POST /api/zalo-sent': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.zaloSent(b.id, me.id); },
   'POST /api/report': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.reportWrong(b.id, b.what, b.note, H.acc(me)); },
   'POST /api/sop/pages': async (req, u, me) => { need(me, 'config'); return E.sopPages(); },
   'POST /api/camp/sync': async (req, u, me) => { need(me, 'launch'); return E.campSync(); },
