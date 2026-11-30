@@ -87,8 +87,17 @@ function sheetCsvUrl(u) {
   const gid = (/[#&?]gid=(\d+)/.exec(u) || [])[1] || '0';
   return 'https://docs.google.com/spreadsheets/d/' + m[1] + '/export?format=csv&gid=' + gid;
 }
+/* Link chia sẻ Google Drive -> link tải trực tiếp (file .xlsx/.csv public) */
+function driveUrl(u) {
+  if (/drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(u)) throw new Error('Đây là link thư mục Google Drive: mở file .xlsx, bấm Chia sẻ → Sao chép đường liên kết của chính file đó');
+  const m = /drive\.google\.com\/(?:file\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,})/.exec(u);
+  if (!m) return u;
+  if (/drive\.usercontent\.google\.com|export=download/.test(u)) return u;
+  return 'https://drive.google.com/uc?export=download&id=' + m[1];
+}
 async function fetchSourceLive(src) {
-  const url = src.kind === 'gsheet' ? sheetCsvUrl(src.url) : src.url;
+  let url = src.url;
+  if (src.kind !== 'api') url = /docs\.google\.com\/spreadsheets/.test(url) ? sheetCsvUrl(url) : driveUrl(url);
   if (CFG.key && url.indexOf(CFG.base) === 0) throw new Error('Nguồn ngoài không được trỏ vào API BTC');
   const headers = { 'User-Agent': 'ThangLongHub/4' };
   if (src.kind === 'api' && CFG.extKey) headers[src.header || 'Authorization'] = (src.header ? '' : 'Bearer ') + CFG.extKey;
@@ -183,7 +192,8 @@ const ROUTES = {
     need(me, 'data'); const buf = await readBody(req), name = u.searchParams.get('name') || 'upload.xlsx';
     const r = readAny(buf, name), mode = u.searchParams.get('mode');
     if (mode === 'orders') { need(me, 'sell'); return { sheet: r.sheet, result: await E.ingest(r.rows, 'orders', name, { kind: 'file' }) }; }
-    if (mode === 'append') return { sheet: r.sheet, result: await E.ingest(r.rows, 'customers', name, { kind: 'file' }) };
+    /* file lead mới (không có CUS_ID): luôn bổ sung, không thay tệp khách BTC */
+    if (mode === 'append' || r.lead) return { sheet: r.sheet, result: await E.ingest(r.rows, 'customers', name, { kind: 'file' }) };
     fs.writeFileSync(ROWS_F, JSON.stringify(r.rows));
     return { sheet: r.sheet, summary: await E.loadRows(r.rows, name + ' · ' + r.sheet) };
   },

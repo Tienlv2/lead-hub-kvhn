@@ -583,42 +583,53 @@
     var self = this; if (!this._mailOn() || this._mailing) return;
     setTimeout(function () { self._drainMail().catch(function (e) { self.say('DW6', 'Gửi email giao việc lỗi: ' + e.message, { kind: 'bad' }); }); }, 0);
   };
-  P.buildAssignMail = function (x, u) {
+  /* reg: lượt đăng ký lại (cùng số, Date mới) -> email dùng Services, Note, Date của lượt đó; thông tin khách giữ nguyên */
+  P.buildAssignMail = function (x, u, reg) {
     var t = new Date((x.assignedAt || this.now()) + 7 * 3600e3), p = function (n) { return (n < 10 ? '0' : '') + n; };
     var date = p(t.getUTCDate()) + '/' + p(t.getUTCMonth() + 1) + '/' + t.getUTCFullYear() + ' ' + p(t.getUTCHours()) + ':' + p(t.getUTCMinutes());
-    var svc = x.best && H.PRODUCTS[x.best] ? H.PRODUCTS[x.best].name + (x.combo && H.PRODUCTS[x.combo] ? ' + ' + H.PRODUCTS[x.combo].name : '') : '';
+    var svc = reg ? (reg.service || '') : x.lead ? (x.service || '') : x.best && H.PRODUCTS[x.best] ? H.PRODUCTS[x.best].name + (x.combo && H.PRODUCTS[x.combo] ? ' + ' + H.PRODUCTS[x.combo].name : '') : '';
     var due = x.dueAt ? new Date(x.dueAt + 7 * 3600e3) : null;
-    var note = ['Mã khách ' + x.id, x.wave ? 'đợt ' + x.wave : '', x.score != null ? 'điểm ' + x.score : '', (x.why || []).length ? 'lý do: ' + x.why.join('; ') : '', 'giao cho ' + ((u && u.name) || ''), due ? 'gọi trước ' + p(due.getUTCHours()) + ':' + p(due.getUTCMinutes()) : ''].filter(Boolean).join(' · ');
+    var note = reg ? (reg.note || '') : x.lead ? (x.note || '') : ['Mã khách ' + x.id, x.wave ? 'đợt ' + x.wave : '', x.score != null ? 'điểm ' + x.score : '', (x.why || []).length ? 'lý do: ' + x.why.join('; ') : '', 'giao cho ' + ((u && u.name) || ''), due ? 'gọi trước ' + p(due.getUTCHours()) + ':' + p(due.getUTCMinutes()) : ''].filter(Boolean).join(' · ');
+    var when = reg ? (reg.date || '') : x.lead ? (x.regDate || '') : date;
     var v = function (s) { return s == null ? '' : String(s); };
     return {
-      to: this.mailTo(u), subject: MAIL_SUBJECT,
+      to: this.mailTo(u), subject: (reg ? '[Đăng ký lại] ' : '') + MAIL_SUBJECT,
       text: 'Thông Tin Đăng Ký Dịch Vụ FPT Telecom\nXin chào FPT Telecom,\n\nMột khách hàng đã đăng ký dịch vụ với thông tin chi tiết như sau:\n\n' +
-        'Họ và Tên: ' + v(x.name) + '\n\nĐịa Chỉ: ' + v(x.address) + '\n\nDịch Vụ Đăng Ký: ' + svc + '\n\nSố Điện Thoại: ' + v(x.phone) + '\n\nGhi Chú: ' + note + '\n\nThời Gian Đăng Ký: ' + date + '\n'
+        'Họ và Tên: ' + v(x.name) + '\n\nĐịa Chỉ: ' + v(x.address) + '\n\nDịch Vụ Đăng Ký: ' + svc + '\n\nSố Điện Thoại: ' + v(x.phone) + '\n\nGhi Chú: ' + note + '\n\nThời Gian Đăng Ký: ' + when + '\n'
     };
+  };
+  /* Việc gửi email: email giao khách (x.mail) + email báo đăng ký lại (x.mailX[]) */
+  P._mailJobs = function (seen) {
+    var out = [];
+    Object.values(this.S.cus).forEach(function (c) {
+      var due = function (j) { return j && (j.st === 'queued' || j.st === 'retry') && c.sale === j.sale; };
+      if (due(c.mail) && !seen[c.id + ':0']) out.push({ x: c, j: c.mail, key: c.id + ':0' });
+      (c.mailX || []).forEach(function (j, i) { if (due(j) && !seen[c.id + ':' + (i + 1)]) out.push({ x: c, j: j, key: c.id + ':' + (i + 1), reg: j.reg }); });
+    });
+    return out;
   };
   P._drainMail = async function () {
     if (this._mailing || !this._mailOn()) return { sent: 0, failed: 0 };
     this._mailing = true; var sent = 0, failed = 0, seen = {};
     try {
       for (;;) {
-        /* mỗi lượt chỉ thử mỗi khách 1 lần; lần thử lại để autoTick (mỗi phút) */
-        var x = Object.values(this.S.cus).filter(function (c) { return !seen[c.id] && c.mail && (c.mail.st === 'queued' || c.mail.st === 'retry') && c.sale === c.mail.sale; })[0];
-        if (!x) break;
-        seen[x.id] = 1;
-        var u = this.S.cfg.roster.filter(function (r) { return r.id === x.sale; })[0], m = this.buildAssignMail(x, u);
-        x.mail.to = m.to; x.mail.tries++;
+        /* mỗi lượt chỉ thử mỗi email 1 lần; lần thử lại để autoTick (mỗi phút) */
+        var job = this._mailJobs(seen)[0]; if (!job) break;
+        seen[job.key] = 1;
+        var x = job.x, j = job.j, kind = job.reg ? 'email_rereg' : 'email_assign';
+        var u = this.S.cfg.roster.filter(function (r) { return r.id === x.sale; })[0], m = this.buildAssignMail(x, u, job.reg);
+        j.to = m.to; j.tries++;
         var r = m.to ? await this.ad.mail(m) : { ok: false, err: 'Nhân viên chưa có email nhận' };
         if (r && r.ok) {
-          x.mail.st = 'sent'; x.mail.at = this.now(); x.mail.err = null; sent++;
-          x.hist.push({ t: this.now(), who: 'DW6', what: 'Gửi email thông tin khách tới ' + m.to + (r.mock ? ' (giả lập)' : '') });
-        } else {
-          x.mail.err = String((r && r.err) || 'lỗi không rõ').slice(0, 160); x.mail.st = x.mail.tries >= MAIL_TRIES ? 'failed' : 'retry'; failed++;
-          if (x.mail.st === 'failed') { x.hist.push({ t: this.now(), who: 'DW6', what: 'Gửi email lỗi ' + MAIL_TRIES + ' lần: ' + x.mail.err }); this.say('DW7', 'Không gửi được email giao khách ' + x.id + ' tới ' + (m.to || saleName(this, x.sale)) + ': ' + x.mail.err + '. Kiểm tra email nhận ở Quản trị hoặc SMTP trong .env.', { kind: 'bad', cus: x.id }); }
-          this.evidence('DW6', 'email_assign', x.id, { to: m.to, ok: false, err: x.mail.err, tries: x.mail.tries });
-          if (/AUTH|SMTP_USER|MAIL_FROM|kết nối|thời gian|ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|EHOSTUNREACH/i.test(x.mail.err)) break; /* lỗi máy chủ: dừng lượt này, autoTick thử lại */
+          j.st = 'sent'; j.at = this.now(); j.err = null; sent++;
+          x.hist.push({ t: this.now(), who: 'DW6', what: (job.reg ? 'Gửi email báo khách đăng ký lại tới ' : 'Gửi email thông tin khách tới ') + m.to + (r.mock ? ' (giả lập)' : '') });
+          this.evidence('DW6', kind, x.id, { to: m.to, ok: true, phoneMasked: x.phone ? mask(x.phone) : null, mock: !!r.mock });
           continue;
         }
-        this.evidence('DW6', 'email_assign', x.id, { to: m.to, ok: true, phoneMasked: x.phone ? mask(x.phone) : null, mock: !!r.mock });
+        j.err = String((r && r.err) || 'lỗi không rõ').slice(0, 160); j.st = j.tries >= MAIL_TRIES ? 'failed' : 'retry'; failed++;
+        if (j.st === 'failed') { x.hist.push({ t: this.now(), who: 'DW6', what: 'Gửi email lỗi ' + MAIL_TRIES + ' lần: ' + j.err }); this.say('DW7', 'Không gửi được email ' + (job.reg ? 'báo đăng ký lại' : 'giao khách') + ' ' + x.id + ' tới ' + (m.to || saleName(this, x.sale)) + ': ' + j.err + '. Kiểm tra email nhận ở Quản trị hoặc SMTP trong .env.', { kind: 'bad', cus: x.id }); }
+        this.evidence('DW6', kind, x.id, { to: m.to, ok: false, err: j.err, tries: j.tries });
+        if (/AUTH|SMTP_USER|MAIL_FROM|kết nối|thời gian|ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|EHOSTUNREACH/i.test(j.err)) break; /* lỗi máy chủ: dừng lượt này, autoTick thử lại */
       }
       if (sent) this.say('DW6', 'Đã gửi ' + sent + ' email thông tin khách cho nhân viên được giao' + (failed ? '; ' + failed + ' email lỗi, sẽ thử lại' : '') + '.', { kind: failed ? 'warn' : 'ok', to: 'human' });
     } finally { this._mailing = false; this._save(); }
@@ -642,7 +653,8 @@
     var x = this.S.cus[id], it = this.byId[id]; if (!x) throw new Error('Không có khách');
     if (x.script) return x.script;
     this._dwOn('DW5');
-    var prof = it ? H.promptProfile(it.c, it.r) : 'Nghiệp vụ: ' + H.PRODUCTS[x.best].name;
+    /* lead mới không có hồ sơ BTC: chỉ gửi nhu cầu khách ghi (không gửi tên, số, địa chỉ) */
+    var prof = it ? H.promptProfile(it.c, it.r) : x.lead ? 'Khách mới tự đăng ký' + (x.utm && x.utm.utmSource ? ' qua ' + x.utm.utmSource : '') + '. Nhu cầu khách ghi: ' + (x.service || 'chưa ghi') : 'Nghiệp vụ: ' + (H.PRODUCTS[x.best] ? H.PRODUCTS[x.best].name : 'chưa rõ');
     var sysS = 'Bạn là DW Tư vấn số, soạn kịch bản gọi cho sale FPT Telecom Hà Nội. Xưng "em", gọi khách "anh/chị". Ngắn, tự nhiên, đúng dữ liệu. Chỉ sản phẩm FPT, không nhắc nhà mạng khác, không bịa giá, không hứa tặng hay miễn phí, không nêu hạng thành viên hay thuật ngữ kỹ thuật nội bộ. Viết một lần, không nháp.';
     var msgs = [{ role: 'system', content: sysS }, { role: 'user', content: 'Hồ sơ khách (ẩn danh):\n' + prof }];
     var r = await this.llm('DW5', 'kich_ban', msgs, TOOL_SCRIPT, 1400, id);
@@ -772,7 +784,7 @@
 
   /* ---------- DW1 Dữ liệu số: nguồn dữ liệu và đấu nối ---------- */
   P._log = function (e) { var L = this.S.ingest || (this.S.ingest = []); e.t = this.now(); L.unshift(e); if (L.length > 60) L.length = 60; };
-  var SRC_KIND = { gsheet: 'Google Sheet online', csv: 'File CSV online', api: 'API ngoài' };
+  var SRC_KIND = { gsheet: 'Google Sheet online', csv: 'File .xlsx/.csv online (Google Drive, link tải)', api: 'API ngoài' };
   var SRC_PURPOSE = { customers: 'Bổ sung khách (cùng cột với file BTC)', orders: 'Ghi nhận đơn hàng' };
   var SCHED = { manual: 'Chạy tay', m15: 'Mỗi 15 phút', h1: 'Mỗi giờ', d1: 'Hằng ngày 07:00' };
   P.saveSource = function (o, by) {
@@ -823,7 +835,12 @@
     this._save(); return res;
   };
   P.appendRows = async function (rows, name) {
-    var km = H.keyMap(Object.keys(rows[0] || {})); if (!km.id) throw new Error('Thiếu cột CUS_ID (mã khách) nên không nạp được khách');
+    var km = H.keyMap(Object.keys(rows[0] || {}));
+    if (!km.id) {
+      var lk = H.leadKeyMap(Object.keys(rows[0] || {}));
+      if (lk.phone) return this.importLeads(rows, name, lk);
+      throw new Error('File cần cột CUS_ID (khách BTC) hoặc cột Phone/Số điện thoại (lead mới)');
+    }
     var base = this.rows || [], kmB = base.length ? H.keyMap(Object.keys(base[0])) : km, seen = {};
     base.forEach(function (r) { seen[String(r[kmB.id])] = 1; });
     var add = rows.filter(function (r) { var id = String(r[km.id] || '').trim(); if (!id || seen[id]) return false; seen[id] = 1; return true; });
@@ -836,6 +853,60 @@
     var sm = H.summary(this.items);
     this.say('DW1', 'Bổ sung ' + fmt(add.length) + ' khách mới từ "' + (name || 'nguồn ngoài') + '" (bỏ ' + fmt(rows.length - add.length) + ' dòng trùng hoặc thiếu mã). Tổng ' + fmt(this.items.length) + ' khách, ' + fmt(sm.eligible) + ' đủ điều kiện.', { kind: 'ok', to: 'DW2' });
     return { added: add.length, skipped: rows.length - add.length };
+  };
+  /* Lead mới không có CUS_ID (Date, Name, Phone, Address, Services, Note, UTM_*, IP, From Page).
+     1 dòng = 1 lượt đăng ký, nhận diện bằng (số điện thoại + Date). Mốc "last_updated" lưu trong hệ thống (importedAt, regs[].at),
+     không ghi vào file. Lần kéo sau:
+       - (số, Date) đã nạp: bỏ qua, không sửa khách, không giao lại, không gửi lại email
+       - số mới: tạo lead, DW6 giao sale ngay, gửi email cho nhân viên
+       - số đã có + Date mới: lượt đăng ký lại. Giữ nguyên thông tin khách, ghi vào hành trình, email báo người đang phụ trách
+       - file có sẵn cột last_updated đã điền: bỏ qua dòng đó */
+  var LEAD_SCORE = 95; /* khách tự đăng ký: gọi trước khách chấm điểm từ dữ liệu BTC */
+  P.importLeads = async function (rows, name, lk) {
+    var self = this, now = this.now(), byPhone = {}, c = { added: 0, rereg: 0, old: 0, marked: 0, bad: 0 }, notes = [];
+    Object.values(this.S.cus).forEach(function (x) { if (x.phone) byPhone[x.phone] = x; });
+    var g = function (r, k) { return lk[k] ? String(r[lk[k]] == null ? '' : r[lk[k]]).trim() : ''; };
+    var src = name || 'Lead mới';
+    rows.forEach(function (r, i) {
+      if (lk.lastUpdated && g(r, 'lastUpdated')) { c.marked++; return; }
+      var phone = H.normPhone(g(r, 'phone'));
+      if (!phone) { c.bad++; if (notes.length < 5) notes.push('Dòng ' + (i + 2) + ': số điện thoại không hợp lệ'); return; }
+      var date = H.leadDate(g(r, 'date')), svc = g(r, 'service').slice(0, 200), note = g(r, 'note').slice(0, 500);
+      var reg = { date: date, service: svc, note: note, at: now, src: src };
+      var x = byPhone[phone];
+      if (x) {
+        x.regs = x.regs || [];
+        if (x.regs.some(function (z) { return z.date === date; })) { c.old++; return; }
+        x.regs.push(reg); c.rereg++;
+        x.hist.push({ t: now, who: 'DW1', what: 'Khách đăng ký lại' + (date ? ' lúc ' + date : '') + ' từ "' + src + '"' + (svc ? ': ' + svc.slice(0, 80) : '') });
+        if (x.blocked) { x.hist.push({ t: now, who: 'DW7', what: 'Khách đang khiếu nại: không báo sale lượt đăng ký lại, chuyển DVKH' }); return; }
+        if (x.sale && self._mailOn()) (x.mailX = x.mailX || []).push({ st: 'queued', sale: x.sale, to: '', tries: 0, t: now, reg: reg });
+        return;
+      }
+      var utm = {};
+      ['utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent', 'ip', 'page', 'area'].forEach(function (k) { var v = g(r, k); if (v) utm[k] = v.slice(0, 300); });
+      var id = H.leadId(phone);
+      x = self.S.cus[id] = {
+        id: id, wave: null, lead: true, leadSrc: src, importedAt: now, best: H.productKey(svc), combo: null, score: LEAD_SCORE,
+        why: ['Khách tự đăng ký' + (utm.utmSource ? ' qua ' + utm.utmSource : '')].concat(svc ? ['Nhu cầu: ' + svc.slice(0, 80)] : []),
+        phone: phone, name: g(r, 'name').slice(0, 120) || null, gender: null, address: g(r, 'address').slice(0, 300) || null,
+        service: svc, note: note, regDate: date, utm: utm, regs: [reg],
+        status: 'co_sdt', c360: null, sale: null, sub: null, orders: [], contacts: 0,
+        hist: [{ t: now, who: 'DW1', what: 'Lead mới từ "' + src + '"' + (svc ? ': ' + svc.slice(0, 80) : '') }]
+      };
+      byPhone[phone] = x; c.added++;
+    });
+    if (c.bad) notes.unshift(c.bad + ' dòng thiếu hoặc sai số điện thoại');
+    var parts = [fmt(c.added) + ' lead mới'];
+    if (c.rereg) parts.push(fmt(c.rereg) + ' lượt đăng ký lại (giữ nguyên khách, báo người phụ trách)');
+    if (c.old) parts.push('bỏ qua ' + fmt(c.old) + ' dòng đã nạp trước');
+    if (c.marked) parts.push('bỏ qua ' + fmt(c.marked) + ' dòng đã có last_updated');
+    if (c.bad) parts.push('bỏ ' + fmt(c.bad) + ' dòng sai số');
+    this.say('DW1', 'Kéo "' + src + '": ' + parts.join(', ') + '.', { kind: c.added || c.rereg ? 'ok' : 'info', to: 'DW6' });
+    this.evidence('DW1', 'import_leads', null, { rows: rows.length, added: c.added, rereg: c.rereg, old: c.old, marked: c.marked, bad: c.bad });
+    if (c.added) await this.assign(null);
+    if (c.rereg) this._kickMail();
+    return { added: c.added, skipped: rows.length - c.added - c.rereg, rereg: c.rereg, note: notes.join(' · '), leads: true };
   };
   P.importOrders = async function (rows, name) {
     var km = H.orderKeyMap(Object.keys(rows[0] || {}));
@@ -937,14 +1008,14 @@
     Object.keys(patch || {}).forEach(function (k) { if (k in c) c[k] = patch[k]; });
     if (patch && 'kill' in patch) this.say('DW7', patch.kill ? 'Chỉ huy bật công tắc DỪNG: mọi lượt gọi LLM bị từ chối.' : 'Chỉ huy mở lại LLM.', { kind: patch.kill ? 'bad' : 'ok' });
     if (patch && Array.isArray(patch.roster) && c.mailOn) { /* sửa email nhận: gửi lại các email đã lỗi */
-      var re = 0; Object.values(this.S.cus).forEach(function (x) { if (x.mail && x.mail.st === 'failed') { x.mail.st = 'retry'; x.mail.tries = 0; re++; } });
+      var re = 0; Object.values(this.S.cus).forEach(function (x) { [x.mail].concat(x.mailX || []).forEach(function (j) { if (j && j.st === 'failed') { j.st = 'retry'; j.tries = 0; re++; } }); });
       if (re) this._kickMail();
     }
     if (patch && 'mailOn' in patch && !!patch.mailOn !== prevMail) {
       var self = this;
-      if (!patch.mailOn) Object.values(this.S.cus).forEach(function (x) { if (x.mail && x.mail.st !== 'sent') delete x.mail; }); /* tắt email: khách đã giao quay về logic cũ */
+      if (!patch.mailOn) Object.values(this.S.cus).forEach(function (x) { if (x.mail && x.mail.st !== 'sent') delete x.mail; if (x.mailX) x.mailX = x.mailX.filter(function (j) { return j.st === 'sent'; }); }); /* tắt email: khách đã giao quay về logic cũ */
       this.say('DW6', patch.mailOn ? 'Bật gửi email thông tin khách khi giao cho nhân viên.' : 'Tắt gửi email giao việc: khách giao cho sale vào thẳng chặng Đã tiếp cận.', { kind: 'info' });
-      if (patch.mailOn) Object.values(this.S.cus).forEach(function (x) { if (x.mail && x.mail.st === 'failed') { x.mail.st = 'retry'; x.mail.tries = 0; } });
+      if (patch.mailOn) Object.values(this.S.cus).forEach(function (x) { [x.mail].concat(x.mailX || []).forEach(function (j) { if (j && j.st === 'failed') { j.st = 'retry'; j.tries = 0; } }); });
       if (patch.mailOn) this._kickMail();
     }
     if (patch && 'budget' in patch) { this._softWarned = false; this.say('DW7', 'Trần ngân sách mới: ' + c.budget + ' USD.', { kind: 'info' }); }
@@ -957,7 +1028,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, c360: x.c360 || null, nextCallAt: x.nextCallAt || null, mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, c360: x.c360 || null, nextCallAt: x.nextCallAt || null, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {

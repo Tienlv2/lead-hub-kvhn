@@ -68,6 +68,12 @@ Mục **Nguồn dữ liệu và đấu nối** gom mọi nguồn vào hệ thố
 | File bổ sung | File khách hoặc file đơn hàng | **Tải file khách bổ sung** (giữ dữ liệu cũ) hoặc **Tải file đơn hàng** |
 | API ngoài | Nối hệ thống khác của công ty | Khai báo đường dẫn, phương thức, đường dẫn tới mảng; khóa đặt trong `.env` (`EXT_API_KEY`) |
 
+**File lead trên Google Drive (không có CUS_ID).** Chọn loại **File .xlsx/.csv online**, mục đích **Bổ sung khách**, dán link chia sẻ của file (`drive.google.com/file/d/…`, quyền "Bất kỳ ai có đường liên kết"), chọn lịch kéo. Cột: `Date, Name, Phone, Address, Services, Note, UTM_Source, UTM_Medium, UTM_Campaign, UTM_Term, UTM_Content, IP, From Page`.
+- Mỗi dòng là 1 lượt đăng ký, nhận diện bằng **Phone + Date**. Hệ thống tự ghi mốc thời gian đã nạp (không sửa file trên Drive).
+- Lần kéo sau: dòng đã nạp bị bỏ qua (không sửa khách, không giao lại, không gửi lại email); số mới thành lead mới, DW6 giao sale và gửi email ngay; số đã có với Date mới là **đăng ký lại**: giữ nguyên khách, email "[Đăng ký lại]" cho người đang phụ trách.
+- Dòng có sẵn giá trị ở cột `last_updated` (nếu file có cột này) cũng bị bỏ qua. Dòng thiếu hoặc sai số điện thoại bị bỏ, có báo số dòng.
+- Lead mới không gọi Cus360 và không qua DW2 chấm điểm; được ưu tiên gọi trước (điểm 95).
+
 **Cột của bảng đơn hàng** (tải mẫu ngay trên trang): `CUS_ID`, `Mã đơn` (hoặc `reg_id`), `Kênh` (SOP/AM), `Mã NV`, `Sản phẩm`, `Giá trị`, `Đã lên tiền`, `Ghi chú`. DW6 xác minh từng đơn bằng API tra đơn của BTC. Doanh thu chỉ ghi nhận khi đơn **đã lên tiền**.
 
 **Mã NV và Zalo:** Chỉ huy điền **Mã NV** (SOP, IBB) và **tài khoản Zalo đã khai báo với BTC** cho từng người ở **Quản trị hệ thống → Người dùng và phân quyền**. Đơn lên từ Bàn chốt đơn tự gắn mã NV của sale phụ trách.
