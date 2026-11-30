@@ -653,7 +653,8 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     function svc(text, active, ever, cK) { if (cur[cK] === true) return 'active'; if (cur[cK] === false && past[cK] === true) return 'left'; if (cur[cK] === false && past[cK] === false) return text ? (active ? 'active' : ever ? 'left' : 'none') : 'none'; return active ? 'active' : (ever ? 'left' : 'none'); }
     var gen = wifiGen(modem);
     /* Luồng theo bộ lọc DW1,2: Internet "Bình thường" = bán thêm; đi vắng, đã chấm dứt, chưa dùng = bán mới */
-    var flow = has(netSt, 'bình thường') ? 'ban_them' : (has(netSt, 'đi vắng') || has(netSt, 'chấm dứt') || has(netSt, 'chưa sử dụng') || !netSt) ? 'ban_moi' : 'ban_them';
+    /* Không có trạng thái Internet thì không tự đoán luồng */
+    var flow = has(netSt, 'bình thường') ? 'ban_them' : (has(netSt, 'đi vắng') || has(netSt, 'chấm dứt') || has(netSt, 'chưa sử dụng')) ? 'ban_moi' : 'khong_ro';
     var c = {
       id: s(g('id')),
       type: s(g('type')) || 'Cá nhân',
@@ -669,6 +670,9 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
       cam: svc(camSt, camActive, camEver, 'cam'),
       flow: flow, gen: gen,
       playPayStop: has(playSt, 'ngưng vì lý do thanh toán'),
+      /* bộ lọc DW1,2: nâng cấp Pay khi FPT Play "Chưa sử dụng dich vụ", "Đã chấm dứt hợp đồng" hoặc "Chủ thuê bao đi vắng" */
+      playUp: !has(playSt, 'bình thường') && !has(playSt, 'ngưng vì lý do thanh toán') && (has(playSt, 'chưa sử dụng') || has(playSt, 'chấm dứt') || has(playSt, 'đi vắng') || cur.pay === false),
+      camActiveTxt: has(camSt, 'bình thường'),
       outDate: isoDate(g('outDate')),
       netPrice: n(g('netPrice')), nService: n(g('nService')), renewal: n(g('renewal')),
       billing: n(g('billing')), remain: s(g('remain')) === '' ? null : n(g('remain')),
@@ -712,8 +716,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     // Camera: chưa có camera, ưu tiên hộ kinh doanh, nhà đã có thiết bị camera
     if (c.net === 'active' && c.cam !== 'active') {
       add('CAMERA', c.cam === 'left' ? 26 : 32, c.cam === 'left' ? 'Từng dùng Camera FPT, đã ngưng' : 'Có Internet, chưa có Camera FPT');
-      if (c.biz) add('CAMERA', 18, 'Tổ chức, hộ kinh doanh');
-      if (c.camDev > 0) add('CAMERA', Math.min(24, c.camDev * 6), 'Nhà đã có ' + c.camDev + ' thiết bị camera kết nối mạng');
+      if (c.camDev > 0) add('CAMERA', 15, 'Có kết nối thiết bị camera (giá trị ' + c.camDev + ')');
       if (rk) add('CAMERA', Math.round(rk * 0.7), 'Hạng ' + c.rank);
     }
     // Wi-Fi 7: hạ tầng sẵn sàng, mạng rớt, modem đời cũ
@@ -763,7 +766,8 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     /* Gợi ý điều hướng thông minh (bộ lọc DW1,2): không nêu mức ưu đãi cụ thể khi chưa có chương trình chính thức */
     var hints = [];
     if (c.gen === 4 || c.gen === 5) hints.push('Modem Wi-Fi ' + c.gen + ': mời nâng cấp thiết bị (modem, converter, access point)');
-    if (c.flow === 'ban_them' && c.play !== 'active') hints.push('Chưa dùng hoặc đã ngưng FPT Play: mời nâng cấp Play');
+    if (c.flow === 'ban_them' && c.playUp) hints.push('FPT Play chưa dùng, đã chấm dứt hoặc đi vắng: mời nâng cấp Pay');
+    if (c.cam === 'active') hints.push('Đang dùng Camera: mời nâng cấp Cam An Tâm');
     if (c.loyPts > 1000) hints.push('Điểm Loyalty ' + Math.round(c.loyPts) + ': chăm sóc theo hướng đổi điểm mua Camera, thiết bị');
     return { scores: out, why: why, best: best, combo: combo, top: best ? out[best] : 0, excluded: excl, hints: hints, flow: c.flow };
   }
@@ -909,7 +913,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
 
   function summary(items) {
     var sm = { total: items.length, excluded: 0, exclReasons: {}, eligible: 0, byBest: {}, byAny: {}, combo: 0, hist: [0, 0, 0, 0, 0],
-      svc: {}, multi: 0, flow: { ban_them: 0, ban_moi: 0 }, flowEligible: { ban_them: 0, ban_moi: 0 }, gen: { 4: 0, 5: 0, 6: 0, 7: 0, 0: 0 }, loy1000: 0, detail: 0,
+      svc: {}, multi: 0, flow: { ban_them: 0, ban_moi: 0, khong_ro: 0 }, flowEligible: { ban_them: 0, ban_moi: 0, khong_ro: 0 }, gen: { 4: 0, 5: 0, 6: 0, 7: 0, 0: 0 }, loy1000: 0, detail: 0,
       filterImpact: { biz: 0, payStop: 0, drop: 0 } };
     items.forEach(function (it) {
       var c = it.c, key = c.services.length ? c.services.map(function (k) { return { net: 'Net', play: 'Play', cam: 'Cam' }[k]; }).join(' + ') : 'Không dịch vụ đang dùng';
@@ -934,8 +938,8 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     p.push('FPT Play: ' + ({ active: 'đang dùng', left: 'đã ngưng', none: 'chưa dùng' })[c.play]);
     p.push('Camera: ' + ({ active: 'đang dùng', left: 'đã ngưng', none: 'chưa dùng' })[c.cam]);
     if (c.modem) p.push('Modem: ' + c.modem + (c.gen ? ' (Wi-Fi ' + c.gen + ')' : ''));
-    p.push('Luồng: ' + (c.flow === 'ban_them' ? 'bán thêm cho khách đang dùng Internet' : 'bán mới, khôi phục cho khách đã ngưng hoặc chưa dùng'));
-    if (c.camDev > 0) p.push('Thiết bị camera đang kết nối mạng: ' + c.camDev);
+    if (c.flow !== 'khong_ro') p.push('Luồng: ' + (c.flow === 'ban_them' ? 'bán thêm cho khách đang dùng Internet' : 'bán mới, khôi phục cho khách đã ngưng hoặc chưa dùng'));
+    if (c.camDev > 0) p.push('Có kết nối thiết bị camera');
     if (c.wifiReady) p.push('Hạ tầng Wi-Fi 7 (XGSPON): sẵn sàng');
     if (c.dropHigh) p.push('Mạng rớt phiên thường xuyên');
     if (c.sport) p.push('Quan tâm thể thao');
@@ -1152,7 +1156,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: false, payStop: false, drop: false }, personalAhead: 10, prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, batchPerSale: 6, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -2896,7 +2900,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     var rows = keys.map(function (k) { return '<div class="hb"><span>' + esc(k) + '</span><span class="t"><i style="width:' + (sm.svc[k] / mx * 100) + '%;background:var(--blue,#3B82F6)"></i></span><b>' + fmt(sm.svc[k]) + '</b></div>'; }).join('');
     var gen = [4, 5, 6, 7].map(function (g) { return '<li>Wi-Fi ' + g + ': <b>' + fmt(sm.gen[g] || 0) + '</b>' + (g <= 5 ? ' (mời nâng cấp thiết bị)' : '') + '</li>'; }).join('') + '<li>Không rõ modem: <b>' + fmt(sm.gen[0] || 0) + '</b></li>';
     return '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Khách đang dùng dịch vụ nào</h3><div class="hbars">' + rows + '</div><p class="small muted">' + fmt(sm.multi) + ' khách dùng từ 2 dịch vụ trở lên. Theo từ điển BTC: CURR_* là đang dùng, PAST_* là đã từng dùng; một khách có thể có nhiều hợp đồng.</p></div>' +
-      '<div class="card"><h3>2 luồng bán (bộ lọc DW1,2)</h3><ul class="small" style="margin:0;padding-left:18px"><li><b>Bán thêm</b> (Internet bình thường): ' + fmt(sm.flow.ban_them || 0) + ' khách, đủ điều kiện ' + fmt(sm.flowEligible.ban_them || 0) + '</li><li><b>Bán mới, khôi phục</b> (đi vắng, đã chấm dứt, chưa dùng): ' + fmt(sm.flow.ban_moi || 0) + ' khách, đủ điều kiện ' + fmt(sm.flowEligible.ban_moi || 0) + '</li><li>Điểm Loyalty trên 1.000 (gợi ý đổi điểm mua Camera, thiết bị): <b>' + fmt(sm.loy1000) + '</b></li><li>Có đủ cột chi tiết (CSAT, modem, camera, liên hệ): <b>' + fmt(sm.detail) + '</b>/' + fmt(sm.total) + '</li></ul></div>' +
+      '<div class="card"><h3>2 luồng bán (bộ lọc DW1,2)</h3><ul class="small" style="margin:0;padding-left:18px"><li><b>Bán thêm</b> (Internet bình thường): ' + fmt(sm.flow.ban_them || 0) + ' khách, đủ điều kiện ' + fmt(sm.flowEligible.ban_them || 0) + '</li><li><b>Bán mới, khôi phục</b> (đi vắng, đã chấm dứt, chưa dùng): ' + fmt(sm.flow.ban_moi || 0) + ' khách, đủ điều kiện ' + fmt(sm.flowEligible.ban_moi || 0) + '</li><li>Không có trạng thái Internet: ' + fmt(sm.flow.khong_ro || 0) + ' khách (không tự xếp luồng)</li><li>Điểm Loyalty trên 1.000 (gợi ý đổi điểm mua Camera, thiết bị): <b>' + fmt(sm.loy1000) + '</b></li><li>Có đủ cột chi tiết (CSAT, modem, camera, liên hệ): <b>' + fmt(sm.detail) + '</b>/' + fmt(sm.total) + '</li></ul></div>' +
       '<div class="card"><h3>Đời Wi-Fi của modem</h3><ul class="small" style="margin:0;padding-left:18px">' + gen + '</ul><p class="small muted">Theo danh mục modem trong bộ lọc DW1,2.</p></div></div>';
   }
   function vData(V) {
@@ -3175,7 +3179,7 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
         '<label class="field"><span>Tự động hóa toàn trình</span><select id="autoFlow"><option value="1"' + (c.autoFlow ? ' selected' : '') + '>Bật: DW tự nối các chặng</option><option value="0"' + (c.autoFlow ? '' : ' selected') + '>Tắt: bấm tay từng chặng</option></select></label><label class="field"><span>Lô giao mỗi người (khách chưa gọi)</span><input id="batchPerSale" type="number" min="1" max="30" value="' + (c.batchPerSale || 6) + '"></label><label class="field"><span>DW5 soạn sẵn kịch bản (khách/người)</span><input id="scriptAhead" type="number" min="0" max="5" value="' + (c.scriptAhead == null ? 2 : c.scriptAhead) + '"></label></div>' +
         '<p class="small muted" style="margin:8px 0 0">Khi bật: có đợt mới thì DW3 tự soạn; đủ mẫu được duyệt thì DW6 tự giao sale (và DW4 gửi Zalo nếu đã có OA); DW5 soạn sẵn kịch bản cho khách sắp gọi; DW8 tự đồng bộ BTC 15 phút/lần; đợt đang gọi xử lý ≥ 70% thì DW2 tự mở đợt mới (7:00–19:00). Người giữ 3 việc: duyệt mẫu, gọi điện, nhập mã đơn.</p>' +
       '<h3 style="margin-top:14px">Đơn giá LLM của BTC (USD cho 1 triệu token)</h3><div class="grid g4"><label class="field"><span>Token vào</span><input id="priceIn" type="number" min="0" step="0.0001" value="' + c.priceIn + '"></label><label class="field"><span>Token ra</span><input id="priceOut" type="number" min="0" step="0.01" value="' + c.priceOut + '"></label></div>' +
-      '<h3 style="margin-top:14px">Bộ lọc DW1,2 (VanTh2): chờ Chỉ huy chốt</h3><div class="grid g3">' + [['biz', 'Loại tổ chức, hộ kinh doanh', 'tránh khách đặc biệt'], ['payStop', 'Loại khách ngưng vì lý do thanh toán', 'Hub đang coi là nhóm khôi phục'], ['drop', 'Loại khách rời phiên cao khỏi bán thêm', 'Hub đang dùng để mời nâng cấp Wi-Fi 7']].map(function (f) { var imp = V.summary && V.summary.filterImpact ? V.summary.filterImpact[f[0]] : null; return '<label class="field" style="flex-direction:row;gap:8px;align-items:flex-start"><input type="checkbox" id="flt_' + f[0] + '"' + (c.filters && c.filters[f[0]] ? ' checked' : '') + ' style="margin-top:3px"><span><b>' + f[1] + '</b><br><span class="small muted">' + f[2] + (imp != null ? ' · ảnh hưởng ' + fmt(imp) + ' khách' : '') + '</span></span></label>'; }).join('') + '</div>' +
+      '<h3 style="margin-top:14px">Bộ lọc DW1,2 (VanTh2): áp dụng theo file bộ lọc của đội</h3><div class="grid g3">' + [['biz', 'Loại tổ chức, hộ kinh doanh', 'CUS_TYPE: tránh khách đặc biệt'], ['payStop', 'Loại khách ngưng vì lý do thanh toán', 'CON_NET_STATUS, CON_FPLAY_STATUS'], ['drop', 'Loại khách rời phiên cao khỏi bán thêm', 'NET_SESSION_DROP_FREQ = Rời phiên cao']].map(function (f) { var imp = V.summary && V.summary.filterImpact ? V.summary.filterImpact[f[0]] : null; return '<label class="field" style="flex-direction:row;gap:8px;align-items:flex-start"><input type="checkbox" id="flt_' + f[0] + '"' + (c.filters && c.filters[f[0]] ? ' checked' : '') + ' style="margin-top:3px"><span><b>' + f[1] + '</b><br><span class="small muted">' + f[2] + (imp != null ? ' · ảnh hưởng ' + fmt(imp) + ' khách' : '') + '</span></span></label>'; }).join('') + '</div>' +
       '<h3 style="margin-top:14px">Giá tham chiếu để ước tính doanh thu (đ/đơn)</h3><div class="grid g4">' + H.PRODUCT_KEYS.map(function (k) { return '<label class="field"><span>' + H.PRODUCTS[k].name + '</span><input id="pr_' + k + '" type="number" min="0" step="1000" value="' + (c.prices[k] || 0) + '"></label>'; }).join('') + '</div><p class="small muted">Doanh thu chính thức lấy từ hệ thống BTC; giá này chỉ để ước tính khi đơn chưa xác minh.</p>' +
       '<h3 style="margin-top:14px">Định mức thủ công (để so sánh trước/sau)</h3><div class="grid g4">' + [['analyzeMinPer1000', 'Phút lọc 1.000 dòng'], ['writeMinPerMsg', 'Phút soạn 1 tin'], ['scriptMinPerCus', 'Phút soạn 1 kịch bản'], ['salaryPerHour', 'Chi phí 1 giờ công (đ)']].map(function (f) { return '<label class="field"><span>' + f[1] + '</span><input id="bl_' + f[0] + '" type="number" min="0" value="' + c.baseline[f[0]] + '"></label>'; }).join('') + '</div>' +
       '<div class="row" style="margin-top:12px">' + bb('cfg', 'Lưu cài đặt', 'pri', 'data-act="savecfg"') + '</div></div>' +

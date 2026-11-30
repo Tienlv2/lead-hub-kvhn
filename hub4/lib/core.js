@@ -115,7 +115,8 @@
     function svc(text, active, ever, cK) { if (cur[cK] === true) return 'active'; if (cur[cK] === false && past[cK] === true) return 'left'; if (cur[cK] === false && past[cK] === false) return text ? (active ? 'active' : ever ? 'left' : 'none') : 'none'; return active ? 'active' : (ever ? 'left' : 'none'); }
     var gen = wifiGen(modem);
     /* Luồng theo bộ lọc DW1,2: Internet "Bình thường" = bán thêm; đi vắng, đã chấm dứt, chưa dùng = bán mới */
-    var flow = has(netSt, 'bình thường') ? 'ban_them' : (has(netSt, 'đi vắng') || has(netSt, 'chấm dứt') || has(netSt, 'chưa sử dụng') || !netSt) ? 'ban_moi' : 'ban_them';
+    /* Không có trạng thái Internet thì không tự đoán luồng */
+    var flow = has(netSt, 'bình thường') ? 'ban_them' : (has(netSt, 'đi vắng') || has(netSt, 'chấm dứt') || has(netSt, 'chưa sử dụng')) ? 'ban_moi' : 'khong_ro';
     var c = {
       id: s(g('id')),
       type: s(g('type')) || 'Cá nhân',
@@ -131,6 +132,9 @@
       cam: svc(camSt, camActive, camEver, 'cam'),
       flow: flow, gen: gen,
       playPayStop: has(playSt, 'ngưng vì lý do thanh toán'),
+      /* bộ lọc DW1,2: nâng cấp Pay khi FPT Play "Chưa sử dụng dich vụ", "Đã chấm dứt hợp đồng" hoặc "Chủ thuê bao đi vắng" */
+      playUp: !has(playSt, 'bình thường') && !has(playSt, 'ngưng vì lý do thanh toán') && (has(playSt, 'chưa sử dụng') || has(playSt, 'chấm dứt') || has(playSt, 'đi vắng') || cur.pay === false),
+      camActiveTxt: has(camSt, 'bình thường'),
       outDate: isoDate(g('outDate')),
       netPrice: n(g('netPrice')), nService: n(g('nService')), renewal: n(g('renewal')),
       billing: n(g('billing')), remain: s(g('remain')) === '' ? null : n(g('remain')),
@@ -174,8 +178,7 @@
     // Camera: chưa có camera, ưu tiên hộ kinh doanh, nhà đã có thiết bị camera
     if (c.net === 'active' && c.cam !== 'active') {
       add('CAMERA', c.cam === 'left' ? 26 : 32, c.cam === 'left' ? 'Từng dùng Camera FPT, đã ngưng' : 'Có Internet, chưa có Camera FPT');
-      if (c.biz) add('CAMERA', 18, 'Tổ chức, hộ kinh doanh');
-      if (c.camDev > 0) add('CAMERA', Math.min(24, c.camDev * 6), 'Nhà đã có ' + c.camDev + ' thiết bị camera kết nối mạng');
+      if (c.camDev > 0) add('CAMERA', 15, 'Có kết nối thiết bị camera (giá trị ' + c.camDev + ')');
       if (rk) add('CAMERA', Math.round(rk * 0.7), 'Hạng ' + c.rank);
     }
     // Wi-Fi 7: hạ tầng sẵn sàng, mạng rớt, modem đời cũ
@@ -225,7 +228,8 @@
     /* Gợi ý điều hướng thông minh (bộ lọc DW1,2): không nêu mức ưu đãi cụ thể khi chưa có chương trình chính thức */
     var hints = [];
     if (c.gen === 4 || c.gen === 5) hints.push('Modem Wi-Fi ' + c.gen + ': mời nâng cấp thiết bị (modem, converter, access point)');
-    if (c.flow === 'ban_them' && c.play !== 'active') hints.push('Chưa dùng hoặc đã ngưng FPT Play: mời nâng cấp Play');
+    if (c.flow === 'ban_them' && c.playUp) hints.push('FPT Play chưa dùng, đã chấm dứt hoặc đi vắng: mời nâng cấp Pay');
+    if (c.cam === 'active') hints.push('Đang dùng Camera: mời nâng cấp Cam An Tâm');
     if (c.loyPts > 1000) hints.push('Điểm Loyalty ' + Math.round(c.loyPts) + ': chăm sóc theo hướng đổi điểm mua Camera, thiết bị');
     return { scores: out, why: why, best: best, combo: combo, top: best ? out[best] : 0, excluded: excl, hints: hints, flow: c.flow };
   }
@@ -371,7 +375,7 @@
 
   function summary(items) {
     var sm = { total: items.length, excluded: 0, exclReasons: {}, eligible: 0, byBest: {}, byAny: {}, combo: 0, hist: [0, 0, 0, 0, 0],
-      svc: {}, multi: 0, flow: { ban_them: 0, ban_moi: 0 }, flowEligible: { ban_them: 0, ban_moi: 0 }, gen: { 4: 0, 5: 0, 6: 0, 7: 0, 0: 0 }, loy1000: 0, detail: 0,
+      svc: {}, multi: 0, flow: { ban_them: 0, ban_moi: 0, khong_ro: 0 }, flowEligible: { ban_them: 0, ban_moi: 0, khong_ro: 0 }, gen: { 4: 0, 5: 0, 6: 0, 7: 0, 0: 0 }, loy1000: 0, detail: 0,
       filterImpact: { biz: 0, payStop: 0, drop: 0 } };
     items.forEach(function (it) {
       var c = it.c, key = c.services.length ? c.services.map(function (k) { return { net: 'Net', play: 'Play', cam: 'Cam' }[k]; }).join(' + ') : 'Không dịch vụ đang dùng';
@@ -396,8 +400,8 @@
     p.push('FPT Play: ' + ({ active: 'đang dùng', left: 'đã ngưng', none: 'chưa dùng' })[c.play]);
     p.push('Camera: ' + ({ active: 'đang dùng', left: 'đã ngưng', none: 'chưa dùng' })[c.cam]);
     if (c.modem) p.push('Modem: ' + c.modem + (c.gen ? ' (Wi-Fi ' + c.gen + ')' : ''));
-    p.push('Luồng: ' + (c.flow === 'ban_them' ? 'bán thêm cho khách đang dùng Internet' : 'bán mới, khôi phục cho khách đã ngưng hoặc chưa dùng'));
-    if (c.camDev > 0) p.push('Thiết bị camera đang kết nối mạng: ' + c.camDev);
+    if (c.flow !== 'khong_ro') p.push('Luồng: ' + (c.flow === 'ban_them' ? 'bán thêm cho khách đang dùng Internet' : 'bán mới, khôi phục cho khách đã ngưng hoặc chưa dùng'));
+    if (c.camDev > 0) p.push('Có kết nối thiết bị camera');
     if (c.wifiReady) p.push('Hạ tầng Wi-Fi 7 (XGSPON): sẵn sàng');
     if (c.dropHigh) p.push('Mạng rớt phiên thường xuyên');
     if (c.sport) p.push('Quan tâm thể thao');

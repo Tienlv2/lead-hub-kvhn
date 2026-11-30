@@ -100,7 +100,8 @@ Cài đặt vận hành → **Tự động hóa toàn trình: Bật** (mặc đ�
 - Gợi ý điều hướng: modem Wi-Fi 4/5 thì mời nâng cấp thiết bị, chưa có Play thì mời nâng cấp Play, Loyalty trên 1.000 thì đổi điểm mua Camera hoặc thiết bị. Chưa nêu mức ưu đãi cụ thể.
 - DW3 soạn **tin Zalo riêng cho từng khách**; sale bấm **Mở Zalo**, gửi từ Zalo cá nhân rồi bấm **Đã gửi Zalo**; Hub ghi người gửi để khách trả lời thì đúng người đó chăm sóc.
 - Trang mới **Việc cần người xử lý**.
-- 3 bộ lọc của VanTh2 ngược với logic cũ đặt thành công tắc ở Cài đặt, mặc định tắt: loại tổ chức/hộ kinh doanh, loại khách ngưng vì thanh toán, loại khách rời phiên cao khỏi bán thêm.
+- 3 luật loại khách trong file bộ lọc DW1,2 **đã áp dụng mặc định**: loại tổ chức/hộ kinh doanh (`CUS_TYPE`), loại khách ngưng vì thanh toán (`CON_NET_STATUS`, `CON_FPLAY_STATUS`), loại khách "Rời phiên cao" khỏi bán thêm (`NET_SESSION_DROP_FREQ`). Chỉ huy có thể tắt ở Cài đặt.
+- Khách không có trạng thái Internet: không tự xếp luồng. Gợi ý nâng cấp Pay chỉ khi FPT Play đúng 3 trạng thái trong bộ lọc; khách đang dùng Camera thì gợi ý nâng cấp Cam An Tâm.
 
 Còn chờ chốt: chọn Lead SOP hay gửi số API; dòng tiêu đề file mẫu upload Lead SOP; nguyên nhân 632 lead trùng; cột chứa các điều kiện loại ở luồng Bán mới; danh sách ưu đãi chính thức.
 
