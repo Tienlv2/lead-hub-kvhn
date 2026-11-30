@@ -225,6 +225,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 setInterval(() => { if (!E.S) return; E.dueSources().forEach(x => E.runSource(x.id).catch(() => {})); }, 60000);
+/* Tự động hóa toàn trình: DW6 giao bù lô, DW5 soạn sẵn kịch bản, DW8 đồng bộ BTC, DW2 mở đợt mới */
+setInterval(() => { if (!E.S || !E.S.cfg.autoFlow) return; E.autoTick().catch(e => console.log('autoTick: ' + e.message)); }, 60000);
 server.on('error', e => {
   if (e.code === 'EADDRINUSE') console.log('\n*** Cổng ' + CFG.port + ' đang bị chiếm: một cửa sổ Thăng Long Hub khác (có thể là BẢN CŨ) vẫn đang chạy.\n*** Đóng mọi cửa sổ đen khác, đóng tab Hub trên trình duyệt, rồi bấm đúp start-windows lại.\n');
   else console.log('Lỗi khởi động server: ' + e.message);
