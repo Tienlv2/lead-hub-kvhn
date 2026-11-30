@@ -68,6 +68,13 @@ Mục **Nguồn dữ liệu và đấu nối** gom mọi nguồn vào hệ thố
 | File bổ sung | File khách hoặc file đơn hàng | **Tải file khách bổ sung** (giữ dữ liệu cũ) hoặc **Tải file đơn hàng** |
 | API ngoài | Nối hệ thống khác của công ty | Khai báo đường dẫn, phương thức, đường dẫn tới mảng; khóa đặt trong `.env` (`EXT_API_KEY`) |
 
+**File lead trên Google Drive (không có CUS_ID).** Chọn loại **File .xlsx/.csv online**, mục đích **Bổ sung khách**, dán link chia sẻ của file (`drive.google.com/file/d/…`, quyền "Bất kỳ ai có đường liên kết"), chọn lịch kéo. Cột: `Date, Name, Phone, Address, Services, Note, UTM_Source, UTM_Medium, UTM_Campaign, UTM_Term, UTM_Content, IP, From Page`.
+- Mỗi dòng là 1 lượt đăng ký, nhận diện bằng **Phone + Date**. Hệ thống tự ghi mốc thời gian đã nạp (không sửa file trên Drive).
+- Lần kéo sau: dòng đã nạp bị bỏ qua (không sửa khách, không giao lại, không gửi lại email); số mới thành lead mới, DW6 giao sale và gửi email ngay; số đã có với Date mới là **đăng ký lại**: giữ nguyên khách, email "[Đăng ký lại]" cho người đang phụ trách.
+- Không cần cột đánh dấu (kiểu `last_updated`) trong file: hệ thống tự nhớ dòng đã nạp. Dòng thiếu hoặc sai số điện thoại bị bỏ, có báo số dòng.
+- Lead mới không gọi Cus360 và không qua DW2 chấm điểm; được ưu tiên gọi trước (điểm 95).
+- **Cột hợp đồng (tùy chọn): `HD đã ký, Ngày ký, Ngày active, Acc IBB`.** Đọc ở mọi lần kéo, kể cả dòng đã nạp (chỉ 4 cột này, phần còn lại giữ nguyên). Có `HD đã ký` → thẻ khách vào chặng **Có đơn SOP/AM**; có thêm `Ngày active` → **Lắp đặt, kích hoạt**. Thẻ hiện Mã đơn hàng (HD đã ký), Dịch vụ (Services), Tên nhân sự (Acc IBB, nguyên văn), số ngày = Ngày ký (hoặc Ngày active) − Date, tính theo ngày lịch. `Ngày active` mà trống `HD đã ký` thì bỏ qua. Khách đã ký được rút khỏi hàng gọi ở Bàn chốt; chỉ hiện ở Pipeline, không tính vào KPI, Bảng điểm BTC và không gửi số lên BTC.
+
 **Cột của bảng đơn hàng** (tải mẫu ngay trên trang): `CUS_ID`, `Mã đơn` (hoặc `reg_id`), `Kênh` (SOP/AM), `Mã NV`, `Sản phẩm`, `Giá trị`, `Đã lên tiền`, `Ghi chú`. DW6 xác minh từng đơn bằng API tra đơn của BTC. Doanh thu chỉ ghi nhận khi đơn **đã lên tiền**.
 
 **Mã NV và Zalo:** Chỉ huy điền **Mã NV** (SOP, IBB) và **tài khoản Zalo đã khai báo với BTC** cho từng người ở **Quản trị hệ thống → Người dùng và phân quyền**. Đơn lên từ Bàn chốt đơn tự gắn mã NV của sale phụ trách.
@@ -117,3 +124,17 @@ Mặc định API nghiệp vụ (Cus360, Zalo, Fanpage, gửi số, tra đơn) c
 | Muốn làm lại từ đầu | **Cài đặt vận hành → Xóa dữ liệu vận hành** (không xóa được dữ liệu đã gửi BTC) |
 
 Ngày thi nên mang 2 laptop đã cài sẵn: máy chính chạy hệ thống, máy dự phòng có cùng bản và cùng `.env`.
+
+## 8. Email giao việc cho nhân viên (DW6)
+
+Chỉ áp dụng cho dữ liệu nguồn ngoài. Khách thuộc tệp dữ liệu BTC (số lấy từ Cus360) **không gửi email**: sale xem số trên Hub như cũ, đúng Guideline IV.3.
+
+Khi DW6 giao **lead nguồn ngoài** (file lead website/Ads không có CUS_ID, lead ngoài, khách Fanpage) cho một người, hệ thống gửi email **"Thông Tin Đăng Ký Dịch Vụ FPT Telecom"** (họ tên, địa chỉ, dịch vụ, số điện thoại, ghi chú, thời gian) từ `webmaster.net.vn@gmail.com` tới Gmail của người đó. Khách chỉ vào chặng **Đã tiếp cận** khi email đã gửi; email lỗi hiện chip "Email lỗi" ở Pipeline, tự thử lại mỗi phút (tối đa 3 lần).
+
+1. Tài khoản `webmaster.net.vn@gmail.com`: bật **Xác minh 2 bước** (myaccount.google.com → Bảo mật), rồi tạo **Mật khẩu ứng dụng** (myaccount.google.com/apppasswords), đặt tên "Thang Long Hub", sao chép 16 ký tự.
+2. Trong `hub4/.env`: `SMTP_USER=webmaster.net.vn@gmail.com`, `SMTP_PASS=<16 ký tự>`, `MAIL_FROM=webmaster.net.vn@gmail.com`. Không commit `.env`.
+3. **Quản trị hệ thống → Đội**: điền ô **Gmail nhận thông tin khách** cho từng người, bấm **Lưu đội**. Để trống thì gửi về email đăng nhập.
+4. **Cài đặt → Email giao việc**: chọn **Thật (SMTP Gmail)** → **Áp dụng**, rồi **Gửi thử email** tới chính mình.
+5. Tắt: **Cài đặt → Vận hành → Email thông tin khách khi giao: Tắt** (khách giao thẳng vào Đã tiếp cận như trước).
+
+Gmail miễn phí cho phép khoảng 500 email/ngày; hệ thống giới hạn 20 email/phút.

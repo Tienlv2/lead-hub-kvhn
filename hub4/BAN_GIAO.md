@@ -118,3 +118,23 @@ Trang **Nguồn dữ liệu và đấu nối → Lead ngoài**:
 - Bảng **Hiệu quả theo kênh**: lead vào, đã liên hệ, quan tâm, lead BTC xác nhận, đơn, doanh thu; Chỉ huy nhập chi phí quảng cáo để tính chi phí mỗi lead, doanh thu trên chi phí.
 - Sửa lỗi: trước đây mọi đơn đều bị đếm là "đơn từ tệp BTC" (được thưởng 1,5 điểm). Giờ đơn của lead ngoài và Fanpage không còn đếm vào đó, đúng Guideline.
 - Bảo mật: file lead có số điện thoại thật, chỉ lưu trên máy nội bộ hoặc SOP (Guideline IV.3).
+
+## 11. Tích hợp bản mentor: email giao việc, kéo file lead từ Google Drive, hợp đồng
+
+Giữ nguyên code mentor (commit `Mentor: …`, dựa trên PR #20), ghép vào bản sau PR #23:
+- **Email giao việc (DW6):** `lib/mailer.js` gửi SMTP Gmail bằng App Password. Có hàng đợi, thử lại 3 lần, 20 email/phút. Cấu hình `SMTP_*`, `MAIL_MODE` trong `hub4/.env`; Gmail nhận của từng người sửa ở Quản trị → Đội; bật, tắt, gửi thử ở Cài đặt. Khách chỉ vào chặng "Đã tiếp cận" khi email đã gửi. Mặc định `MAIL_MODE=mock`: chỉ ghi log, không gửi thật.
+- **File lead không có CUS_ID** (Date, Name, Phone, Address, Services, Note, UTM_*), tải lên hoặc kéo theo lịch từ link Google Drive: nhận diện SĐT + Date, kéo lại thì bỏ dòng đã nạp; Date mới là "đăng ký lại".
+- **Hợp đồng:** 4 cột `HD đã ký`, `Ngày ký`, `Ngày active`, `Acc IBB` chuyển khách sang chặng "Có đơn" hoặc "Lắp đặt" trên Pipeline. Không tính KPI, Bảng điểm BTC.
+
+Chỗ nối 2 bên:
+- Hàm nhận lead ngoài của PR #23 đổi tên thành `extKeyMap`, `EXT_ALIAS`; dùng chung `normPhone` của mentor.
+- Lead của mentor không tính là đơn từ tệp BTC.
+- Bảng kênh lấy kênh từ `UTM_Source`.
+- Lead ngoài giao thẳng cho người nhận cũng được gửi email.
+
+**Nội dung email (Chỉ huy chốt 30/11):**
+- **Lead nguồn ngoài** (file lead website, Ads không có CUS_ID; lead ngoài; khách Fanpage): email đầy đủ theo mẫu của mentor. Gửi qua Gmail; muốn dùng email công ty thì đổi `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` trong `.env` sang máy chủ SMTP của FPT.
+- **Khách tệp dữ liệu BTC:** email chỉ có mã khách, đợt, nghiệp vụ, điểm, lý do DW2 chọn, hạn liên hệ và link mở Bàn chốt đơn. **Không có SĐT, họ tên, địa chỉ** (Guideline IV.3). Địa chỉ Hub trong link đặt ở Cài đặt → Email giao việc; để trống thì Hub tự lấy IP mạng nội bộ của laptop.
+- **Kéo file từ Drive và tải file Excel tay đều dùng được** (Excel là dự phòng). File trên Drive chỉ mở chia sẻ khi cần kéo, xóa sau 03/12.
+
+**Hợp đồng, đơn hàng vào Pipeline:** sale nhập mã đơn ở Bàn chốt đơn thì DW6 tra API BTC. **DW8 tự tra lại 30 phút/lần** các đơn chưa xác minh, chưa hoàn tất, ghi nguyên văn trạng thái BTC trả về; không tự suy ra "đã lên tiền". **Khi DW6 không xác minh được đơn, hoặc API không có dữ liệu:** giữ nguyên luồng của mentor. 4 cột hợp đồng trong file lead (khớp theo SĐT, áp dụng cho mọi khách, kể cả khách tệp BTC) quyết định chặng "Có đơn" hoặc "Lắp đặt", và được ưu tiên trước kết quả tra API (hàm `stageOf`).

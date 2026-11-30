@@ -61,6 +61,7 @@ hub4/
   lib/engine.js   8 Digital Worker, phòng chat, log minh chứng, trần credit
   lib/mock.js     adapter giả lập (demo, chạy thử)
   lib/xlsx.js     đọc .xlsx/.csv không cần thư viện
+  lib/mailer.js   gửi email giao việc qua SMTP Gmail (App Password), chỉ chạy ở server
   server.js       HTTP + adapter LLM/Business API thật của BTC, giới hạn 55 yêu cầu/phút
   web/            giao diện; node hub4/build.js ghép thành ../index_4.html
   data/           (không commit) dữ liệu khách, state.json, evidence.jsonl

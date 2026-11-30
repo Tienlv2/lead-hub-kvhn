@@ -36,8 +36,18 @@ const CFG = {
   port: +(ENV.PORT || 8787), host: ENV.HOST || '127.0.0.1', pin: ENV.ACCESS_PIN || '',
   base: (ENV.BTC_BASE || 'https://api.chungket.aithucchien.ftel.info/api').replace(/\/$/, ''),
   extKey: ENV.EXT_API_KEY || '',
-  key: ENV.BTC_API_KEY || '', llmMode: ENV.LLM_MODE || (ENV.BTC_API_KEY ? 'live' : 'mock'), bizMode: ENV.BIZ_MODE || 'mock'
+  key: ENV.BTC_API_KEY || '', llmMode: ENV.LLM_MODE || (ENV.BTC_API_KEY ? 'live' : 'mock'), bizMode: ENV.BIZ_MODE || 'mock',
+  /* Email giao việc (DW6): Gmail cần App Password, không dùng mật khẩu đăng nhập */
+  smtp: {
+    host: ENV.SMTP_HOST || 'smtp.gmail.com', port: +(ENV.SMTP_PORT || 465),
+    secure: (ENV.SMTP_SECURE || (+(ENV.SMTP_PORT || 465) === 465 ? '1' : '0')) === '1', starttls: ENV.SMTP_STARTTLS ? ENV.SMTP_STARTTLS === '1' : +(ENV.SMTP_PORT || 465) === 587,
+    user: ENV.SMTP_USER || '', pass: (ENV.SMTP_PASS || '').replace(/\s+/g, ''), from: ENV.MAIL_FROM || ENV.SMTP_USER || '', fromName: ENV.MAIL_FROM_NAME || 'Thăng Long Hub'
+  }
 };
+CFG.mailMode = ENV.MAIL_MODE === 'live' && CFG.smtp.user && CFG.smtp.pass ? 'live' : 'mock';
+const Mailer = require('./lib/mailer.js');
+const limMail = limiterLater(20);
+function limiterLater(n) { let f = null; return () => (f || (f = limiter(n)))(); }
 
 /* ---------- giới hạn 60 yêu cầu/phút của BTC (để dư an toàn 55) ---------- */
 function limiter(perMin) {
@@ -74,18 +84,32 @@ const live = {
 function sheetCsvUrl(u) {
   const m = /docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)/.exec(u); if (!m) return u;
   if (/\/pub\?|output=csv|format=csv/.test(u)) return u;
+  /* file .xlsx tải lên Drive mở bằng Google Sheets (rtpof=true): không xuất CSV được -> tải nguyên file */
+  if (/[?&]rtpof=true/.test(u)) return 'https://drive.google.com/uc?export=download&id=' + m[1];
   const gid = (/[#&?]gid=(\d+)/.exec(u) || [])[1] || '0';
   return 'https://docs.google.com/spreadsheets/d/' + m[1] + '/export?format=csv&gid=' + gid;
 }
+/* Link chia sẻ Google Drive -> link tải trực tiếp (file .xlsx/.csv public) */
+function driveUrl(u) {
+  if (/drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(u)) throw new Error('Đây là link thư mục Google Drive: mở file .xlsx, bấm Chia sẻ → Sao chép đường liên kết của chính file đó');
+  const m = /drive\.google\.com\/(?:file\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,})/.exec(u);
+  if (!m) return u;
+  if (/drive\.usercontent\.google\.com|export=download/.test(u)) return u;
+  return 'https://drive.google.com/uc?export=download&id=' + m[1];
+}
 async function fetchSourceLive(src) {
-  const url = src.kind === 'gsheet' ? sheetCsvUrl(src.url) : src.url;
+  let url = src.url;
+  if (src.kind !== 'api') url = /docs\.google\.com\/spreadsheets/.test(url) ? sheetCsvUrl(url) : driveUrl(url);
   if (CFG.key && url.indexOf(CFG.base) === 0) throw new Error('Nguồn ngoài không được trỏ vào API BTC');
   const headers = { 'User-Agent': 'ThangLongHub/4' };
   if (src.kind === 'api' && CFG.extKey) headers[src.header || 'Authorization'] = (src.header ? '' : 'Bearer ') + CFG.extKey;
   if (src.kind === 'api' && src.method === 'POST') headers['Content-Type'] = 'application/json';
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
   try {
-    const r = await fetch(url, { method: src.kind === 'api' ? src.method : 'GET', headers, body: src.kind === 'api' && src.method === 'POST' ? (src.body || '{}') : undefined, signal: ctl.signal, redirect: 'follow' });
+    let r = await fetch(url, { method: src.kind === 'api' ? src.method : 'GET', headers, body: src.kind === 'api' && src.method === 'POST' ? (src.body || '{}') : undefined, signal: ctl.signal, redirect: 'follow' });
+    /* Google Sheets từ chối xuất CSV (400): thường là file .xlsx trên Drive -> thử tải nguyên file */
+    const gid = /docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)\/export/.exec(url);
+    if (r.status === 400 && gid && src.kind !== 'api') r = await fetch('https://drive.google.com/uc?export=download&id=' + gid[1], { headers, signal: ctl.signal, redirect: 'follow' });
     const buf = Buffer.from(await r.arrayBuffer()); if (!r.ok) throw new Error('HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ' (chưa chia sẻ công khai hoặc sai khóa)' : ''));
     if (buf.length > 30e6) throw new Error('Nguồn quá lớn (>30MB)');
     if (src.kind === 'api') { try { return { json: JSON.parse(buf.toString('utf8')), status: r.status }; } catch (e) { return { text: buf.toString('utf8'), status: r.status }; } }
@@ -95,10 +119,21 @@ async function fetchSourceLive(src) {
   } catch (e) { throw new Error(e.name === 'AbortError' ? 'Hết thời gian chờ (60 giây)' : e.message); }
   finally { clearTimeout(to); }
 }
+/* địa chỉ Hub gợi ý cho link trong email: HOST=0.0.0.0 thì lấy IP mạng nội bộ của laptop */
+function hubUrlGuess() {
+  if (CFG.host !== '0.0.0.0') return 'http://localhost:' + CFG.port;
+  const nets = require('os').networkInterfaces();
+  for (const k of Object.keys(nets)) for (const n of nets[k] || []) if (n.family === 'IPv4' && !n.internal) return 'http://' + n.address + ':' + CFG.port;
+  return 'http://localhost:' + CFG.port;
+}
 const STATE_F = path.join(DATA, 'state.json'), ROWS_F = path.join(DATA, 'rows.json'), EV_F = path.join(DATA, 'evidence.jsonl');
 let saveT = null;
 const adapter = {
-  get mode() { return { llm: CFG.llmMode, biz: CFG.bizMode, server: true, keySet: !!CFG.key }; },
+  get mode() { return { llm: CFG.llmMode, biz: CFG.bizMode, server: true, keySet: !!CFG.key, mail: CFG.mailMode, mailFrom: CFG.smtp.from, smtpSet: !!(CFG.smtp.user && CFG.smtp.pass), hubUrl: hubUrlGuess() }; },
+  mail: async m => {
+    if (CFG.mailMode !== 'live') { const r = await mock.mail(m); console.log('[email giả lập] → ' + m.to + ' · ' + m.subject); return r; }
+    await limMail(); return Mailer.send(CFG.smtp, m);
+  },
   now: () => Date.now(),
   llm: body => CFG.llmMode === 'live' ? live.llm(body) : mock.llm(body),
   biz: (ep, p) => CFG.bizMode === 'live' ? live.biz(ep, p) : mock.biz(ep, p),
@@ -168,12 +203,13 @@ const ROUTES = {
   'POST /api/data/upload': async (req, u, me) => {
     const mode = u.searchParams.get('mode'); need(me, mode === 'orders' || mode === 'leads' ? 'sell' : 'data');
     const buf = await readBody(req), name = u.searchParams.get('name') || 'upload.xlsx';
-    const r = mode === 'leads' ? readAny(buf, name, { isHead: row => !!H.leadKeyMap(row.map(v => String(v == null ? '' : v))).phone, keep: () => true, what: 'cột số điện thoại (SĐT)' })
+    const r = mode === 'leads' ? readAny(buf, name, { isHead: row => !!H.extKeyMap(row.map(v => String(v == null ? '' : v))).phone, keep: () => true, what: 'cột số điện thoại (SĐT)' })
       : mode === 'orders' ? readAny(buf, name, { isHead: row => { const k = H.orderKeyMap(row.map(v => String(v == null ? '' : v))); return !!(k.cus && (k.orderId || k.regId)); }, keep: () => true, what: 'cột mã khách và mã đơn' })
       : readAny(buf, name);
     if (mode === 'orders') { need(me, 'sell'); return { sheet: r.sheet, result: await E.ingest(r.rows, 'orders', name, { kind: 'file' }) }; }
     if (mode === 'leads') { need(me, 'sell'); return { sheet: r.sheet, result: await E.ingest(r.rows, 'leads', name, { kind: 'file', channel: u.searchParams.get('ch') || '' }) }; }
-    if (mode === 'append') return { sheet: r.sheet, result: await E.ingest(r.rows, 'customers', name, { kind: 'file' }) };
+    /* file lead mới (không có CUS_ID): luôn bổ sung, không thay tệp khách BTC */
+    if (mode === 'append' || r.lead) return { sheet: r.sheet, result: await E.ingest(r.rows, 'customers', name, { kind: 'file' }) };
     fs.writeFileSync(ROWS_F, JSON.stringify(r.rows));
     return { sheet: r.sheet, summary: await E.loadRows(r.rows, name + ' · ' + r.sheet) };
   },
@@ -206,6 +242,14 @@ const ROUTES = {
   'POST /api/order/paid': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.markPaid(b.id, b.order, b.paid, H.acc(me)); },
   'POST /api/dw': async (req, u, me) => { need(me, 'dw'); const b = await json(req); return E.setDw(b.id, b.on, H.acc(me)); },
   'POST /api/settings': async (req, u, me) => { const b = await json(req); need(me, settingsPerm(b)); b._by = H.acc(me); return E.settings(b); },
+  'POST /api/mail/test': async (req, u, me) => { need(me, 'config'); const b = await json(req); return E.mailTest(b.to, H.acc(me)); },
+  'POST /api/mail/mode': async (req, u, me) => {
+    need(me, 'config'); const b = await json(req);
+    if (b.mail === 'live' && !(CFG.smtp.user && CFG.smtp.pass)) throw new Error('Chưa có SMTP_USER và SMTP_PASS (App Password) trong hub4/.env');
+    CFG.mailMode = b.mail === 'live' ? 'live' : 'mock'; saveEnvKey('MAIL_MODE', CFG.mailMode);
+    E.say('DW7', 'Email giao việc: ' + (CFG.mailMode === 'live' ? 'gửi thật từ ' + CFG.smtp.from : 'giả lập (không gửi)') + '.', { kind: 'info' });
+    E.evidence('human', 'mail_mode', null, { mail: CFG.mailMode, by: me.name }); return adapter.mode;
+  },
   'POST /api/mode': async (req, u, me) => { need(me, 'config'); const b = await json(req); if (b.llm) CFG.llmMode = b.llm === 'live' && CFG.key ? 'live' : 'mock'; if (b.biz) CFG.bizMode = b.biz === 'live' && CFG.key ? 'live' : 'mock'; if ((b.llm === 'live' || b.biz === 'live') && !CFG.key) throw new Error('Chưa có khóa API trong hub4/.env nên chưa bật được chế độ Thật'); saveEnvKey('LLM_MODE', CFG.llmMode); saveEnvKey('BIZ_MODE', CFG.bizMode); E.say('DW7', 'Chế độ kết nối: LLM ' + CFG.llmMode + ', Business API ' + CFG.bizMode + '.', { kind: 'info' }); E.evidence('human', 'mode', null, { llm: CFG.llmMode, biz: CFG.bizMode, by: me.name }); return adapter.mode; },
   'POST /api/reset': async (req, u, me) => { need(me, 'data'); const b = await json(req); if (b.confirm !== 'XOA') throw new Error('Cần xác nhận'); E.reset(); return { ok: true }; },
   'GET /api/evidence.jsonl': async (req, u, me) => { need(me, 'audit'); return { __raw: fs.existsSync(EV_F) ? fs.readFileSync(EV_F) : '', type: 'application/x-ndjson; charset=utf-8' }; }
