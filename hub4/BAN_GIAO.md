@@ -118,3 +118,18 @@ Trang **Nguồn dữ liệu và đấu nối → Lead ngoài**:
 - Bảng **Hiệu quả theo kênh**: lead vào, đã liên hệ, quan tâm, lead BTC xác nhận, đơn, doanh thu; Chỉ huy nhập chi phí quảng cáo để tính chi phí mỗi lead, doanh thu trên chi phí.
 - Sửa lỗi: trước đây mọi đơn đều bị đếm là "đơn từ tệp BTC" (được thưởng 1,5 điểm). Giờ đơn của lead ngoài và Fanpage không còn đếm vào đó, đúng Guideline.
 - Bảo mật: file lead có số điện thoại thật, chỉ lưu trên máy nội bộ hoặc SOP (Guideline IV.3).
+
+## 11. Tích hợp bản mentor: email giao việc, kéo file lead từ Google Drive, hợp đồng
+
+Giữ nguyên code mentor (commit `Mentor: …`, dựa trên PR #20), ghép vào bản sau PR #23:
+- **Email giao việc (DW6):** `lib/mailer.js` gửi SMTP Gmail bằng App Password. Có hàng đợi, thử lại 3 lần, 20 email/phút. Cấu hình `SMTP_*`, `MAIL_MODE` trong `hub4/.env`; Gmail nhận của từng người sửa ở Quản trị → Đội; bật, tắt, gửi thử ở Cài đặt. Khách chỉ vào chặng "Đã tiếp cận" khi email đã gửi. Mặc định `MAIL_MODE=mock`: chỉ ghi log, không gửi thật.
+- **File lead không có CUS_ID** (Date, Name, Phone, Address, Services, Note, UTM_*), tải lên hoặc kéo theo lịch từ link Google Drive: nhận diện SĐT + Date, kéo lại thì bỏ dòng đã nạp; Date mới là "đăng ký lại".
+- **Hợp đồng:** 4 cột `HD đã ký`, `Ngày ký`, `Ngày active`, `Acc IBB` chuyển khách sang chặng "Có đơn" hoặc "Lắp đặt" trên Pipeline. Không tính KPI, Bảng điểm BTC.
+
+Chỗ nối 2 bên:
+- Hàm nhận lead ngoài của PR #23 đổi tên thành `extKeyMap`, `EXT_ALIAS`; dùng chung `normPhone` của mentor.
+- Lead của mentor không tính là đơn từ tệp BTC.
+- Bảng kênh lấy kênh từ `UTM_Source`.
+- Lead ngoài giao thẳng cho người nhận cũng được gửi email.
+
+**Lưu ý tuân thủ (Guideline IV.3):** email chứa họ tên, SĐT, địa chỉ khách, gửi qua Gmail; file lead trên Drive phải mở "Bất kỳ ai có đường liên kết". Đội đã chọn giữ nguyên cách làm của mentor; cần cân nhắc khi bật `MAIL_MODE=live` cho khách thuộc tệp BTC.

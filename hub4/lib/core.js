@@ -523,7 +523,7 @@
   function productKey(v) { var t = low(v); if (!t) return null; if (/play/.test(t)) return 'FPT_PLAY'; if (/cam/.test(t)) return 'CAMERA'; if (/wi.?fi|7/.test(t)) return 'WIFI7'; if (/giữ|giu|gia hạn|khôi phục/.test(t)) return 'GIU_CHAN'; return null; }
   /* ---------- Lead ngoài: Ads, SEO, affiliate, hotline, SMS, chatbot ---------- */
   function vn(h) { return s(h).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'D').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
-  var LEAD_ALIAS = {
+  var EXT_ALIAS = {
     phone: ['SDT', 'SODIENTHOAI', 'DIENTHOAI', 'PHONE', 'PHONENUMBER', 'USERPHONE', 'MOBILE', 'MOBILENUMBER', 'SODT', 'SOLIENHE'],
     name: ['HOTEN', 'TENKHACH', 'TENKHACHHANG', 'KHACHHANG', 'NAME', 'FULLNAME', 'USERNAME', 'TEN'],
     need: ['NHUCAU', 'SANPHAM', 'DICHVU', 'DICHVUQUANTAM', 'NEED', 'PRODUCT', 'INTEREST', 'QUANTAM'],
@@ -533,16 +533,12 @@
     time: ['THOIGIAN', 'NGAY', 'NGAYTAO', 'TIME', 'DATE', 'CREATEDTIME', 'CREATEDAT', 'SUBMITTIME', 'LEADSUBMITTIME'],
     note: ['GHICHU', 'NOTE', 'NOIDUNG', 'MESSAGE', 'TINNHAN']
   };
-  function leadKeyMap(headers) {
+  function extKeyMap(headers) {
     var norm = {}; (headers || []).forEach(function (h) { var k = vn(h); if (k && norm[k] == null) norm[k] = h; });
-    var m = {}; Object.keys(LEAD_ALIAS).forEach(function (k) { for (var i = 0; i < LEAD_ALIAS[k].length; i++) if (norm[LEAD_ALIAS[k][i]] != null) { m[k] = norm[LEAD_ALIAS[k][i]]; break; } });
+    var m = {}; Object.keys(EXT_ALIAS).forEach(function (k) { for (var i = 0; i < EXT_ALIAS[k].length; i++) if (norm[EXT_ALIAS[k][i]] != null) { m[k] = norm[EXT_ALIAS[k][i]]; break; } });
     return m;
   }
-  /* Số Việt Nam: bỏ ký tự lạ, +84/84 thành 0; hợp lệ khi 10 số (di động) hoặc 11 số bắt đầu 02 (cố định) */
-  function normPhone(v) {
-    var d = s(v).replace(/\D/g, ''); if (/^84\d{9,10}$/.test(d)) d = '0' + d.slice(2); if (/^\d{9}$/.test(d) && /^[35789]/.test(d)) d = '0' + d;
-    return /^0[35789]\d{8}$/.test(d) || /^02\d{9}$/.test(d) ? d : null;
-  }
+  /* chuẩn hóa số: dùng normPhone của bản mentor (bên dưới) */
   var CHANNELS = { google_ads: 'Google Ads', facebook_ads: 'Facebook Ads', zalo_ads: 'Zalo Ads', zalo_oa: 'Zalo OA', tiktok_ads: 'TikTok Ads', seo: 'SEO, website', affiliate: 'Affiliate (AM)', hotline: 'Hotline, cuộc gọi', sms: 'SMS', chatbot: 'Chatbot', fanpage: 'Fanpage', khac: 'Kênh khác' };
   function channelKey(v) {
     var t = vn(v); if (!t) return 'khac';
@@ -568,11 +564,61 @@
   function scrubText(v) { return s(v).replace(/(\+?84|0)[\d\s.\-]{8,12}/g, '[SĐT]').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/\d{9,}/g, '[số]').slice(0, 200); }
   function truthy(v) { return /^(1|x|có|co|yes|true|đã|da|rồi|ok)/i.test(s(v)); }
 
+  /* ---------- Lead mới (file không có CUS_ID): Date, Name, Phone, Address, Services, Note, UTM_*, IP, From Page ---------- */
+  /* bỏ dấu tiếng Việt rồi bỏ ký tự lạ: "Số điện thoại" -> SODIENTHOAI, "UTM_Source" -> UTMSOURCE */
+  function lkey(h) { return s(h).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'D').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  var LEAD_ALIAS = {
+    date: ['DATE', 'NGAY', 'NGAYDANGKY', 'THOIGIAN', 'THOIGIANDANGKY', 'CREATEDAT', 'TIMESTAMP'],
+    name: ['NAME', 'HOTEN', 'HOVATEN', 'TENKHACH', 'TENKHACHHANG', 'FULLNAME'],
+    phone: ['PHONE', 'SODIENTHOAI', 'SDT', 'DIENTHOAI', 'MOBILE', 'PHONENUMBER'],
+    address: ['ADDRESS', 'DIACHI'],
+    service: ['SERVICES', 'SERVICE', 'DICHVU', 'DICHVUDANGKY', 'NHUCAU', 'GOICUOC'],
+    note: ['NOTE', 'NOTES', 'GHICHU'],
+    utmSource: ['UTMSOURCE', 'NGUON', 'SOURCE'], utmMedium: ['UTMMEDIUM'], utmCampaign: ['UTMCAMPAIGN'], utmTerm: ['UTMTERM'], utmContent: ['UTMCONTENT'],
+    ip: ['IP', 'IPADDRESS'], page: ['FROMPAGE', 'PAGE', 'URL'], area: ['KHUVUC'],
+    /* hợp đồng: HD đã ký | Ngày ký | Ngày active | Acc IBB */
+    contract: ['HDDAKY', 'HOPDONGDAKY', 'MAHD', 'MAHOPDONG'], signDate: ['NGAYKY', 'NGAYKYHD'], activeDate: ['NGAYACTIVE', 'NGAYKICHHOAT'], ibb: ['ACCIBB', 'IBB', 'TAIKHOANIBB']
+  };
+  function leadKeyMap(headers) {
+    var norm = {}; headers.forEach(function (h) { var k = lkey(h); if (k && norm[k] == null) norm[k] = h; });
+    var m = {}; Object.keys(LEAD_ALIAS).forEach(function (k) { for (var i = 0; i < LEAD_ALIAS[k].length; i++) if (norm[LEAD_ALIAS[k][i]] != null) { m[k] = norm[LEAD_ALIAS[k][i]]; break; } });
+    return m;
+  }
+  function isLeadHeader(h) { return LEAD_ALIAS.phone.indexOf(lkey(h)) > -1; }
+  /* chuẩn hóa số di động/cố định VN: +84/84 -> 0, Excel mất số 0 đầu (9 số) -> thêm 0 */
+  function normPhone(v) {
+    var d = s(v).replace(/[^\d+]/g, '').replace(/^\+/, '');
+    if (/^84\d{9,10}$/.test(d)) d = '0' + d.slice(2);
+    if (/^[1-9]\d{8}$/.test(d)) d = '0' + d;
+    return /^0\d{9,10}$/.test(d) ? d : null;
+  }
+  /* ngày đăng ký: số ngày Excel -> dd/MM/yyyy HH:mm; chuỗi giữ nguyên */
+  function leadDate(v) {
+    var t = s(v); if (!t) return '';
+    if (/^\d{4,5}(\.\d+)?$/.test(t)) { var d = new Date(Math.round((parseFloat(t) - 25569) * 864e5)), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + (parseFloat(t) % 1 ? ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) : ''); }
+    return t.slice(0, 40);
+  }
+  /* số ngày lịch (cùng thang số ngày Excel) để lấy chênh lệch ngày: bỏ phần giờ.
+     Nhận số ngày Excel, dd/MM/yyyy hoặc dd-MM-yyyy (giờ trước hoặc sau), yyyy-MM-dd; không đọc được trả null */
+  function dayNum(v) {
+    var t = s(v), m; if (!t) return null;
+    if (/^\d{4,5}(\.\d+)?$/.test(t)) return Math.floor(parseFloat(t));
+    /* tìm ngày ở bất kỳ đâu trong chuỗi: "21:11:54 31-03-2025", "31/03/2025 21:11", "2025-03-31T21:11" */
+    if ((m = /(^|\D)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(t))) return Math.round(Date.UTC(+m[2], +m[3] - 1, +m[4]) / 864e5) + 25569;
+    if ((m = /(^|\D)(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?!\d)/.exec(t))) return Math.round(Date.UTC(+m[4], +m[3] - 1, +m[2]) / 864e5) + 25569;
+    return null;
+  }
+  function dayDiff(a, b) { var x = dayNum(a), y = dayNum(b); return x == null || y == null ? null : x - y; }
+  /* mã lead ổn định theo số điện thoại (FNV-1a), nạp lại cùng file không sinh khách trùng */
+  function leadId(phone) { var h = 0x811c9dc5; for (var i = 0; i < phone.length; i++) { h ^= phone.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return 'LD' + h.toString(36).toUpperCase(); }
+
   return {
     AUTH: AUTH, pbkdf2Hex: pbkdf2Hex, pwRule: pwRule,
     PRODUCTS: PRODUCTS, PRODUCT_KEYS: PRODUCT_KEYS, DEFAULT_PRICE: DEFAULT_PRICE, HEAD: HEAD,
     keyMap: keyMap, normalize: normalize, score: score, analyze: analyze, summary: summary, pickWave: pickWave,
     compliance: compliance, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
-    parseDelimited: parseDelimited, leadKeyMap: leadKeyMap, LEAD_ALIAS: LEAD_ALIAS, normPhone: normPhone, CHANNELS: CHANNELS, channelKey: channelKey, needKey: needKey, scrubText: scrubText, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy
+    parseDelimited: parseDelimited, extKeyMap: extKeyMap, EXT_ALIAS: EXT_ALIAS, CHANNELS: CHANNELS, channelKey: channelKey, needKey: needKey, scrubText: scrubText,
+    parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy,
+    leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, leadDate: leadDate, leadId: leadId, dayNum: dayNum, dayDiff: dayDiff
   };
 });
