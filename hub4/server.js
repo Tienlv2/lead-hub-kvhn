@@ -166,9 +166,13 @@ const ROUTES = {
   'POST /api/admin/reset-password': async (req, u, me) => { need(me, 'users'); const b = await json(req); for (const [t, s] of SESS) if (s.uid === b.uid) SESS.delete(t); return E.resetPassword(b.uid, H.acc(me)); },
   'GET /api/view': async (req, u, me) => Object.assign(E.view({ top: +(u.searchParams.get('top') || 0), reveal: me.id, revealAll: me.role === 'lead', feed: +(u.searchParams.get('feed') || 200) }), { me }),
   'POST /api/data/upload': async (req, u, me) => {
-    need(me, 'data'); const buf = await readBody(req), name = u.searchParams.get('name') || 'upload.xlsx';
-    const r = readAny(buf, name), mode = u.searchParams.get('mode');
+    const mode = u.searchParams.get('mode'); need(me, mode === 'orders' || mode === 'leads' ? 'sell' : 'data');
+    const buf = await readBody(req), name = u.searchParams.get('name') || 'upload.xlsx';
+    const r = mode === 'leads' ? readAny(buf, name, { isHead: row => !!H.leadKeyMap(row.map(v => String(v == null ? '' : v))).phone, keep: () => true, what: 'cột số điện thoại (SĐT)' })
+      : mode === 'orders' ? readAny(buf, name, { isHead: row => { const k = H.orderKeyMap(row.map(v => String(v == null ? '' : v))); return !!(k.cus && (k.orderId || k.regId)); }, keep: () => true, what: 'cột mã khách và mã đơn' })
+      : readAny(buf, name);
     if (mode === 'orders') { need(me, 'sell'); return { sheet: r.sheet, result: await E.ingest(r.rows, 'orders', name, { kind: 'file' }) }; }
+    if (mode === 'leads') { need(me, 'sell'); return { sheet: r.sheet, result: await E.ingest(r.rows, 'leads', name, { kind: 'file', channel: u.searchParams.get('ch') || '' }) }; }
     if (mode === 'append') return { sheet: r.sheet, result: await E.ingest(r.rows, 'customers', name, { kind: 'file' }) };
     fs.writeFileSync(ROWS_F, JSON.stringify(r.rows));
     return { sheet: r.sheet, summary: await E.loadRows(r.rows, name + ' · ' + r.sheet) };
@@ -181,6 +185,8 @@ const ROUTES = {
   'POST /api/fbpost': async (req, u, me) => { need(me, 'launch'); return E.fbPost((await json(req)).tpl); },
   'POST /api/assign': async (req, u, me) => { need(me, 'launch'); return { n: await E.assign() }; },
   'POST /api/script': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.script(b.id); },
+  'POST /api/lead/add': async (req, u, me) => { need(me, 'sell'); const b = await json(req); return E.ingest([b.row || {}], 'leads', 'Nhập tay · ' + H.acc(me), { kind: 'manual' }); },
+  'POST /api/settings/spend': async (req, u, me) => { need(me, 'config'); const b = await json(req); const sp = {}; Object.keys(b.spend || {}).forEach(k => { if (H.CHANNELS[k]) sp[k] = Math.max(0, +b.spend[k] || 0); }); return E.settings({ adSpend: sp, _by: H.acc(me) }); },
   'POST /api/personal': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.personal(b.id); },
   'POST /api/zalo-sent': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.zaloSent(b.id, me.id); },
   'POST /api/report': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.reportWrong(b.id, b.what, b.note, H.acc(me)); },
@@ -195,7 +201,7 @@ const ROUTES = {
   'POST /api/order': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.order(b.id, b); },
   'POST /api/sync': async () => E.sync(),
   'POST /api/data/source': async (req, u, me) => { need(me, 'data'); const b = await json(req); if (b.del) return E.delSource(b.del, H.acc(me)); if (b.run) return E.runSource(b.run); return E.saveSource(b, H.acc(me)); },
-  'POST /api/data/ingest': async (req, u, me) => { const b = await json(req); need(me, b.purpose === 'orders' ? 'sell' : 'data'); return E.ingest(H.parseDelimited(b.text), b.purpose === 'orders' ? 'orders' : 'customers', String(b.name || 'Nhập tay · ' + me.name).slice(0, 80), { kind: 'manual' }); },
+  'POST /api/data/ingest': async (req, u, me) => { const b = await json(req); need(me, b.purpose === 'orders' || b.purpose === 'leads' ? 'sell' : 'data'); return E.ingest(H.parseDelimited(b.text), b.purpose === 'orders' ? 'orders' : b.purpose === 'leads' ? 'leads' : 'customers', String(b.name || 'Nhập tay · ' + me.name).slice(0, 80), { kind: 'manual' }); },
   'POST /api/data/cus360': async (req, u, me) => { need(me, 'data'); return E.recheck360(); },
   'POST /api/order/paid': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.markPaid(b.id, b.order, b.paid, H.acc(me)); },
   'POST /api/dw': async (req, u, me) => { need(me, 'dw'); const b = await json(req); return E.setDw(b.id, b.on, H.acc(me)); },

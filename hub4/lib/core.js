@@ -19,12 +19,13 @@
     FPT_PLAY: { name: 'FPT Play', short: 'Play', flow: 'Bán chéo', color: 'blue', desc: 'Khách Internet chưa có truyền hình, ưu tiên khách quan tâm thể thao' },
     CAMERA: { name: 'FPT Camera', short: 'Camera', flow: 'Bán chéo', color: 'green', desc: 'Khách Internet chưa có Camera, ưu tiên hộ kinh doanh và nhà đã có thiết bị' },
     WIFI7: { name: 'Nâng cấp Wi-Fi 7', short: 'Wi-Fi 7', flow: 'Bán thêm', color: 'orange', desc: 'Hạ tầng XGSPON sẵn sàng, modem đời cũ, mạng rớt phiên' },
-    GIU_CHAN: { name: 'Giữ chân, khôi phục', short: 'Giữ chân', flow: 'Giữ chân', color: 'violet', desc: 'Dự báo rời mạng, sắp hết hạn trả trước, hoặc vừa rời mạng' }
+    GIU_CHAN: { name: 'Giữ chân, khôi phục', short: 'Giữ chân', flow: 'Giữ chân', color: 'violet', desc: 'Dự báo rời mạng, sắp hết hạn trả trước, hoặc vừa rời mạng' },
+    INTERNET: { name: 'Internet FPT (bán mới)', short: 'Internet', flow: 'Bán mới', color: 'teal', desc: 'Lead ngoài (quảng cáo, SEO, affiliate, hotline) có nhu cầu lắp mạng mới; không chấm từ tệp BTC' }
   };
   var PRODUCT_KEYS = Object.keys(PRODUCTS);
 
   /* Giá tham chiếu để ước tính doanh thu kế hoạch. Doanh thu thật lấy từ hệ thống BTC. */
-  var DEFAULT_PRICE = { FPT_PLAY: 0, CAMERA: 264000, WIFI7: 0, GIU_CHAN: 0 };
+  var DEFAULT_PRICE = { FPT_PLAY: 0, CAMERA: 264000, WIFI7: 0, GIU_CHAN: 0, INTERNET: 0 };
 
   /* ---------- tiện ích ---------- */
   function s(v) { return v == null ? '' : String(v).trim(); }
@@ -520,6 +521,51 @@
     return m;
   }
   function productKey(v) { var t = low(v); if (!t) return null; if (/play/.test(t)) return 'FPT_PLAY'; if (/cam/.test(t)) return 'CAMERA'; if (/wi.?fi|7/.test(t)) return 'WIFI7'; if (/giữ|giu|gia hạn|khôi phục/.test(t)) return 'GIU_CHAN'; return null; }
+  /* ---------- Lead ngoài: Ads, SEO, affiliate, hotline, SMS, chatbot ---------- */
+  function vn(h) { return s(h).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'D').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  var LEAD_ALIAS = {
+    phone: ['SDT', 'SODIENTHOAI', 'DIENTHOAI', 'PHONE', 'PHONENUMBER', 'USERPHONE', 'MOBILE', 'MOBILENUMBER', 'SODT', 'SOLIENHE'],
+    name: ['HOTEN', 'TENKHACH', 'TENKHACHHANG', 'KHACHHANG', 'NAME', 'FULLNAME', 'USERNAME', 'TEN'],
+    need: ['NHUCAU', 'SANPHAM', 'DICHVU', 'DICHVUQUANTAM', 'NEED', 'PRODUCT', 'INTEREST', 'QUANTAM'],
+    channel: ['KENH', 'NGUON', 'KENHNGUON', 'CHANNEL', 'SOURCE', 'UTMSOURCE'],
+    campaign: ['CHIENDICH', 'CAMPAIGN', 'CAMPAIGNNAME', 'UTMCAMPAIGN', 'ADNAME', 'ADSETNAME', 'QUANGCAO', 'FORM', 'FORMNAME'],
+    owner: ['NGUOINHAN', 'NGUOIPHUTRACH', 'SALE', 'NHANVIEN', 'OWNER'],
+    time: ['THOIGIAN', 'NGAY', 'NGAYTAO', 'TIME', 'DATE', 'CREATEDTIME', 'CREATEDAT', 'SUBMITTIME', 'LEADSUBMITTIME'],
+    note: ['GHICHU', 'NOTE', 'NOIDUNG', 'MESSAGE', 'TINNHAN']
+  };
+  function leadKeyMap(headers) {
+    var norm = {}; (headers || []).forEach(function (h) { var k = vn(h); if (k && norm[k] == null) norm[k] = h; });
+    var m = {}; Object.keys(LEAD_ALIAS).forEach(function (k) { for (var i = 0; i < LEAD_ALIAS[k].length; i++) if (norm[LEAD_ALIAS[k][i]] != null) { m[k] = norm[LEAD_ALIAS[k][i]]; break; } });
+    return m;
+  }
+  /* Số Việt Nam: bỏ ký tự lạ, +84/84 thành 0; hợp lệ khi 10 số (di động) hoặc 11 số bắt đầu 02 (cố định) */
+  function normPhone(v) {
+    var d = s(v).replace(/\D/g, ''); if (/^84\d{9,10}$/.test(d)) d = '0' + d.slice(2); if (/^\d{9}$/.test(d) && /^[35789]/.test(d)) d = '0' + d;
+    return /^0[35789]\d{8}$/.test(d) || /^02\d{9}$/.test(d) ? d : null;
+  }
+  var CHANNELS = { google_ads: 'Google Ads', facebook_ads: 'Facebook Ads', zalo_ads: 'Zalo Ads', zalo_oa: 'Zalo OA', tiktok_ads: 'TikTok Ads', seo: 'SEO, website', affiliate: 'Affiliate (AM)', hotline: 'Hotline, cuộc gọi', sms: 'SMS', chatbot: 'Chatbot', fanpage: 'Fanpage', khac: 'Kênh khác' };
+  function channelKey(v) {
+    var t = vn(v); if (!t) return 'khac';
+    if (/GOOGLE|ADWORD|GGADS/.test(t)) return 'google_ads'; if (/TIKTOK/.test(t)) return 'tiktok_ads';
+    if (/ZALOADS|ZALOAD/.test(t)) return 'zalo_ads'; if (/ZALO/.test(t)) return 'zalo_oa';
+    if (/FANPAGE/.test(t)) return 'fanpage'; if (/FACEBOOK|^FB|META|MESSENGER/.test(t)) return 'facebook_ads';
+    if (/SEO|WEB|LANDING|ORGANIC/.test(t)) return 'seo'; if (/AFFILIATE|^AM$|TIEPTHILIENKET|CTV/.test(t)) return 'affiliate';
+    if (/HOTLINE|TONGDAI|CALL|GOI/.test(t)) return 'hotline'; if (/SMS/.test(t)) return 'sms'; if (/CHATBOT|BOT/.test(t)) return 'chatbot';
+    return 'khac';
+  }
+  /* Nhu cầu khách ghi trong form: luật từ khóa; không khớp thì để trống cho DW2 (LLM) phân loại */
+  function needKey(v) {
+    var t = low(v); if (!t) return null;
+    if (/camera|cam an tâm|\bcam\b/.test(t)) return 'CAMERA';
+    if (/fpt play|truyền hình|truyen hinh|\btv\b|bóng đá|bong da|thể thao|the thao|xem phim/.test(t)) return 'FPT_PLAY';
+    /* mạng đang dùng chậm, yếu, rớt: nâng cấp; chỉ coi là lắp mới khi khách ghi rõ lắp đặt */
+    if (/wi-?fi ?7|nâng cấp (mạng|modem|wifi|wi-fi|tốc độ|đường truyền)|đổi modem|modem|chậm|yếu|giật|lag|rớt|chập chờn/.test(t)) return 'WIFI7';
+    if (/lắp (mạng|wifi|internet|cáp quang)|lap (mang|wifi)|lắp đặt|đăng ký (mạng|internet|cáp quang)|cáp quang|cap quang|internet mới|nhà mới|chuyển nhà/.test(t)) return 'INTERNET';
+    if (/gia hạn|khôi phục|giữ|nối lại/.test(t)) return 'GIU_CHAN';
+    return null;
+  }
+  /* Nội dung khách ghi trước khi đưa vào LLM: bỏ số điện thoại, email, dãy số dài */
+  function scrubText(v) { return s(v).replace(/(\+?84|0)[\d\s.\-]{8,12}/g, '[SĐT]').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/\d{9,}/g, '[số]').slice(0, 200); }
   function truthy(v) { return /^(1|x|có|co|yes|true|đã|da|rồi|ok)/i.test(s(v)); }
 
   return {
@@ -527,6 +573,6 @@
     PRODUCTS: PRODUCTS, PRODUCT_KEYS: PRODUCT_KEYS, DEFAULT_PRICE: DEFAULT_PRICE, HEAD: HEAD,
     keyMap: keyMap, normalize: normalize, score: score, analyze: analyze, summary: summary, pickWave: pickWave,
     compliance: compliance, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
-    parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy
+    parseDelimited: parseDelimited, leadKeyMap: leadKeyMap, LEAD_ALIAS: LEAD_ALIAS, normPhone: normPhone, CHANNELS: CHANNELS, channelKey: channelKey, needKey: needKey, scrubText: scrubText, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy
   };
 });

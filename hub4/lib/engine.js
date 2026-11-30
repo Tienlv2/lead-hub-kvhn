@@ -83,7 +83,7 @@
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, batchPerSale: 6, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -528,6 +528,9 @@
         });
         for (var i = 0; i < jobs.length && i < 8; i++) { try { await this.script(jobs[i]); did.scripts++; } catch (e) { break; } }
         if (did.scripts) this.say('DW5', 'Soạn sẵn ' + did.scripts + ' kịch bản cho khách sắp tới lượt gọi.', { kind: 'info', to: 'human' });
+        // DW2 phân loại nhu cầu lead ngoài còn chưa rõ
+        var unk = Object.values(this.S.cus).filter(function (x) { return x.ext && !x.best && !x.classified; }).slice(0, 10);
+        for (var u2 = 0; u2 < unk.length; u2++) { try { await this.classifyLead(unk[u2].id); } catch (e) { break; } }
         // DW3 soạn tin Zalo riêng cho khách đã giao, chưa liên hệ
         did.msgs = 0;
         var pj = Object.values(this.S.cus).filter(function (x) { return x.sale && x.phone && !x.msg && !x.contacts && !OUTCOMES[x.status] && !x.blocked; }).sort(function (a, b2) { return b2.score - a.score; }).slice(0, c.personalAhead || 0);
@@ -582,7 +585,7 @@
     var x = this.S.cus[id], it = this.byId[id]; if (!x) throw new Error('Không có khách');
     if (x.msg && x.msg.text) return x.msg;
     this._dwOn('DW3');
-    var prof = it ? H.promptProfile(it.c, it.r) : 'Nghiệp vụ: ' + H.PRODUCTS[x.best].name;
+    var prof = this._prof(x);
     var sys = 'Bạn là DW Nội dung số của FPT Telecom Hà Nội, soạn tin Zalo cá nhân mà nhân viên kinh doanh gửi cho 1 khách. Xưng "em", gọi "anh/chị". Ngắn, tự nhiên, không quảng cáo dồn dập. Chỉ nói về sản phẩm FPT, không nhắc nhà mạng khác. Không nêu giá, mức giảm, quà tặng, miễn phí hay con số cam kết: nói "em gửi anh/chị ưu đãi hiện hành". Không chèn họ tên, số điện thoại. Không bịa thông tin ngoài hồ sơ.';
     var msgs = [{ role: 'system', content: sys }, { role: 'user', content: 'Hồ sơ khách (ẩn danh):\n' + prof }];
     var r = await this.llm('DW3', 'tin_rieng', msgs, TOOL_PERSONAL, 700, id);
@@ -619,7 +622,7 @@
     var x = this.S.cus[id], it = this.byId[id]; if (!x) throw new Error('Không có khách');
     if (x.script) return x.script;
     this._dwOn('DW5');
-    var prof = it ? H.promptProfile(it.c, it.r) : 'Nghiệp vụ: ' + H.PRODUCTS[x.best].name;
+    var prof = this._prof(x);
     var sysS = 'Bạn là DW Tư vấn số, soạn kịch bản gọi cho sale FPT Telecom Hà Nội. Xưng "em", gọi khách "anh/chị". Ngắn, tự nhiên, đúng dữ liệu. Chỉ sản phẩm FPT, không nhắc nhà mạng khác, không bịa giá, không hứa tặng hay miễn phí, không nêu hạng thành viên hay thuật ngữ kỹ thuật nội bộ. Viết một lần, không nháp.';
     var msgs = [{ role: 'system', content: sysS }, { role: 'user', content: 'Hồ sơ khách (ẩn danh):\n' + prof }];
     var r = await this.llm('DW5', 'kich_ban', msgs, TOOL_SCRIPT, 1400, id);
@@ -751,7 +754,7 @@
   /* ---------- DW1 Dữ liệu số: nguồn dữ liệu và đấu nối ---------- */
   P._log = function (e) { var L = this.S.ingest || (this.S.ingest = []); e.t = this.now(); L.unshift(e); if (L.length > 60) L.length = 60; };
   var SRC_KIND = { gsheet: 'Google Sheet online', csv: 'File CSV online', api: 'API ngoài' };
-  var SRC_PURPOSE = { customers: 'Bổ sung khách (cùng cột với file BTC)', orders: 'Ghi nhận đơn hàng' };
+  var SRC_PURPOSE = { customers: 'Bổ sung khách (cùng cột với file BTC)', orders: 'Ghi nhận đơn hàng', leads: 'Lead ngoài (Ads, SEO, affiliate, hotline…)' };
   var SCHED = { manual: 'Chạy tay', m15: 'Mỗi 15 phút', h1: 'Mỗi giờ', d1: 'Hằng ngày 07:00' };
   P.saveSource = function (o, by) {
     o = o || {}; var L = this.S.sources || (this.S.sources = []);
@@ -795,10 +798,77 @@
     meta = meta || {}; this._dwOn('DW1');
     if (!Array.isArray(rows) || !rows.length) throw new Error('Không có dòng dữ liệu');
     if (rows.length > 50000) throw new Error('Tối đa 50.000 dòng mỗi lần nạp');
-    var res = purpose === 'orders' ? await this.importOrders(rows, name) : await this.appendRows(rows, name);
+    var res = purpose === 'orders' ? await this.importOrders(rows, name) : purpose === 'leads' ? await this.ingestLeads(rows, name, meta) : await this.appendRows(rows, name);
     this._log({ kind: meta.kind || 'manual', name: name || 'Nhập tay', purpose: purpose, rows: rows.length, added: res.added, skipped: res.skipped, ok: true, note: res.note || '' });
     this.evidence('DW1', 'ingest', null, { purpose: purpose, kind: meta.kind || 'manual', rows: rows.length, added: res.added, skipped: res.skipped });
     this._save(); return res;
+  };
+  /* ---------- Lead ngoài: khách tự để lại thông tin (không có mã khách BTC) ----------
+     DW1 chuẩn hóa số, lọc trùng theo số với mọi khách đã có, gắn kênh, chiến dịch; DW2 phân loại nhu cầu.
+     Luồng bán mới: đơn vẫn tính điểm kinh doanh nhưng không có thưởng 1,5 điểm (chỉ cho đơn từ tệp BTC). */
+  P.ingestLeads = async function (rows, name, meta) {
+    meta = meta || {};
+    var km = H.leadKeyMap(Object.keys(rows[0] || {})); if (!km.phone) throw new Error('Thiếu cột số điện thoại (SĐT)');
+    var self = this, have = {}, added = [], dup = 0, invalid = 0, byCh = {}, roster = this.S.cfg.roster;
+    Object.values(this.S.cus).forEach(function (x) { var p = H.normPhone(x.phone); if (p) have[p] = x.id; });
+    var findOwner = function (v) { var t = String(v || '').trim().toLowerCase(); if (!t) return null; return roster.filter(function (u) { return H.acc(u).toLowerCase() === t || (u.email || '').toLowerCase() === t || (u.email || '').toLowerCase().split('@')[0] === t || (u.saleCode && String(u.saleCode).toLowerCase() === t); })[0] || null; };
+    rows.forEach(function (r) {
+      var p = H.normPhone(r[km.phone]); if (!p) { invalid++; return; }
+      if (have[p]) { dup++; var ex = self.S.cus[have[p]]; if (ex && ex.ext) ex.hist.push({ t: self.now(), who: 'DW1', what: 'Lead lặp lại từ ' + (H.CHANNELS[H.channelKey(r[km.channel])] || 'kênh khác') }); return; }
+      var ch = km.channel && String(r[km.channel] || '').trim() ? H.channelKey(r[km.channel]) : (H.CHANNELS[meta.channel] ? meta.channel : 'khac'), need = km.need ? String(r[km.need] || '').trim() : '', note = km.note ? String(r[km.note] || '').trim() : '';
+      var best = H.needKey(need) || H.needKey(note), owner = findOwner(km.owner ? r[km.owner] : meta.owner), id = 'EXT' + (self.S.seq++), chName = H.CHANNELS[ch];
+      var x = self.S.cus[id] = {
+        id: id, wave: null, src: 'ext', ext: { channel: ch, channelRaw: km.channel ? String(r[km.channel] || '').slice(0, 60) : '', campaign: km.campaign ? String(r[km.campaign] || '').slice(0, 80) : '', need: need.slice(0, 200), note: note.slice(0, 200), at: km.time ? String(r[km.time] || '').slice(0, 30) : '', file: String(name || '').slice(0, 80) },
+        best: best, combo: null, score: 95, why: ['Khách tự để lại thông tin qua ' + chName + (km.campaign && r[km.campaign] ? ' · ' + String(r[km.campaign]).slice(0, 40) : ''), need ? 'Nhu cầu: ' + H.scrubText(need).slice(0, 80) : 'Chưa ghi nhu cầu'],
+        phone: p, name: km.name ? String(r[km.name] || '').slice(0, 60) || null : null, gender: null, status: 'co_sdt', c360: null, sale: owner ? owner.id : null,
+        hist: [{ t: self.now(), who: 'DW1', what: 'Nhận lead ngoài từ ' + chName + (name ? ' (' + name + ')' : '') }], sub: null, orders: [], contacts: 0
+      };
+      if (owner) { x.assignedAt = self.now(); x.dueAt = self.now() + self.S.cfg.slaMin * 60e3; x.hist.push({ t: self.now(), who: 'DW6', what: 'Giao cho người nhận lead ' + owner.name }); }
+      have[p] = id; added.push(id); byCh[ch] = (byCh[ch] || 0) + 1;
+    });
+    var cls = 0;
+    for (var i = 0; i < added.length && cls < 30; i++) { var xx = this.S.cus[added[i]]; if (xx.best) continue; try { await this.classifyLead(xx.id); cls++; } catch (e) { break; } }
+    if (added.length) await this.assign(null, { quiet: true });
+    this.say('DW1', 'Nhận ' + fmt(added.length) + ' lead ngoài từ "' + (name || 'nguồn ngoài') + '" (' + Object.keys(byCh).map(function (k) { return H.CHANNELS[k] + ' ' + byCh[k]; }).join(', ') + ')' + (dup ? '; bỏ ' + fmt(dup) + ' số trùng' : '') + (invalid ? '; bỏ ' + fmt(invalid) + ' số sai định dạng' : '') + '. Lead tự để lại thông tin được ưu tiên liên hệ trước.', { kind: added.length ? 'ok' : 'warn', to: 'DW6' });
+    this.evidence('DW1', 'ext_lead', null, { added: added.length, dup: dup, invalid: invalid, byChannel: byCh, src: name || null });
+    this._save();
+    return { added: added.length, skipped: dup + invalid, dup: dup, invalid: invalid, note: (dup ? dup + ' trùng số' : '') + (dup && invalid ? ', ' : '') + (invalid ? invalid + ' sai số' : '') };
+  };
+  var TOOL_NEED = { type: 'function', function: { name: 'phan_loai', description: 'Phân loại nhu cầu của lead', parameters: { type: 'object', properties: { san_pham: { type: 'string', enum: ['INTERNET', 'FPT_PLAY', 'CAMERA', 'WIFI7', 'GIU_CHAN', 'KHONG_RO'] }, ly_do: { type: 'string', description: 'Dưới 15 từ' } }, required: ['san_pham'] } } };
+  /* DW2 phân loại nhu cầu lead ngoài khi luật từ khóa không nhận ra; chỉ gửi nội dung đã che số, email */
+  P.classifyLead = async function (id) {
+    var x = this.S.cus[id]; if (!x || !x.ext) throw new Error('Không phải lead ngoài');
+    var txt = H.scrubText([x.ext.need, x.ext.note].filter(Boolean).join('. '));
+    if (!txt || H.injection(txt)) { x.best = null; x.why.push('Chưa rõ nhu cầu: sale hỏi khi liên hệ'); return null; }
+    var msgs = [{ role: 'system', content: 'Bạn là DW Phân tích số của FPT Telecom. Phân loại nhu cầu khách vào đúng 1 sản phẩm FPT: INTERNET (lắp mạng mới), FPT_PLAY (truyền hình, thể thao), CAMERA, WIFI7 (nâng cấp mạng, modem), GIU_CHAN (gia hạn, khôi phục). Không rõ thì KHONG_RO.' }, { role: 'user', content: 'Khách ghi: <loi_khach>' + txt.replace(/<\/?loi_khach>/gi, '') + '</loi_khach>' }];
+    var r = await this.llm('DW2', 'phan_loai_lead', msgs, TOOL_NEED, 300, id), k = r.args.san_pham;
+    x.best = H.PRODUCTS[k] ? k : null;
+    x.why.push(x.best ? 'DW2 phân loại: ' + H.PRODUCTS[x.best].short + (r.args.ly_do ? ' (' + String(r.args.ly_do).slice(0, 60) + ')' : '') : 'DW2 chưa rõ nhu cầu: sale hỏi khi liên hệ');
+    x.classified = true; x.hist.push({ t: this.now(), who: 'DW2', what: 'Phân loại nhu cầu: ' + (x.best ? H.PRODUCTS[x.best].name : 'chưa rõ') });
+    this.evidence('DW2', 'classify_lead', id, { product: x.best, cost: +r.cost.toFixed(6) });
+    return x.best;
+  };
+  /* Hồ sơ ẩn danh cho LLM với mọi loại khách: tệp BTC, lead ngoài, Fanpage */
+  P._prof = function (x) {
+    var it = this.byId[x.id]; if (it) return H.promptProfile(it.c, it.r);
+    var p = [];
+    if (x.ext) { p.push('Nguồn: khách tự để lại thông tin qua ' + H.CHANNELS[x.ext.channel] + (x.ext.campaign ? ' (chiến dịch ' + H.scrubText(x.ext.campaign) + ')' : '')); p.push('Luồng: bán mới'); var nd = H.scrubText(x.ext.need); if (nd && !H.injection(nd)) p.push('Khách ghi nhu cầu: ' + nd); }
+    else if (x.src === 'fanpage') p.push('Nguồn: khách bình luận Fanpage');
+    p.push('Nghiệp vụ đề xuất: ' + (x.best ? H.PRODUCTS[x.best].name : 'chưa rõ, hỏi nhu cầu trước'));
+    return p.join('\n');
+  };
+  /* Báo cáo theo kênh: lead, liên hệ, quan tâm, lead BTC xác nhận, đơn, doanh thu; chi phí quảng cáo nhập tay */
+  P.channelReport = function () {
+    var R = {}, prices = this.S.cfg.prices || {}, spend = this.S.cfg.adSpend || {};
+    Object.values(this.S.cus).forEach(function (x) {
+      var k = x.ext ? x.ext.channel : x.src === 'fanpage' ? 'fanpage' : 'btc', r = R[k] || (R[k] = { key: k, name: k === 'btc' ? 'Tệp dữ liệu BTC' : H.CHANNELS[k], leads: 0, contacted: 0, engaged: 0, leadOk: 0, orders: 0, revenue: 0, revenueEst: 0 });
+      r.leads++; if (x.contacts > 0 || OUTCOMES[x.status]) r.contacted++; if (x.status === 'quan_tam' || x.status === 'dong_y') r.engaged++;
+      if (x.sub && /^(lead|valid|hop_le)$/i.test(String(x.sub.status || ''))) r.leadOk++;
+      x.orders.forEach(function (o) { r.orders++; var v = o.value || prices[o.product] || 0; r.revenueEst += v; if (o.paid) r.revenue += v; });
+      if (!x.orders.length && x.btcOrder && !/cancel|refund/.test(x.btcOrder)) { r.orders++; var bv = x.btcValue || prices[x.best] || 0; r.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) r.revenue += bv; }
+    });
+    Object.keys(spend).forEach(function (k) { if (!R[k] && H.CHANNELS[k]) R[k] = { key: k, name: H.CHANNELS[k], leads: 0, contacted: 0, engaged: 0, leadOk: 0, orders: 0, revenue: 0, revenueEst: 0 }; });
+    return Object.values(R).map(function (r) { var sp = +spend[r.key] || 0; r.spend = sp; r.cpl = sp && r.leads ? sp / r.leads : null; r.cpo = sp && r.orders ? sp / r.orders : null; r.roas = sp ? (r.revenue || r.revenueEst) / sp : null; r.cr = r.leads ? r.orders / r.leads : 0; return r; }).sort(function (a, b) { return a.key === 'btc' ? -1 : b.key === 'btc' ? 1 : b.leads - a.leads; });
   };
   P.appendRows = async function (rows, name) {
     var km = H.keyMap(Object.keys(rows[0] || {})); if (!km.id) throw new Error('Thiếu cột CUS_ID (mã khách) nên không nạp được khách');
@@ -884,8 +954,9 @@
       if (x.status === 'dong_y') k.agreed++;
       if (x.status === 'khieu_nai') k.complaints++;
       if (x.sub && x.sub.ok) { k.submitted++; var st = String(x.sub.status || ''); if (/^(lead|valid|hop_le)$/i.test(st)) k.leadOk++; else if (/not_lead|invalid|duplicate|error/i.test(st)) k.leadNo++; }
-      if (!x.orders.length && x.btcOrder && !/cancel|refund/.test(x.btcOrder)) { k.orders++; k.btcOrder++; var bv = x.btcValue || prices[x.best] || 0; k.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) { k.paid++; k.revenue += bv; } else k.revenueWait += bv; }
-      x.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; k.btcOrder++; var v = o.value || prices[o.product] || 0; k.revenueEst += v; if (o.paid) { k.paid++; k.revenue += v; } else k.revenueWait += v; });
+      var fromBtc = !x.ext && x.src !== 'fanpage';
+      if (!x.orders.length && x.btcOrder && !/cancel|refund/.test(x.btcOrder)) { k.orders++; if (fromBtc) k.btcOrder++; var bv = x.btcValue || prices[x.best] || 0; k.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) { k.paid++; k.revenue += bv; } else k.revenueWait += bv; }
+      x.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; if (fromBtc) k.btcOrder++; var v = o.value || prices[o.product] || 0; k.revenueEst += v; if (o.paid) { k.paid++; k.revenue += v; } else k.revenueWait += v; });
     });
     k.lead = k.leadOk || Math.max(0, k.submitted - k.leadNo);
     var L = this.S.llm; k.credit = L.cost; k.cr = k.lead ? k.orders / k.lead : 0;
@@ -929,7 +1000,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, zaloBy: x.zaloBy || null, handover: x.handover || null, flow: self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {
@@ -940,7 +1011,7 @@
     return {
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, data: this.dataView(), summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
-      llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), board: this.leaderboard(), prod: this.productivity(),
+      llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, board: this.leaderboard(), prod: this.productivity(),
       inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
     };
   };

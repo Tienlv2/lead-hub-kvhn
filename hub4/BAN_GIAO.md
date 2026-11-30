@@ -105,3 +105,16 @@ Cài đặt vận hành → **Tự động hóa toàn trình: Bật** (mặc đ�
 
 Còn chờ chốt: chọn Lead SOP hay gửi số API; dòng tiêu đề file mẫu upload Lead SOP; nguyên nhân 632 lead trùng; cột chứa các điều kiện loại ở luồng Bán mới; danh sách ưu đãi chính thức.
 
+
+## 10. Luồng nhận lead ngoài (Ads, SEO, affiliate, hotline)
+
+Trang **Nguồn dữ liệu và đấu nối → Lead ngoài**:
+- 3 cách đưa lead vào: **tải file** (.xlsx, .csv; đọc được cả file Facebook Lead Ads dạng UTF-16 phân cách tab), **dán từ Excel** (chọn loại "Lead ngoài"), **nhập từng lead** (khách gọi hotline, nhắn Zalo, SMS).
+- Chỉ bắt buộc cột **SĐT**. DW1 tự nhận các cột Họ tên, Nhu cầu, Kênh, Chiến dịch, Người nhận, Thời gian, Ghi chú, kể cả tên cột tiếng Anh trong file xuất từ Facebook, Google, TikTok. File không có cột Kênh thì chọn kênh khi tải lên.
+- DW1 chuẩn hóa số (+84, 84, dấu cách); **lọc trùng theo số** với mọi khách đã có, kể cả tệp BTC; bỏ số sai định dạng.
+- DW2 phân loại nhu cầu (Internet bán mới, Play, Camera, nâng cấp mạng, gia hạn): luật từ khóa trước; không rõ thì LLM với nội dung đã che số, email. Không gửi họ tên, số điện thoại cho LLM.
+- DW6 giao theo lô; lead tự để lại thông tin được ưu tiên gọi trước. Cột "Người nhận" trùng tên tài khoản thì giao thẳng cho người đó.
+- Thêm nghiệp vụ **Internet FPT (bán mới)**, chỉ dùng cho lead ngoài.
+- Bảng **Hiệu quả theo kênh**: lead vào, đã liên hệ, quan tâm, lead BTC xác nhận, đơn, doanh thu; Chỉ huy nhập chi phí quảng cáo để tính chi phí mỗi lead, doanh thu trên chi phí.
+- Sửa lỗi: trước đây mọi đơn đều bị đếm là "đơn từ tệp BTC" (được thưởng 1,5 điểm). Giờ đơn của lead ngoài và Fanpage không còn đếm vào đó, đúng Guideline.
+- Bảo mật: file lead có số điện thoại thật, chỉ lưu trên máy nội bộ hoặc SOP (Guideline IV.3).

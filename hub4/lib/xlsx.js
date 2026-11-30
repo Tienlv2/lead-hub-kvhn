@@ -22,7 +22,10 @@ const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 function dec(s) { return s.replace(/&(#x?[0-9a-fA-F]+|\w+);/g, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : (ENT[e] || m)); }
 function colIdx(ref) { const l = ref.replace(/\d+/g, ''); let n = 0; for (const ch of l) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
 
-function readXlsx(buf, prefer) {
+const isCusHead = r => r.some(v => String(v == null ? '' : v).trim().toUpperCase() === 'CUS_ID');
+const hasCus = o => !!o.CUS_ID;
+function readXlsx(buf, prefer, opt) {
+  opt = opt || {}; const isHead = opt.isHead || isCusHead, keep = opt.keep || hasCus;
   const f = unzip(buf), txt = k => f[k] ? f[k]().toString('utf8') : '';
   const ss = [];
   const sst = txt('xl/sharedStrings.xml');
@@ -49,39 +52,46 @@ function readXlsx(buf, prefer) {
   let best = null;
   for (const sh of sheets) {
     if (!sh.path) continue;
-    const rows = parse(sh.path); const hi = rows.findIndex(r => r && r.some(v => String(v || '').toUpperCase() === 'CUS_ID'));
+    const rows = parse(sh.path); const hi = rows.findIndex(r => r && isHead(r));
     if (hi < 0) continue;
     const cand = { sheet: sh.name, rows, hi };
     if (prefer && sh.name === prefer) { best = cand; break; }
     if (!best || rows.length - hi > best.rows.length - best.hi) best = cand;
   }
-  if (!best) throw new Error('Không tìm thấy sheet có cột CUS_ID');
+  if (!best) throw new Error(opt && opt.what ? 'Không tìm thấy sheet có ' + opt.what : 'Không tìm thấy sheet có cột CUS_ID');
   const head = best.rows[best.hi].map(h => String(h == null ? '' : h).trim());
   const out = [];
   for (let i = best.hi + 1; i < best.rows.length; i++) {
     const r = best.rows[i]; if (!r) continue; const o = {}; let any = false;
     head.forEach((h, j) => { if (!h) return; const v = r[j]; o[h] = v == null ? '' : v; if (v != null && v !== '') any = true; });
-    if (any && o.CUS_ID) out.push(o);
+    if (any && keep(o)) out.push(o);
   }
   return { sheet: best.sheet, rows: out };
 }
 
-function readCsv(text) {
+function readCsv(text, opt) {
+  opt = opt || {}; const isHead = opt.isHead || isCusHead, keep = opt.keep || hasCus;
+  const first = (text.split(/\r?\n/).find(l => l.trim()) || ''), sep = (first.match(/\t/g) || []).length > (first.match(/,/g) || []).length ? '\t' : (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
   const rows = []; let row = [], cur = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (q) { if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
-    else if (ch === '"') q = true; else if (ch === ',') { row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch;
+    else if (ch === '"') q = true; else if (ch === sep) { row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch;
   }
   if (cur || row.length) { row.push(cur); rows.push(row); }
-  const hi = rows.findIndex(r => r.some(v => v.trim().toUpperCase() === 'CUS_ID'));
-  if (hi < 0) throw new Error('CSV không có cột CUS_ID');
+  const hi = rows.findIndex(r => isHead(r));
+  if (hi < 0) throw new Error(opt.what ? 'File không có ' + opt.what : 'CSV không có cột CUS_ID');
   const head = rows[hi].map(h => h.trim());
-  return { sheet: 'csv', rows: rows.slice(hi + 1).filter(r => r.length > 1).map(r => { const o = {}; head.forEach((h, j) => { if (h) o[h] = r[j] == null ? '' : r[j]; }); return o; }).filter(o => o.CUS_ID) };
+  return { sheet: 'csv', rows: rows.slice(hi + 1).filter(r => r.some(v => String(v).trim())).map(r => { const o = {}; head.forEach((h, j) => { if (h) o[h] = r[j] == null ? '' : r[j]; }); return o; }).filter(keep) };
 }
 
-function readAny(buf, name) {
-  if (/\.csv$/i.test(name || '') || buf.slice(0, 2).toString() !== 'PK') return readCsv(buf.toString('utf8').replace(/^﻿/, ''));
-  return readXlsx(buf, 'sample_data');
+/* opt: { isHead(row), keep(obj), what } để đọc file không theo mẫu BTC (lead ngoài, đơn hàng) */
+function readAny(buf, name, opt) {
+  if (/\.(csv|tsv|txt)$/i.test(name || '') || buf.slice(0, 2).toString() !== 'PK') {
+    /* Facebook Lead Ads hay xuất CSV dạng UTF-16 (BOM FF FE) phân cách tab */
+    const text = buf[0] === 0xFF && buf[1] === 0xFE ? buf.slice(2).toString('utf16le') : buf.toString('utf8').replace(/^\uFEFF/, '');
+    return readCsv(text, opt);
+  }
+  return readXlsx(buf, 'sample_data', opt);
 }
 module.exports = { readXlsx, readCsv, readAny };

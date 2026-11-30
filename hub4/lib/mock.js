@@ -48,6 +48,10 @@
           if (/bực|khiếu nại|tổng đài|không ai|chán|tệ/.test(q)) { it = 'khieu_nai'; hand = true; tl = 'Dạ em rất xin lỗi vì trải nghiệm chưa tốt. Em chuyển ngay bộ phận chăm sóc khách hàng và kỹ thuật xử lý dứt điểm cho anh/chị trong hôm nay ạ.'; }
           return reply(name, { tra_loi: tl, y_dinh: it, chuyen_nguoi: hand, ly_do: hand ? 'Khách bức xúc về chất lượng dịch vụ' : '' }, body, 260);
         }
+        if (name === 'phan_loai') {
+          var tq = (u.split('<loi_khach>')[1] || '').toLowerCase(), sp = /camera/.test(tq) ? 'CAMERA' : /tivi|truyền hình|phim|bóng/.test(tq) ? 'FPT_PLAY' : /chậm|yếu|lag|giật/.test(tq) ? 'WIFI7' : /nhà mới|chuyển nhà|lắp/.test(tq) ? 'INTERNET' : 'KHONG_RO';
+          return reply(name, { san_pham: sp, ly_do: 'Theo nội dung khách ghi' }, body, 60);
+        }
         if (name === 'tin_rieng') {
           var pf = u.toLowerCase(), tn = 'Dạ em chào anh/chị, em là nhân viên FPT Telecom Hà Nội. ';
           if (/wi-fi 4|wi-fi 5/.test(pf)) tn += 'Em thấy modem nhà mình đã dùng khá lâu, mạng có thể chưa ổn định khi nhiều thiết bị cùng dùng. ';
