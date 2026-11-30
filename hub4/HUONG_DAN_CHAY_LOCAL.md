@@ -71,8 +71,9 @@ Mục **Nguồn dữ liệu và đấu nối** gom mọi nguồn vào hệ thố
 **File lead trên Google Drive (không có CUS_ID).** Chọn loại **File .xlsx/.csv online**, mục đích **Bổ sung khách**, dán link chia sẻ của file (`drive.google.com/file/d/…`, quyền "Bất kỳ ai có đường liên kết"), chọn lịch kéo. Cột: `Date, Name, Phone, Address, Services, Note, UTM_Source, UTM_Medium, UTM_Campaign, UTM_Term, UTM_Content, IP, From Page`.
 - Mỗi dòng là 1 lượt đăng ký, nhận diện bằng **Phone + Date**. Hệ thống tự ghi mốc thời gian đã nạp (không sửa file trên Drive).
 - Lần kéo sau: dòng đã nạp bị bỏ qua (không sửa khách, không giao lại, không gửi lại email); số mới thành lead mới, DW6 giao sale và gửi email ngay; số đã có với Date mới là **đăng ký lại**: giữ nguyên khách, email "[Đăng ký lại]" cho người đang phụ trách.
-- Dòng có sẵn giá trị ở cột `last_updated` (nếu file có cột này) cũng bị bỏ qua. Dòng thiếu hoặc sai số điện thoại bị bỏ, có báo số dòng.
+- Không cần cột đánh dấu (kiểu `last_updated`) trong file: hệ thống tự nhớ dòng đã nạp. Dòng thiếu hoặc sai số điện thoại bị bỏ, có báo số dòng.
 - Lead mới không gọi Cus360 và không qua DW2 chấm điểm; được ưu tiên gọi trước (điểm 95).
+- **Cột hợp đồng (tùy chọn): `HD đã ký, Ngày ký, Ngày active, Acc IBB`.** Đọc ở mọi lần kéo, kể cả dòng đã nạp (chỉ 4 cột này, phần còn lại giữ nguyên). Có `HD đã ký` → thẻ khách vào chặng **Có đơn SOP/AM**; có thêm `Ngày active` → **Lắp đặt, kích hoạt**. Thẻ hiện Mã đơn hàng (HD đã ký), Dịch vụ (Services), Tên nhân sự (Acc IBB, nguyên văn), số ngày = Ngày ký (hoặc Ngày active) − Date, tính theo ngày lịch. `Ngày active` mà trống `HD đã ký` thì bỏ qua. Khách đã ký được rút khỏi hàng gọi ở Bàn chốt; chỉ hiện ở Pipeline, không tính vào KPI, Bảng điểm BTC và không gửi số lên BTC.
 
 **Cột của bảng đơn hàng** (tải mẫu ngay trên trang): `CUS_ID`, `Mã đơn` (hoặc `reg_id`), `Kênh` (SOP/AM), `Mã NV`, `Sản phẩm`, `Giá trị`, `Đã lên tiền`, `Ghi chú`. DW6 xác minh từng đơn bằng API tra đơn của BTC. Doanh thu chỉ ghi nhận khi đơn **đã lên tiền**.
 

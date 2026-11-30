@@ -84,6 +84,8 @@ const live = {
 function sheetCsvUrl(u) {
   const m = /docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)/.exec(u); if (!m) return u;
   if (/\/pub\?|output=csv|format=csv/.test(u)) return u;
+  /* file .xlsx tải lên Drive mở bằng Google Sheets (rtpof=true): không xuất CSV được -> tải nguyên file */
+  if (/[?&]rtpof=true/.test(u)) return 'https://drive.google.com/uc?export=download&id=' + m[1];
   const gid = (/[#&?]gid=(\d+)/.exec(u) || [])[1] || '0';
   return 'https://docs.google.com/spreadsheets/d/' + m[1] + '/export?format=csv&gid=' + gid;
 }
@@ -104,7 +106,10 @@ async function fetchSourceLive(src) {
   if (src.kind === 'api' && src.method === 'POST') headers['Content-Type'] = 'application/json';
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
   try {
-    const r = await fetch(url, { method: src.kind === 'api' ? src.method : 'GET', headers, body: src.kind === 'api' && src.method === 'POST' ? (src.body || '{}') : undefined, signal: ctl.signal, redirect: 'follow' });
+    let r = await fetch(url, { method: src.kind === 'api' ? src.method : 'GET', headers, body: src.kind === 'api' && src.method === 'POST' ? (src.body || '{}') : undefined, signal: ctl.signal, redirect: 'follow' });
+    /* Google Sheets từ chối xuất CSV (400): thường là file .xlsx trên Drive -> thử tải nguyên file */
+    const gid = /docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)\/export/.exec(url);
+    if (r.status === 400 && gid && src.kind !== 'api') r = await fetch('https://drive.google.com/uc?export=download&id=' + gid[1], { headers, signal: ctl.signal, redirect: 'follow' });
     const buf = Buffer.from(await r.arrayBuffer()); if (!r.ok) throw new Error('HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ' (chưa chia sẻ công khai hoặc sai khóa)' : ''));
     if (buf.length > 30e6) throw new Error('Nguồn quá lớn (>30MB)');
     if (src.kind === 'api') { try { return { json: JSON.parse(buf.toString('utf8')), status: r.status }; } catch (e) { return { text: buf.toString('utf8'), status: r.status }; } }

@@ -488,7 +488,8 @@
     note: ['NOTE', 'NOTES', 'GHICHU'],
     utmSource: ['UTMSOURCE', 'NGUON', 'SOURCE'], utmMedium: ['UTMMEDIUM'], utmCampaign: ['UTMCAMPAIGN'], utmTerm: ['UTMTERM'], utmContent: ['UTMCONTENT'],
     ip: ['IP', 'IPADDRESS'], page: ['FROMPAGE', 'PAGE', 'URL'], area: ['KHUVUC'],
-    lastUpdated: ['LASTUPDATED', 'LASTUPDATE', 'UPDATEDAT']
+    /* hợp đồng: HD đã ký | Ngày ký | Ngày active | Acc IBB */
+    contract: ['HDDAKY', 'HOPDONGDAKY', 'MAHD', 'MAHOPDONG'], signDate: ['NGAYKY', 'NGAYKYHD'], activeDate: ['NGAYACTIVE', 'NGAYKICHHOAT'], ibb: ['ACCIBB', 'IBB', 'TAIKHOANIBB']
   };
   function leadKeyMap(headers) {
     var norm = {}; headers.forEach(function (h) { var k = lkey(h); if (k && norm[k] == null) norm[k] = h; });
@@ -509,6 +510,17 @@
     if (/^\d{4,5}(\.\d+)?$/.test(t)) { var d = new Date(Math.round((parseFloat(t) - 25569) * 864e5)), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + (parseFloat(t) % 1 ? ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) : ''); }
     return t.slice(0, 40);
   }
+  /* số ngày lịch (cùng thang số ngày Excel) để lấy chênh lệch ngày: bỏ phần giờ.
+     Nhận số ngày Excel, dd/MM/yyyy hoặc dd-MM-yyyy (giờ trước hoặc sau), yyyy-MM-dd; không đọc được trả null */
+  function dayNum(v) {
+    var t = s(v), m; if (!t) return null;
+    if (/^\d{4,5}(\.\d+)?$/.test(t)) return Math.floor(parseFloat(t));
+    /* tìm ngày ở bất kỳ đâu trong chuỗi: "21:11:54 31-03-2025", "31/03/2025 21:11", "2025-03-31T21:11" */
+    if ((m = /(^|\D)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(t))) return Math.round(Date.UTC(+m[2], +m[3] - 1, +m[4]) / 864e5) + 25569;
+    if ((m = /(^|\D)(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?!\d)/.exec(t))) return Math.round(Date.UTC(+m[4], +m[3] - 1, +m[2]) / 864e5) + 25569;
+    return null;
+  }
+  function dayDiff(a, b) { var x = dayNum(a), y = dayNum(b); return x == null || y == null ? null : x - y; }
   /* mã lead ổn định theo số điện thoại (FNV-1a), nạp lại cùng file không sinh khách trùng */
   function leadId(phone) { var h = 0x811c9dc5; for (var i = 0; i < phone.length; i++) { h ^= phone.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return 'LD' + h.toString(36).toUpperCase(); }
 
@@ -518,6 +530,6 @@
     keyMap: keyMap, normalize: normalize, score: score, analyze: analyze, summary: summary, pickWave: pickWave,
     compliance: compliance, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
     parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy,
-    leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, leadDate: leadDate, leadId: leadId
+    leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, leadDate: leadDate, leadId: leadId, dayNum: dayNum, dayDiff: dayDiff
   };
 });

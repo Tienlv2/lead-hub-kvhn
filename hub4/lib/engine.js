@@ -50,6 +50,8 @@
   ];
   var ORDER_STEP = { created: 'Đã tạo đơn', paid: 'Đã thanh toán', deployment_ticket: 'Có phiếu triển khai', appointment: 'Đã hẹn lắp', activated: 'Đã kích hoạt', cancelled: 'Đã hủy', refunded: 'Đã hoàn tiền' };
   function stageOf(x) {
+    /* hợp đồng từ file lead (HD đã ký / Ngày active): đi thẳng vào chặng tương ứng */
+    if (x.contracts && x.contracts.length) return x.contracts.some(function (k) { return k.activeDate; }) ? 'install' : 'order';
     if (['tu_choi', 'sai_so', 'khieu_nai'].indexOf(x.status) > -1 || x.blocked) return 'closed';
     if (x.btcOrder && /deployment|appointment|activated/.test(x.btcOrder)) return 'install';
     if (x.btcOrder && /cancel|refund/.test(x.btcOrder)) return 'closed';
@@ -519,7 +521,7 @@
       if (this.inContest() && work && !b.soft && !b.kill && !(c.dwOff && c.dwOff.DW5) && (c.scriptAhead || 0) > 0) {
         var jobs = [];
         this.sales().forEach(function (u) {
-          Object.values(self.S.cus).filter(function (x) { return x.sale === u.id && !OUTCOMES[x.status] && !x.blocked && !x.script; })
+          Object.values(self.S.cus).filter(function (x) { return x.sale === u.id && !OUTCOMES[x.status] && !x.blocked && !x.signed && !x.script; })
             .sort(function (a, b2) { return b2.score - a.score; }).slice(0, c.scriptAhead).forEach(function (x) { jobs.push(x.id); });
         });
         for (var i = 0; i < jobs.length && i < 8; i++) { try { await this.script(jobs[i]); did.scripts++; } catch (e) { break; } }
@@ -530,8 +532,8 @@
       var last = this.S.waves.filter(function (w) { return w.status === 'dang_cham'; }).slice(-1)[0];
       if (!busy && last && this.inContest() && hr >= 7 && hr < 19 && this.items.length) {
         var withPhone = last.ids.map(function (id) { return self.S.cus[id]; }).filter(function (x) { return x && x.phone; });
-        var doneN = withPhone.filter(function (x) { return OUTCOMES[x.status] || x.blocked; }).length;
-        var unassigned = Object.values(this.S.cus).filter(function (x) { return !x.sale && x.phone && !OUTCOMES[x.status] && !x.blocked; }).length;
+        var doneN = withPhone.filter(function (x) { return OUTCOMES[x.status] || x.blocked || x.signed; }).length;
+        var unassigned = Object.values(this.S.cus).filter(function (x) { return !x.sale && x.phone && !OUTCOMES[x.status] && !x.blocked && !x.signed; }).length;
         if (withPhone.length && doneN / withPhone.length >= (c.autoWavePct || 0.7) && unassigned < this.sales().length * (c.batchPerSale || 6)) {
           this.say('DW2', 'Đợt ' + last.id + ' đã xử lý ' + Math.round(doneN / withPhone.length * 100) + '%: tự mở đợt mới theo hạn mức đang cài.', { kind: 'info', to: 'DW1' });
           this.evidence('DW2', 'auto_wave', null, { after: last.id, donePct: +(doneN / withPhone.length).toFixed(2) });
@@ -550,8 +552,8 @@
     var sales = this.sales(); if (!sales.length) return 0;
     var cap = Math.max(1, +this.S.cfg.batchPerSale || 6), load = {}; sales.forEach(function (s) { load[s.id] = 0; });
     var all = Object.values(this.S.cus);
-    all.forEach(function (x) { if (x.sale && load[x.sale] != null && !OUTCOMES[x.status] && !x.blocked) load[x.sale]++; });
-    var todo = all.filter(function (x) { return !x.sale && x.phone && !x.blocked && !OUTCOMES[x.status] && (!waveId || x.wave === waveId); }).sort(function (a, b) { return b.score - a.score; });
+    all.forEach(function (x) { if (x.sale && load[x.sale] != null && !OUTCOMES[x.status] && !x.blocked && !x.signed) load[x.sale]++; });
+    var todo = all.filter(function (x) { return !x.sale && x.phone && !x.blocked && !x.signed && !OUTCOMES[x.status] && (!waveId || x.wave === waveId); }).sort(function (a, b) { return b.score - a.score; });
     var self = this, given = 0, waiting = 0;
     todo.forEach(function (x) {
       var pool = sales.filter(function (u) { return u.role === 'sale' || TECH_PRODUCTS.indexOf(x.best) > -1; });
@@ -819,7 +821,7 @@
       var rows = r.rows || (r.text != null ? H.parseDelimited(r.text) : pickArray(r.json, x.path));
       if (!rows || !rows.length) throw new Error('Nguồn không có dòng dữ liệu nào' + (r.status ? ' (HTTP ' + r.status + ')' : ''));
       var res = await this.ingest(rows, x.purpose, x.name, { kind: x.kind, src: x.id });
-      x.lastAt = this.now(); x.runs++; x.last = { ok: true, rows: rows.length, added: res.added, skipped: res.skipped }; x.err = null;
+      x.lastAt = this.now(); x.runs++; x.last = { ok: true, rows: rows.length, added: res.added, skipped: res.skipped, updated: res.updated || 0 }; x.err = null;
       return res;
     } catch (e) { x.lastAt = this.now(); x.err = e.message; x.last = { ok: false }; this._log({ kind: x.kind, name: x.name, purpose: x.purpose, rows: 0, ok: false, note: e.message }); this.say('DW1', 'Không kéo được nguồn "' + x.name + '": ' + e.message, { kind: 'bad' }); this._save(); throw e; }
     finally { x.busy = false; }
@@ -830,7 +832,7 @@
     if (!Array.isArray(rows) || !rows.length) throw new Error('Không có dòng dữ liệu');
     if (rows.length > 50000) throw new Error('Tối đa 50.000 dòng mỗi lần nạp');
     var res = purpose === 'orders' ? await this.importOrders(rows, name) : await this.appendRows(rows, name);
-    this._log({ kind: meta.kind || 'manual', name: name || 'Nhập tay', purpose: purpose, rows: rows.length, added: res.added, skipped: res.skipped, ok: true, note: res.note || '' });
+    this._log({ kind: meta.kind || 'manual', name: name || 'Nhập tay', purpose: purpose, rows: rows.length, added: res.added, skipped: res.skipped, updated: res.updated || 0, ok: true, note: res.note || '' });
     this.evidence('DW1', 'ingest', null, { purpose: purpose, kind: meta.kind || 'manual', rows: rows.length, added: res.added, skipped: res.skipped });
     this._save(); return res;
   };
@@ -855,20 +857,19 @@
     return { added: add.length, skipped: rows.length - add.length };
   };
   /* Lead mới không có CUS_ID (Date, Name, Phone, Address, Services, Note, UTM_*, IP, From Page).
-     1 dòng = 1 lượt đăng ký, nhận diện bằng (số điện thoại + Date). Mốc "last_updated" lưu trong hệ thống (importedAt, regs[].at),
+     1 dòng = 1 lượt đăng ký, nhận diện bằng (số điện thoại + Date). Mốc đã nạp lưu trong hệ thống (importedAt, regs[].at),
      không ghi vào file. Lần kéo sau:
        - (số, Date) đã nạp: bỏ qua, không sửa khách, không giao lại, không gửi lại email
        - số mới: tạo lead, DW6 giao sale ngay, gửi email cho nhân viên
        - số đã có + Date mới: lượt đăng ký lại. Giữ nguyên thông tin khách, ghi vào hành trình, email báo người đang phụ trách
-       - file có sẵn cột last_updated đã điền: bỏ qua dòng đó */
+       Cột last_updated (nếu file có) không có ý nghĩa đặc biệt: hệ thống tự nhớ dòng đã nạp. */
   var LEAD_SCORE = 95; /* khách tự đăng ký: gọi trước khách chấm điểm từ dữ liệu BTC */
   P.importLeads = async function (rows, name, lk) {
-    var self = this, now = this.now(), byPhone = {}, c = { added: 0, rereg: 0, old: 0, marked: 0, bad: 0 }, notes = [];
+    var self = this, now = this.now(), byPhone = {}, c = { added: 0, rereg: 0, old: 0, bad: 0, signed: 0, activated: 0, hdSkip: 0, upd: 0 }, notes = [];
     Object.values(this.S.cus).forEach(function (x) { if (x.phone) byPhone[x.phone] = x; });
     var g = function (r, k) { return lk[k] ? String(r[lk[k]] == null ? '' : r[lk[k]]).trim() : ''; };
     var src = name || 'Lead mới';
     rows.forEach(function (r, i) {
-      if (lk.lastUpdated && g(r, 'lastUpdated')) { c.marked++; return; }
       var phone = H.normPhone(g(r, 'phone'));
       if (!phone) { c.bad++; if (notes.length < 5) notes.push('Dòng ' + (i + 2) + ': số điện thoại không hợp lệ'); return; }
       var date = H.leadDate(g(r, 'date')), svc = g(r, 'service').slice(0, 200), note = g(r, 'note').slice(0, 500);
@@ -876,8 +877,8 @@
       var x = byPhone[phone];
       if (x) {
         x.regs = x.regs || [];
-        if (x.regs.some(function (z) { return z.date === date; })) { c.old++; return; }
-        x.regs.push(reg); c.rereg++;
+        if (x.regs.some(function (z) { return z.date === date; })) { c.old++; if (self._applyContract(x, r, g, c)) c.upd++; return; } /* dòng đã nạp: chỉ đọc 4 cột hợp đồng */
+        x.regs.push(reg); c.rereg++; if (self._applyContract(x, r, g, c)) c.upd++;
         x.hist.push({ t: now, who: 'DW1', what: 'Khách đăng ký lại' + (date ? ' lúc ' + date : '') + ' từ "' + src + '"' + (svc ? ': ' + svc.slice(0, 80) : '') });
         if (x.blocked) { x.hist.push({ t: now, who: 'DW7', what: 'Khách đang khiếu nại: không báo sale lượt đăng ký lại, chuyển DVKH' }); return; }
         if (x.sale && self._mailOn()) (x.mailX = x.mailX || []).push({ st: 'queued', sale: x.sale, to: '', tries: 0, t: now, reg: reg });
@@ -894,19 +895,47 @@
         status: 'co_sdt', c360: null, sale: null, sub: null, orders: [], contacts: 0,
         hist: [{ t: now, who: 'DW1', what: 'Lead mới từ "' + src + '"' + (svc ? ': ' + svc.slice(0, 80) : '') }]
       };
-      byPhone[phone] = x; c.added++;
+      byPhone[phone] = x; c.added++; self._applyContract(x, r, g, c);
     });
     if (c.bad) notes.unshift(c.bad + ' dòng thiếu hoặc sai số điện thoại');
-    var parts = [fmt(c.added) + ' lead mới'];
+    /* Ghi chú ở Lịch sử nạp: chi tiết phần cập nhật trước, lỗi sau */
+    var det = [c.signed && c.signed + ' HD mới ký', c.activated && c.activated + ' HD mới active', c.rereg && c.rereg + ' đăng ký lại', c.hdSkip && c.hdSkip + ' dòng có Ngày active nhưng trống HD'].filter(Boolean);
+    notes = det.concat(notes);
+    var parts = [fmt(c.added) + ' lead mới']; if (c.upd) parts.push('cập nhật ' + fmt(c.upd) + ' dòng');
     if (c.rereg) parts.push(fmt(c.rereg) + ' lượt đăng ký lại (giữ nguyên khách, báo người phụ trách)');
     if (c.old) parts.push('bỏ qua ' + fmt(c.old) + ' dòng đã nạp trước');
-    if (c.marked) parts.push('bỏ qua ' + fmt(c.marked) + ' dòng đã có last_updated');
     if (c.bad) parts.push('bỏ ' + fmt(c.bad) + ' dòng sai số');
-    this.say('DW1', 'Kéo "' + src + '": ' + parts.join(', ') + '.', { kind: c.added || c.rereg ? 'ok' : 'info', to: 'DW6' });
-    this.evidence('DW1', 'import_leads', null, { rows: rows.length, added: c.added, rereg: c.rereg, old: c.old, marked: c.marked, bad: c.bad });
+    if (c.signed) parts.push(fmt(c.signed) + ' hợp đồng mới ký');
+    if (c.activated) parts.push(fmt(c.activated) + ' hợp đồng mới active');
+    if (c.hdSkip) parts.push('bỏ qua ' + fmt(c.hdSkip) + ' dòng có Ngày active nhưng trống HD đã ký');
+    this.say('DW1', 'Kéo "' + src + '": ' + parts.join(', ') + '.', { kind: c.added || c.rereg || c.signed || c.activated ? 'ok' : 'info', to: 'DW6' });
+    this.evidence('DW1', 'import_leads', null, { rows: rows.length, added: c.added, rereg: c.rereg, old: c.old, bad: c.bad, signed: c.signed, activated: c.activated });
     if (c.added) await this.assign(null);
     if (c.rereg) this._kickMail();
-    return { added: c.added, skipped: rows.length - c.added - c.rereg, rereg: c.rereg, note: notes.join(' · '), leads: true };
+    return { added: c.added, updated: c.upd, skipped: rows.length - c.added - c.rereg, rereg: c.rereg, signed: c.signed, activated: c.activated, note: notes.join(' · '), leads: true };
+  };
+  /* 4 cột hợp đồng của 1 dòng (HD đã ký, Ngày ký, Ngày active, Acc IBB): chỉ hiện ở Pipeline, không tính KPI/Bảng điểm BTC,
+     không gửi số BTC. Có HD đã ký -> chặng "Có đơn SOP/AM"; có thêm Ngày active -> "Lắp đặt, kích hoạt".
+     Ngày active mà trống HD đã ký: bỏ qua. Thời gian = số ngày lịch Ngày ký (Ngày active) - Date của cùng dòng. */
+  P._applyContract = function (x, r, g, c) {
+    var hd = g(r, 'contract'), act = g(r, 'activeDate');
+    if (!hd) { if (act) c.hdSkip++; return false; }
+    var now = this.now(), date = g(r, 'date'), sign = g(r, 'signDate');
+    var row = { id: hd.slice(0, 80), service: g(r, 'service').slice(0, 200), ibb: g(r, 'ibb').slice(0, 80), regDate: H.leadDate(date),
+      signDate: H.leadDate(sign), activeDate: H.leadDate(act), signDays: H.dayDiff(sign, date), activeDays: act ? H.dayDiff(act, date) : null };
+    x.contracts = x.contracts || [];
+    var k = x.contracts.filter(function (z) { return z.id === row.id; })[0];
+    if (!k) {
+      var changed = true; row.at = now; x.contracts.push(row); c.signed++;
+      x.hist.push({ t: now, who: 'DW1', what: 'Đã ký HD ' + row.id + (row.ibb ? ' (' + row.ibb + ')' : '') + (row.signDays != null ? ', sau ' + row.signDays + ' ngày' : '') });
+      if (row.activeDate) { row.activeAt = now; c.activated++; x.hist.push({ t: now, who: 'DW1', what: 'HD ' + row.id + ' đã active' + (row.activeDays != null ? ', sau ' + row.activeDays + ' ngày' : '') }); }
+    } else {
+      var wasActive = !!k.activeDate; changed = false;
+      ['service', 'ibb', 'regDate', 'signDate', 'activeDate', 'signDays', 'activeDays'].forEach(function (f) { if (row[f] !== '' && row[f] != null && k[f] !== row[f]) { k[f] = row[f]; changed = true; } });
+      if (!wasActive && k.activeDate) { k.activeAt = now; c.activated++; x.hist.push({ t: now, who: 'DW1', what: 'HD ' + k.id + ' đã active' + (k.activeDays != null ? ', sau ' + k.activeDays + ' ngày' : '') }); }
+    }
+    if (!x.signed) { x.signed = true; x.signedAt = now; }
+    return changed;
   };
   P.importOrders = async function (rows, name) {
     var km = H.orderKeyMap(Object.keys(rows[0] || {}));
@@ -1028,7 +1057,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, c360: x.c360 || null, nextCallAt: x.nextCallAt || null, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, c360: x.c360 || null, nextCallAt: x.nextCallAt || null, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {
