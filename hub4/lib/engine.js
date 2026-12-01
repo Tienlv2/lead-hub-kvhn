@@ -399,7 +399,7 @@
         if (ok) targets.forEach(function (x) { x.contacts++; x.lastContact = self.now(); if (x.status === 'co_sdt') x.status = 'da_gui_tin'; x.hist.push({ t: self.now(), who: 'DW4', what: 'Gửi Zalo theo mẫu ' + t.id }); sent++; });
         this.evidence('DW4', 'zalo_campaign', null, { camp: camp.id, tpl: t.id, n: targets.length, status: camp.status, tracing: camp.resp && camp.resp.tracing });
       }
-      this.say('DW4', 'Tạo được ' + made + '/' + (made + failed) + ' chiến dịch Zalo, ' + sent + ' khách sẽ nhận tin trong khung 9:00–20:00' + (failed ? '; ' + failed + ' chiến dịch lỗi, xem bảng Chiến dịch Zalo' : '') + '. Khách đã nhận tin hôm nay không bị gửi lại.', { to: 'DW6', kind: failed ? (made ? 'warn' : 'bad') : 'ok' });
+      this.say('DW4', 'Tạo được ' + made + '/' + (made + failed) + ' chiến dịch Zalo, ' + sent + ' khách sẽ nhận tin từ 5 đến 35 phút tới (gửi 1 lần)' + (failed ? '; ' + failed + ' chiến dịch lỗi, xem bảng Chiến dịch Zalo' : '') + '. Khách đã nhận tin hôm nay không bị gửi lại.', { to: 'DW6', kind: failed ? (made ? 'warn' : 'bad') : 'ok' });
     }
     wave.status = 'dang_cham';
     await this.assign(waveId);
@@ -429,8 +429,13 @@
     var z = await this.ad.biz('ai_thuc_chien/pages', { email: c.sopEmail }), f = await this.ad.biz('ai_thuc_chien/fb/pages', { email: c.sopEmail });
     var IDRE = /^(id|page_?id|pageid|fb_?page_?id|oa_?id|zalo_?id|zalo_?page_?id)$/i;
     var idOf = function (o) { var v = pick(o, IDRE); return v != null ? v : pick(o, /(^|_)id$/i); };
-    var norm = function (r) { var a = bizOk(r) ? findArr(r.json.set_attributes, function (o) { return idOf(o) != null; }) : null; return (a || []).map(function (o) { return { id: String(idOf(o)), name: String(pick(o, /(^name$|page_?name|oa_?name|title|display)/i) || pick(o, /name/i) || '') }; }); };
-    var out = { zalo: norm(z), fb: norm(f), zaloErr: bizOk(z) ? null : bizErr(z), fbErr: bizOk(f) ? null : bizErr(f) };
+    /* BTC: Zalo dùng `id` (mã nội bộ SOP) cho campaigns/create; Fanpage dùng `page_id` (mã Facebook) cho fb/posts/create.
+       SOP trả cả hai trường → Fanpage phải ưu tiên page_id, không lấy trường khớp đầu tiên (id). */
+    var fbIdOf = function (o) { var v = pick(o, /^(page_?id|fb_?page_?id|pageid)$/i); return v != null ? v : idOf(o); };
+    var norm = function (r, getId) { var a = bizOk(r) ? findArr(r.json.set_attributes, function (o) { return getId(o) != null; }) : null; return (a || []).map(function (o) { var id = String(getId(o)), sid = pick(o, /^id$/i); return { id: id, sopId: sid != null && String(sid) !== id ? String(sid) : undefined, name: String(pick(o, /(^name$|page_?name|oa_?name|title|display)/i) || pick(o, /name/i) || '') }; }); };
+    var out = { zalo: norm(z, idOf).map(function (x) { return { id: x.id, name: x.name }; }), fb: norm(f, fbIdOf), zaloErr: bizOk(z) ? null : bizErr(z), fbErr: bizOk(f) ? null : bizErr(f) };
+    /* Fanpage đã lưu bằng mã nội bộ SOP (bản cũ lấy nhầm `id`) → đổi sang page_id tương ứng */
+    out.fb.forEach(function (x) { if (x.sopId && String(c.fbPageId) === x.sopId) c.fbPageId = x.id; delete x.sopId; });
     var live = !!(this.ad.mode && this.ad.mode.biz === 'live'); out.live = live;
     if (!out.zaloErr && !out.zalo.length) out.zaloHint = 'SOP trả 0 Zalo OA cho ' + c.sopEmail + ': email chưa được gán OA đủ điều kiện tạo chiến dịch trên portal-sop.fpt.vn (SOP DVKH). Nhờ quản trị OA gán, hoặc dùng email đã kết nối.';
     if (!out.fbErr && !out.fb.length) out.fbHint = 'SOP trả 0 Fanpage cho ' + c.sopEmail + ': email chưa kết nối hoặc chưa được chia sẻ Fanpage trên portal-sop.fpt.vn (SOP Chat).';
@@ -1592,12 +1597,14 @@
     });
     return out;
   }
+  /* Khung gửi Zalo (type_schedule "once", gửi 1 lần): bắt đầu 5 phút sau lúc bấm, kết thúc 30 phút sau khi bắt đầu.
+     SOP hiểu start/end_time_frame là UTC+0 → định dạng theo UTC (không phụ thuộc múi giờ máy). */
+  var ZALO_DELAY_MS = 5 * 60e3, ZALO_SPAN_MS = 30 * 60e3;
   function zaloWindow(now) {
-    var d = new Date(now), pad = function (x) { return (x < 10 ? '0' : '') + x; };
-    var h = d.getHours(); if (h >= 20) { d = new Date(now + 864e5); h = 9; } else if (h < 9) h = 9;
-    var day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    var st = new Date(now + 5 * 60e3); var sh = Math.max(h, st.getHours()); var sm = sh === st.getHours() ? st.getMinutes() : 0;
-    return { start_time_frame: day + ' ' + pad(sh) + ':' + pad(sm) + ':00', end_time_frame: day + ' 20:00:00' };
+    var pad = function (x) { return (x < 10 ? '0' : '') + x; };
+    var fmt = function (v) { var d = new Date(v); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':00'; };
+    var start = Math.ceil((now + ZALO_DELAY_MS) / 60e3) * 60e3;
+    return { start_time_frame: fmt(start), end_time_frame: fmt(start + ZALO_SPAN_MS) };
   }
 
   Engine.DW = DW; Engine.PERMS = PERMS; Engine.ROLE_PERMS = ROLE_PERMS; Engine.OUTCOMES = OUTCOMES; Engine.ROSTER = ROSTER; Engine.MODEL = MODEL; Engine.extractContacts = extractContacts; Engine.mask = mask;

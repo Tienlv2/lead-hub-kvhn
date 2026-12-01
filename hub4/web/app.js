@@ -1196,7 +1196,12 @@
     if (k === 'wavesel') { UI.waveSel = id; render(); return; }
     if (k === 'content') return act('content', function () { return call('content', { wave: id }); }, function (r) { return 'DW3 đã soạn ' + r.filter(function (t) { return t.status === 'cho_duyet'; }).length + ' mẫu'; });
     if (k === 'approve') { var tx = $('#tx_' + id); return act('ap' + id, function () { return call('approve', { tpl: id, text: tx ? tx.value : null, by: H.acc(actor(V)) }); }, 'Đã duyệt mẫu ' + id); }
-    if (k === 'fbpost') return act('fb' + id, function () { return call('fbpost', { tpl: id }); }, 'Đã gửi bài Fanpage');
+    if (k === 'fbpost') return act('fb' + id, function () { return call('fbpost', { tpl: id }); }, function (p) {
+      /* fbPost trả kết quả cả khi SOP báo lỗi (không ném lỗi) → báo theo p.ok, không báo "đã gửi" chung chung */
+      if (p && p.ok) return 'Đã đăng bài Fanpage';
+      if (p && p.unknown) return 'Đăng Fanpage hết thời gian chờ: kiểm tra trên SOP trước, KHÔNG đăng lại';
+      return 'Lỗi đăng Fanpage: ' + (p && p.resp && (p.resp.desc || p.resp.status) || 'không rõ') + (p && p.resp && p.resp.tracing ? ' · tracing ' + p.resp.tracing : '');
+    });
     if (k === 'launch') { var ch = a.getAttribute('data-ch'); return act(ch === 'call' ? 'launch2' : 'launch', function () { return call('launch', { wave: id, channel: ch }); }, function (r) { return ch === 'call' ? 'Đã giao khách cho sale' : 'Tạo được ' + r.campaigns + ' chiến dịch, ' + r.sent + ' khách sẽ nhận tin' + (r.failed ? ' · ' + r.failed + ' lỗi, xem bảng Chiến dịch Zalo' : ''); }); }
     if (k === 'cur') { UI.cur = id; UI.reveal = false; render(); if (innerWidth < 900) { var d = $('.console > .grid'); if (d) d.scrollIntoView({ behavior: 'smooth' }); var qa = $('.qs[aria-current="true"]'); if (qa) qa.scrollIntoView({ inline: 'center', block: 'nearest' }); } return; }
     if (k === 'jump') { var to = document.getElementById(a.getAttribute('data-to')); if (to) to.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
