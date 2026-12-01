@@ -13,20 +13,22 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 - Trình bày tối đa 10 phút, Q&A 10 phút, tối đa 15 slide nội dung. Slide: `slide_chung_ket.html` (5 câu hỏi BTC). Biên bản họp 30/11 yêu cầu trình bày rõ: DW gồm gì, phối hợp ra sao, con người tham gia ở bước nào, đo kết quả thế nào.
 - Tài liệu BTC (Đầu bài, Guideline, từ điển dữ liệu `FeatureDataAIRound3`, file bộ lọc `DW1,2.xlsx` của VanTh2, biên bản họp 30/11) ở thư mục Google Drive của đội.
 
-## 2. Trạng thái hệ thống (main = `d7033cb`)
+## 2. Trạng thái hệ thống (cập nhật 01/12)
 
-Đã gộp: PR #10 → #17 (phiên trước), #18 bàn giao, #19, #20, #22, #23, #24.
+Đã gộp: PR #10 → #17 (phiên trước), #18 bàn giao, #19, #20, #22, #23, #24, #25 tài liệu, #26 DW2 phân tích sâu, #28 sửa lỗi. PR #27 (rút gọn dữ liệu làm mới khi có nhiều lead ngoài) đã đóng, không gộp.
 
 | Hạng mục | Trạng thái | PR |
 |---|---|---|
 | Bản demo GitHub Pages `index_4.html` | Chạy, dữ liệu giả lập; đây là link nộp BGK | |
-| Chạy thật trên laptop (`node hub4/server.js`, `start-windows.bat`) | Đã chạy trên laptop Chỉ huy; LLM thật, API nghiệp vụ thật. **Cần cập nhật laptop lên `d7033cb`** | |
+| Chạy thật trên laptop (`node hub4/server.js`, `start-windows.bat`) | Đã chạy trên laptop Chỉ huy; LLM thật, API nghiệp vụ thật. **Cần cập nhật laptop lên bản main mới nhất (sau PR #28)** | |
 | Đấu nối API BTC (bảng trong `README.md`) | Xong: LLM, Cus360, order-detail, pages, fb/pages, submissions | #13–#16 |
 | Xuất số liệu cho slide; so sánh bậc 2 và bậc 3; chính sách gửi lead | Xong | #19 |
 | Tự động hóa toàn trình, giao theo lô, nới DW7 (mục 8) | Xong | #20 |
 | Giá LLM theo BTC, đợt 200, hồ sơ dịch vụ, 2 luồng, bộ lọc DW1,2, tin Zalo riêng, Việc cần người xử lý (mục 9) | Xong | #22 |
 | Nhận lead ngoài, báo cáo theo kênh (mục 10) | Xong | #23 |
 | Bản mentor: email giao việc, kéo file lead từ Google Drive, hợp đồng; DW8 tra lại đơn (mục 11) | Xong | #24 |
+| DW2 phân tích sâu từng khách (mục 12) | Xong, mặc định tắt; đo chi phí thật trước khi bật | #26 |
+| Sửa lỗi DW5/DW3 `this._prof is not a function`, ghi kết quả sau Zalo, mã đơn có chữ | Xong | #28 |
 
 Tất cả phần mới (#19 → #24) **mới kiểm thử với dữ liệu, LLM, API và email giả lập**; chưa chạy với LLM, API BTC, SMTP thật.
 
@@ -37,6 +39,8 @@ Lỗi lớn đã sửa (để không lặp lại):
 - **Lọc tục tĩu bắt nhầm** "nguyên", "nguồn", "nguyện" (chứa "ngu"), chặn oan mẫu tin, kịch bản (PR #20).
 - **Hiểu sai cột** `CUS_CAM_INTENT` (là "có kết nối thiết bị camera", không phải mức quan tâm); đời modem G-97RG3 bị coi là modem mới (PR #22).
 - **Mỗi người mở `localhost` trên máy mình là một Hub riêng**, không thấy khách được giao. Cả đội phải mở Hub chung qua IP laptop (mục 4).
+- **`this._prof is not a function`** (đội báo 01/12): `dataView()` lưu hồ sơ dữ liệu vào `this._prof`, đè hàm `P._prof`; sau lần làm mới đầu tiên mọi lần soạn kịch bản DW5, tin Zalo DW3, trợ lý đều lỗi, nên credit gần như không tăng. Đã đổi thành `this._profData` (PR #28). Khi thêm thuộc tính lưu tạm trên engine, không đặt trùng tên hàm `P.*`.
+- **Ghi kết quả bị DW7 chặn** sau khi sale vừa gửi Zalo và khách trả lời: kết quả quan tâm, đồng ý, hẹn lại, khiếu nại nay luôn ghi được; chặn spam giữ cho không nghe máy, từ chối, sai số (PR #28).
 - Ghép bản mentor (dựa trên PR #20): hai bên trùng tên hàm `leadKeyMap`, `normPhone`. Hàm định nghĩa sau âm thầm đè hàm trước; đã đổi tên phía PR #23 thành `extKeyMap`, `EXT_ALIAS` (PR #24).
 
 ## 3. Dữ liệu thật HNI.xlsx (chỉ số tổng hợp)
