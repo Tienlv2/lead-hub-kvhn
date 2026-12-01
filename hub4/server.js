@@ -320,6 +320,8 @@ const ROUTES = {
   'POST /api/zalo-sent': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.zaloSent(b.id, me.id); },
   'POST /api/report': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.reportWrong(b.id, b.what, b.note, H.acc(me)); },
   'POST /api/sop/pages': async (req, u, me) => { need(me, 'config'); return E.sopPages(); },
+  'POST /api/sop/scan': async (req, u, me) => { need(me, 'config'); return E.sopScan(H.acc(me)); },
+  'POST /api/sop/chan': async (req, u, me) => { need(me, 'config'); const b = await json(req); return E.chanSet(String(b.key || ''), !!b.on); },
   'POST /api/camp/sync': async (req, u, me) => { need(me, 'launch'); return E.campSync(); },
   'POST /api/camp/pause': async (req, u, me) => { if (!me.perms.includes('launch') && !me.perms.includes('budget')) need(me, 'launch'); const b = await json(req); return E.campPause(!!b.pause, H.acc(me)); },
   'POST /api/fb/inbox': async (req, u, me) => { need(me, 'content'); return E.fbInbox(); },

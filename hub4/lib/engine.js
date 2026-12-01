@@ -91,7 +91,7 @@
       cfg: {
         budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 7000, deepBudget: 10, deepPerTick: 40, deepConc: 4, deepTarget: 10.2, kbOn: true, reason: 'sau', prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, extSlots: 2, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
-        sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
+        sopEmail: '', zaloPageId: '', fbPageId: '', sopChannels: null, zaloDailyMax: 40, dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
         baseline: { analyzeMinPer1000: 90, writeMinPerMsg: 6, scriptMinPerCus: 5, reportMinPerDay: 60, salaryPerHour: 85000, contactPerSaleDay: 50 },
         others: [
@@ -386,39 +386,57 @@
     var tpls = this.S.tpls.filter(function (t) { return t.wave === waveId && t.status === 'da_duyet'; });
     if (channel !== 'call') this._dwOn('DW4');
     if (!tpls.length && channel !== 'call') throw new Error('Chưa có mẫu nào được duyệt');
-    var c = this.S.cfg, day = new Date(this.now()), self = this, made = 0, failed = 0, sent = 0, live = !!(this.ad.mode && this.ad.mode.biz === 'live');
-    if (channel !== 'call' && live && (!c.sopEmail || !c.zaloPageId)) throw new Error(!c.sopEmail ? 'Chưa khai báo email SOP ở Cài đặt → Kênh SOP' : 'Chưa chọn page Zalo ở Cài đặt → Kênh SOP (bấm "Lấy page từ SOP" rồi chọn page, tự lưu)');
-    if (channel !== 'call' && live && String(c.zaloPageId) === '362') throw new Error('Zalo page_id 362 là mã giả lập: xóa ô page_id ở Cài đặt rồi bấm "Lấy page từ SOP" khi API nghiệp vụ đang Thật');
+    var c = this.S.cfg, day = new Date(this.now()), self = this, made = 0, failed = 0, sent = 0, waiting = 0, byPage = {};
+    var ch = channel !== 'call' ? this._chans('zalo') : null;
+    if (ch && !ch.list.length) throw new Error(ch.total ? 'Đã tắt hết kênh Zalo ở Quản trị hệ thống → Kênh Zalo và Fanpage của đội' : 'Chưa có kênh Zalo: bấm "Lấy thông tin Zalo và Fanpage" ở Quản trị hệ thống (hoặc khai báo ở Cài đặt → Kênh SOP)');
     if (channel !== 'call') {
+      /* Chống spam tài khoản Zalo cá nhân: mỗi page tối đa cfg.zaloDailyMax tin/ngày (giờ VN); chia khách xoay vòng qua các page còn hạn mức.
+         Khách không còn chỗ thì chờ hôm sau (zaloWait), không gửi vượt hạn mức. */
+      var cap = this._zaloCap(), use = this._zaloUse(), rot = this._rot(), nCh = ch.list.length;
+      var left = ch.list.map(function (p) { return Math.max(0, cap - (use[p.id] || 0)); });
       for (var i = 0; i < tpls.length; i++) {
         var t = tpls[i];
-        var targets = wave.ids.map(function (id) { return self.S.cus[id]; }).filter(function (x) { return x && x.phone && (x.best + (x.combo ? '+' + x.combo : '')) === t.key && self._canContact(x); });
+        var targets = wave.ids.map(function (id) { return self.S.cus[id]; }).filter(function (x) { return x && x.phone && (x.best + (x.combo ? '+' + x.combo : '')) === t.key && (x.zaloTpls || []).indexOf(t.id) < 0 && self._canContact(x); });
         if (!targets.length) continue;
-        var name = 'TLH ' + wave.id + ' ' + t.id + ' ' + t.key + ' ' + day.toISOString().slice(0, 16).replace('T', ' ');
-        var payload = {
-          email: c.sopEmail, dataset_id: 'TLH-' + wave.id + '-' + t.id, dataset_name: 'Thang Long Hub ' + wave.id + ' ' + t.key,
-          data: targets.map(function (x) { return { phone: x.phone, name: x.name || 'Quý khách', gender: x.gender || 'anh/chị' }; }),
-          campaign: { name: name, page_distributions: [{ page_id: String(c.zaloPageId), ratio: '100.00' }], message_type: 'template', message: t.text, type_schedule: 'once', schedule: zaloWindow(this.now()), activate: true }
-        };
-        var r = await this.ad.biz('ai_thuc_chien/campaigns/create', payload), ok = bizOk(r), viaList = false;
-        if (!ok && !r.status) {
-          /* BTC: không gọi lại khi timeout (có thể tạo 2 campaign) → kiểm tra campaigns/list theo tên */
-          var lr = await this.ad.biz('ai_thuc_chien/campaigns/list', { email: c.sopEmail, limit: 50, offset: 0 });
-          if (bizOk(lr) && JSON.stringify(lr.json.set_attributes || {}).indexOf(name) > -1) { ok = true; viaList = true; }
+        var parts = [], rest = targets.slice(), i0 = rot.zalo % nCh;
+        for (var k = 0; k < nCh && rest.length; k++) {
+          var j = (i0 + k) % nCh; if (left[j] <= 0) continue;
+          var take = rest.splice(0, left[j]); left[j] -= take.length; parts.push({ ch: ch.list[j], xs: take }); rot.zalo = (j + 1) % nCh;
         }
-        if (!ok) this.say('DW4', 'Tạo chiến dịch Zalo cho mẫu ' + t.id + ' lỗi: ' + bizErr(r) + '. Không tự gửi lại để tránh trùng; kiểm tra trên SOP rồi mới thử lại.', { kind: 'bad' });
-        var cid = r.json && r.json.set_attributes && (r.json.set_attributes.campaign_id || r.json.set_attributes.id);
-        var camp = { id: this._id('C'), wave: wave.id, tpl: t.id, name: name, n: targets.length, t: this.now(), status: ok ? 'da_tao' : 'loi', campId: cid || null, viaList: viaList, resp: r.json ? { status: r.json.status, desc: r.json.status_description, tracing: r.json.tracing_id, attrs: r.json.set_attributes } : null };
-        this.S.camps.push(camp); if (ok) made++; else failed++;
-        if (ok) targets.forEach(function (x) { x.contacts++; x.lastContact = self.now(); if (x.status === 'co_sdt') x.status = 'da_gui_tin'; x.hist.push({ t: self.now(), who: 'DW4', what: 'Gửi Zalo theo mẫu ' + t.id }); sent++; });
-        this.evidence('DW4', 'zalo_campaign', null, { camp: camp.id, tpl: t.id, n: targets.length, status: camp.status, tracing: camp.resp && camp.resp.tracing });
+        rest.forEach(function (x) { x.zaloWait = t.id; }); waiting += rest.length;
+        var base = 'TLH ' + wave.id + ' ' + t.id + ' ' + t.key + ' ' + day.toISOString().slice(0, 16).replace('T', ' ');
+        for (var q = 0; q < parts.length; q++) {
+          var pg = parts[q].ch, xs = parts[q].xs, name = base + (parts.length > 1 ? ' #' + (q + 1) : ''), sched = zaloWindow(this.now());
+          var payload = {
+            email: pg.email, dataset_id: 'TLH-' + wave.id + '-' + t.id + (parts.length > 1 || waiting ? '-' + pg.id + '-' + vnDay(this.now()) : ''), dataset_name: 'Thang Long Hub ' + wave.id + ' ' + t.key,
+            data: xs.map(function (x) { return { phone: x.phone, name: x.name || 'Quý khách', gender: x.gender || 'anh/chị' }; }),
+            campaign: { name: name, page_distributions: [{ page_id: String(pg.id), ratio: '100.00' }], message_type: 'template', message: H.zaloText(t.text), type_schedule: 'once', schedule: sched, activate: true }
+          };
+          var r = await this.ad.biz('ai_thuc_chien/campaigns/create', payload), ok = bizOk(r), viaList = false;
+          if (!ok && !r.status) {
+            /* BTC: không gọi lại khi timeout (có thể tạo 2 campaign) → kiểm tra campaigns/list theo tên */
+            var lr = await this.ad.biz('ai_thuc_chien/campaigns/list', { email: pg.email, limit: 50, offset: 0 });
+            if (bizOk(lr) && JSON.stringify(lr.json.set_attributes || {}).indexOf(name) > -1) { ok = true; viaList = true; }
+          }
+          if (!ok) this.say('DW4', 'Tạo chiến dịch Zalo cho mẫu ' + t.id + ' trên page ' + pg.name + ' lỗi: ' + bizErr(r) + '. Không tự gửi lại để tránh trùng; kiểm tra trên SOP rồi mới thử lại.', { kind: 'bad' });
+          var cid = campIdOf(r.json && r.json.set_attributes);
+          var camp = { id: this._id('C'), wave: wave.id, tpl: t.id, name: name, n: xs.length, t: this.now(), status: ok ? 'da_tao' : 'loi', campId: cid || null, viaList: viaList, schedule: sched, page: String(pg.id), pageName: pg.name, email: pg.email, owner: pg.userName || null, resp: r.json ? { status: r.json.status, desc: r.json.status_description, tracing: r.json.tracing_id, attrs: r.json.set_attributes } : null };
+          this.S.camps.push(camp); if (ok) made++; else failed++;
+          if (ok) {
+            byPage[pg.name] = (byPage[pg.name] || 0) + xs.length;
+            xs.forEach(function (x) { x.contacts++; x.lastContact = self.now(); (x.zaloTpls || (x.zaloTpls = [])).push(t.id); delete x.zaloWait; if (x.status === 'co_sdt') x.status = 'da_gui_tin'; x.hist.push({ t: self.now(), who: 'DW4', what: 'Gửi Zalo theo mẫu ' + t.id + ' qua page ' + pg.name }); sent++; });
+          } else xs.forEach(function (x) { x.zaloWait = t.id; }); /* lỗi tạo: khách giữ trạng thái chờ, không tính là đã gửi */
+          this.evidence('DW4', 'zalo_campaign', null, { camp: camp.id, tpl: t.id, n: xs.length, page: camp.page, status: camp.status, tracing: camp.resp && camp.resp.tracing });
+        }
       }
-      this.say('DW4', 'Tạo được ' + made + '/' + (made + failed) + ' chiến dịch Zalo, ' + sent + ' khách sẽ nhận tin từ 5 đến 35 phút tới (gửi 1 lần)' + (failed ? '; ' + failed + ' chiến dịch lỗi, xem bảng Chiến dịch Zalo' : '') + '. Khách đã nhận tin hôm nay không bị gửi lại.', { to: 'DW6', kind: failed ? (made ? 'warn' : 'bad') : 'ok' });
+      var pagesTxt = Object.keys(byPage).map(function (n) { return n + ' ' + byPage[n]; }).join(', ');
+      this.say('DW4', (!made && !failed && !waiting ? 'Không tạo chiến dịch Zalo nào: ' + (wave.ids.some(function (id) { var x = self.S.cus[id]; return x && x.phone; }) ? 'khách có số trong đợt đã nhận tin hoặc đã liên hệ hôm nay' : 'đợt ' + wave.id + ' chưa có số điện thoại khách nào (Cus360 không trả số)') : made + failed ? 'Tạo được ' + made + '/' + (made + failed) + ' chiến dịch Zalo, ' + sent + ' khách sẽ nhận tin từ 5 đến 35 phút tới (gửi 1 lần)' + (pagesTxt ? ' · qua ' + Object.keys(byPage).length + ' page: ' + pagesTxt : '') : 'Không tạo chiến dịch Zalo nào') +
+        (failed ? '; ' + failed + ' chiến dịch lỗi, xem bảng Chiến dịch Zalo' : '') + (waiting ? '. ' + waiting + ' khách chờ hôm sau (các page đã đủ ' + cap + ' tin/ngày, chống spam)' : '') + '. Khách đã nhận tin không bị gửi lại.', { to: 'DW6', kind: failed ? (made ? 'warn' : 'bad') : waiting && !made ? 'warn' : 'ok' });
     }
-    wave.status = 'dang_cham';
+    if (wave.status === 'cho_duyet') wave.status = 'dang_cham';
     await this.assign(waveId);
     this._save();
-    return { campaigns: made, failed: failed, sent: sent };
+    return { campaigns: made, failed: failed, sent: sent, waiting: waiting };
   };
   P._canContact = function (x) { var d = 24 * 3600e3; return !x.lastContact || this.now() - x.lastContact > d || x.contacts < this.S.cfg.maxPerDay; };
   P.fbPost = async function (tplId) {
@@ -426,36 +444,43 @@
     this._dwOn('DW4');
     if (!t || t.status !== 'da_duyet') throw new Error('Mẫu chưa được duyệt');
     var chk = H.compliance(t.post); if (!chk.ok) throw new Error('DW7 chặn bài: ' + chk.issues.map(function (x) { return x.msg; }).join('; '));
-    if (this.ad.mode && this.ad.mode.biz === 'live' && (!this.S.cfg.sopEmail || !this.S.cfg.fbPageId)) throw new Error(!this.S.cfg.sopEmail ? 'Chưa khai báo email SOP ở Cài đặt → Kênh SOP' : 'Chưa chọn Fanpage ở Cài đặt → Kênh SOP (bấm "Lấy page từ SOP" rồi chọn page, tự lưu)');
-    if (this.ad.mode && this.ad.mode.biz === 'live' && String(this.S.cfg.fbPageId) === '104512345678901') throw new Error('Fanpage page_id 104512345678901 là mã giả lập: xóa ở Cài đặt rồi lấy lại page thật');
+    var ch = this._chans('fb');
+    if (!ch.list.length) throw new Error(ch.total ? 'Đã tắt hết Fanpage ở Quản trị hệ thống → Kênh Zalo và Fanpage của đội' : 'Chưa có Fanpage: bấm "Lấy thông tin Zalo và Fanpage" ở Quản trị hệ thống (hoặc khai báo ở Cài đặt → Kênh SOP)');
     if (this.S.posts.some(function (x) { return x.tpl === t.id && x.ok; })) throw new Error('Mẫu ' + t.id + ' đã đăng Fanpage rồi; không đăng trùng');
-    var r = await this.ad.biz('ai_thuc_chien/fb/posts/create', { email: this.S.cfg.sopEmail, pages_id: [String(this.S.cfg.fbPageId)], status: 'visiable', is_allow_message: true, content: t.post });
-    var p = { id: this._id('F'), tpl: t.id, t: this.now(), ok: bizOk(r), unknown: !r.status, postId: r.json && r.json.set_attributes && (r.json.set_attributes.post_id || r.json.set_attributes.id) || null, resp: r.json ? { status: r.json.status, desc: r.json.status_description, tracing: r.json.tracing_id } : null };
+    /* xoay vòng: mỗi lần đăng dùng Fanpage kế tiếp (bỏ page đã tắt) */
+    var rot = this._rot(), k = rot.fb % ch.list.length, pg = ch.list[k]; rot.fb = (k + 1) % ch.list.length;
+    var r = await this.ad.biz('ai_thuc_chien/fb/posts/create', { email: pg.email, pages_id: [String(pg.id)], status: 'visiable', is_allow_message: true, content: t.post });
+    var p = { id: this._id('F'), tpl: t.id, t: this.now(), ok: bizOk(r), unknown: !r.status, page: String(pg.id), pageName: pg.name, email: pg.email, postId: r.json && r.json.set_attributes && (r.json.set_attributes.post_id || r.json.set_attributes.id) || null, resp: r.json ? { status: r.json.status, desc: r.json.status_description, tracing: r.json.tracing_id } : null };
     this.S.posts.push(p);
-    this.say('DW4', p.ok ? 'Đã đăng bài Fanpage từ mẫu ' + t.id + '. DW5 sẽ đọc bình luận ở mục Chatbot Fanpage.' : p.unknown ? 'Đăng Fanpage mẫu ' + t.id + ' hết thời gian chờ: KHÔNG đăng lại, kiểm tra trên SOP trước (có thể đã đăng).' : 'Lỗi đăng Fanpage mẫu ' + t.id + ': ' + bizErr(r), { kind: p.ok ? 'ok' : 'bad' });
-    this.evidence('DW4', 'fb_post', null, { post: p.id, tpl: t.id, ok: p.ok, tracing: p.resp && p.resp.tracing });
+    this.say('DW4', p.ok ? 'Đã đăng bài Fanpage từ mẫu ' + t.id + ' lên page ' + pg.name + '. DW5 sẽ đọc bình luận ở mục Chatbot Fanpage.' : p.unknown ? 'Đăng Fanpage mẫu ' + t.id + ' (page ' + pg.name + ') hết thời gian chờ: KHÔNG đăng lại, kiểm tra trên SOP trước (có thể đã đăng).' : 'Lỗi đăng Fanpage mẫu ' + t.id + ' lên page ' + pg.name + ': ' + bizErr(r), { kind: p.ok ? 'ok' : 'bad' });
+    this.evidence('DW4', 'fb_post', null, { post: p.id, tpl: t.id, page: p.page, ok: p.ok, tracing: p.resp && p.resp.tracing });
     this._save(); return p;
   };
 
   /* ---------- SOP: lấy page, theo dõi, tạm dừng chiến dịch ---------- */
+  var MOCKZ = ['362'], MOCKF = ['104512345678901'];
+  /* Đọc kết quả ai_thuc_chien/pages (Zalo) và fb/pages (Fanpage).
+     BTC: Zalo dùng `id` (mã nội bộ SOP) cho campaigns/create; Fanpage dùng `page_id` (mã Facebook) cho fb/posts/create.
+     SOP trả cả hai trường → Fanpage phải ưu tiên page_id, không lấy trường khớp đầu tiên (id). */
+  function parsePages(z, f) {
+    var IDRE = /^(id|page_?id|pageid|fb_?page_?id|oa_?id|zalo_?id|zalo_?page_?id)$/i;
+    var idOf = function (o) { var v = pick(o, IDRE); return v != null ? v : pick(o, /(^|_)id$/i); };
+    var fbIdOf = function (o) { var v = pick(o, /^(page_?id|fb_?page_?id|pageid)$/i); return v != null ? v : idOf(o); };
+    var norm = function (r, getId) { var a = r && bizOk(r) ? findArr(r.json.set_attributes, function (o) { return getId(o) != null; }) : null; return (a || []).map(function (o) { var id = String(getId(o)), sid = pick(o, /^id$/i); return { id: id, sopId: sid != null && String(sid) !== id ? String(sid) : undefined, shared: pick(o, /^is_?shared$/i) === true, name: String(pick(o, /(^name$|page_?name|oa_?name|title|display)/i) || pick(o, /name/i) || '') }; }); };
+    return { zalo: norm(z, idOf).map(function (x) { return { id: x.id, name: x.name }; }), fb: norm(f, fbIdOf), zaloErr: z && bizOk(z) ? null : bizErr(z || {}), fbErr: f && bizOk(f) ? null : bizErr(f || {}) };
+  }
+  function vnDay(t) { return Math.floor((t + 7 * 3600e3) / 864e5); }
   P.sopPages = async function () {
     var c = this.S.cfg; if (!c.sopEmail) throw new Error('Nhập email FTEL đã kết nối SOP trước');
     var z = await this.ad.biz('ai_thuc_chien/pages', { email: c.sopEmail }), f = await this.ad.biz('ai_thuc_chien/fb/pages', { email: c.sopEmail });
-    var IDRE = /^(id|page_?id|pageid|fb_?page_?id|oa_?id|zalo_?id|zalo_?page_?id)$/i;
-    var idOf = function (o) { var v = pick(o, IDRE); return v != null ? v : pick(o, /(^|_)id$/i); };
-    /* BTC: Zalo dùng `id` (mã nội bộ SOP) cho campaigns/create; Fanpage dùng `page_id` (mã Facebook) cho fb/posts/create.
-       SOP trả cả hai trường → Fanpage phải ưu tiên page_id, không lấy trường khớp đầu tiên (id). */
-    var fbIdOf = function (o) { var v = pick(o, /^(page_?id|fb_?page_?id|pageid)$/i); return v != null ? v : idOf(o); };
-    var norm = function (r, getId) { var a = bizOk(r) ? findArr(r.json.set_attributes, function (o) { return getId(o) != null; }) : null; return (a || []).map(function (o) { var id = String(getId(o)), sid = pick(o, /^id$/i); return { id: id, sopId: sid != null && String(sid) !== id ? String(sid) : undefined, name: String(pick(o, /(^name$|page_?name|oa_?name|title|display)/i) || pick(o, /name/i) || '') }; }); };
-    var out = { zalo: norm(z, idOf).map(function (x) { return { id: x.id, name: x.name }; }), fb: norm(f, fbIdOf), zaloErr: bizOk(z) ? null : bizErr(z), fbErr: bizOk(f) ? null : bizErr(f) };
+    var out = parsePages(z, f);
     /* Fanpage đã lưu bằng mã nội bộ SOP (bản cũ lấy nhầm `id`) → đổi sang page_id tương ứng */
-    out.fb.forEach(function (x) { if (x.sopId && String(c.fbPageId) === x.sopId) c.fbPageId = x.id; delete x.sopId; });
+    out.fb.forEach(function (x) { if (x.sopId && String(c.fbPageId) === x.sopId) c.fbPageId = x.id; delete x.sopId; delete x.shared; });
     var live = !!(this.ad.mode && this.ad.mode.biz === 'live'); out.live = live;
     if (!out.zaloErr && !out.zalo.length) out.zaloHint = 'SOP trả 0 Zalo OA cho ' + c.sopEmail + ': email chưa được gán OA đủ điều kiện tạo chiến dịch trên portal-sop.fpt.vn (SOP DVKH). Nhờ quản trị OA gán, hoặc dùng email đã kết nối.';
     if (!out.fbErr && !out.fb.length) out.fbHint = 'SOP trả 0 Fanpage cho ' + c.sopEmail + ': email chưa kết nối hoặc chưa được chia sẻ Fanpage trên portal-sop.fpt.vn (SOP Chat).';
     if (!live) { out.note = 'API nghiệp vụ đang GIẢ LẬP: đây là page mẫu, không điền vào cấu hình. Chuyển "Thật", bấm Áp dụng rồi lấy lại.'; this._save(); return out; }
     /* đang thật: thay mã giả lập cũ (nếu từng bị điền) bằng page thật khi chỉ có 1 page */
-    var MOCKZ = ['362'], MOCKF = ['104512345678901'];
     out.zalo = out.zalo.filter(function (x) { return MOCKZ.indexOf(x.id) < 0; }); out.fb = out.fb.filter(function (x) { return MOCKF.indexOf(x.id) < 0; });
     c.sopPageList = { email: c.sopEmail, zalo: out.zalo, fb: out.fb, at: this.now() }; /* lưu để chọn lại sau khi tải lại trang */
     if (MOCKZ.indexOf(String(c.zaloPageId)) > -1 && out.zalo.length !== 1) c.zaloPageId = '';
@@ -465,10 +490,67 @@
     this.evidence('DW4', 'sop_pages', null, { zalo: out.zalo.length, fb: out.fb.length, zaloErr: out.zaloErr, fbErr: out.fbErr });
     this._save(); return out;
   };
+  /* ---------- Kênh SOP của đội: Zalo + Fanpage theo email @fpt.com của từng nhân sự, xoay vòng chống spam ----------
+     Mỗi kênh = page + email sở hữu (API SOP bắt buộc gửi kèm đúng email có page đó). Gộp page trùng theo mã page. */
+  P.sopScan = async function (by) {
+    var c = this.S.cfg, now = this.now(), live = !!(this.ad.mode && this.ad.mode.biz === 'live');
+    var users = (c.roster || []).filter(function (u) { return /@fpt\.com$/i.test(String(u.email || '').trim()); });
+    if (!users.length) throw new Error('Chưa có nhân sự nào khai báo email @fpt.com ở Đội 8 người');
+    var prev = c.sopChannels || {}, off = {};
+    (prev.zalo || []).concat(prev.fb || []).forEach(function (x) { if (x.on === false) off[x.key] = 1; });
+    var zalo = [], fb = [], seenZ = {}, seenF = {}, report = [];
+    for (var i = 0; i < users.length; i++) {
+      var u = users[i], email = String(u.email).trim().toLowerCase(), z = null, f = null, ex = null;
+      try { z = await this.ad.biz('ai_thuc_chien/pages', { email: email }); f = await this.ad.biz('ai_thuc_chien/fb/pages', { email: email }); } catch (e) { ex = e.message || String(e); }
+      var p = parsePages(z, f);
+      if (live) { p.zalo = p.zalo.filter(function (x) { return MOCKZ.indexOf(x.id) < 0; }); p.fb = p.fb.filter(function (x) { return MOCKF.indexOf(x.id) < 0; }); }
+      report.push({ user: u.id, name: u.name, email: email, zalo: p.zalo.length, fb: p.fb.length, zaloErr: ex || p.zaloErr, fbErr: ex || p.fbErr });
+      p.zalo.forEach(function (x) { if (seenZ[x.id]) return; seenZ[x.id] = 1; zalo.push({ key: 'z:' + x.id, id: x.id, name: x.name, email: email, user: u.id, userName: u.name }); });
+      p.fb.forEach(function (x) {
+        var it = { key: 'f:' + x.id, id: x.id, name: x.name, email: email, user: u.id, userName: u.name, shared: x.shared }, cur = seenF[x.id];
+        if (!cur) { seenF[x.id] = it; fb.push(it); } else if (cur.shared && !x.shared) Object.assign(cur, it); /* page được chia sẻ cho nhiều email: ưu tiên email sở hữu chính */
+      });
+    }
+    zalo.concat(fb).forEach(function (x) { x.on = !off[x.key]; });
+    c.sopChannels = { at: now, by: by || null, mock: !live, zalo: zalo, fb: fb, report: report };
+    var bad = report.filter(function (r) { return r.zaloErr && r.fbErr; }).length;
+    this.say('DW4', 'Lấy kênh SOP của đội: ' + zalo.length + ' page Zalo, ' + fb.length + ' Fanpage từ ' + users.length + ' email @fpt.com' + (bad ? ' (' + bad + ' email lỗi, đã bỏ qua)' : '') + (live ? '' : ' · GIẢ LẬP') + '. DW4 sẽ xoay vòng các kênh khi gửi Zalo và đăng Fanpage.', { kind: zalo.length || fb.length ? 'ok' : 'warn' });
+    this.evidence('DW4', 'sop_scan', null, { emails: users.length, zalo: zalo.length, fb: fb.length, bad: bad, by: by || null });
+    this._save();
+    return { live: live, zalo: zalo.length, fb: fb.length, emails: users.length, report: report };
+  };
+  P.chanSet = function (key, on) {
+    var L = this.S.cfg.sopChannels, x = L && (L.zalo || []).concat(L.fb || []).filter(function (y) { return y.key === key; })[0];
+    if (!x) throw new Error('Không có kênh ' + key);
+    x.on = !!on; this._save(); return x;
+  };
+  /* Kênh đang dùng: danh sách của đội (bỏ kênh đã tắt); đội chưa có kênh nào thì dùng email + page ở Cài đặt → Kênh SOP */
+  P._chans = function (kind) {
+    var c = this.S.cfg, live = !!(this.ad.mode && this.ad.mode.biz === 'live'), MK = kind === 'zalo' ? MOCKZ : MOCKF;
+    var T = c.sopChannels && !(live && c.sopChannels.mock) ? (c.sopChannels[kind] || []).filter(function (x) { return !live || MK.indexOf(String(x.id)) < 0; }) : [];
+    if (T.length) return { list: T.filter(function (x) { return x.on !== false; }), team: true, total: T.length };
+    var pid = kind === 'zalo' ? c.zaloPageId : c.fbPageId;
+    if (c.sopEmail && pid && !(live && MK.indexOf(String(pid)) > -1)) return { list: [{ key: 'cfg:' + kind, id: String(pid), name: 'Kênh ở Cài đặt', email: c.sopEmail, fallback: true }], team: false, total: 1 };
+    if (!live) return { list: [{ key: 'mock:' + kind, id: MK[0], name: 'Giả lập', email: c.sopEmail || 'mock@fpt.com', mock: true }], team: false, total: 1 };
+    return { list: [], team: false, total: 0 };
+  };
+  P._zaloCap = function () { var n = +this.S.cfg.zaloDailyMax; return n > 0 ? Math.floor(n) : 40; };
+  /* Số tin Zalo đã đưa vào chiến dịch tạo thành công trên từng page hôm nay (ngày giờ VN) */
+  P._zaloUse = function () {
+    var d = vnDay(this.now()), m = {};
+    this.S.camps.forEach(function (x) { if (x.status === 'da_tao' && x.page && vnDay(x.t) === d) m[x.page] = (m[x.page] || 0) + (x.n || 0); });
+    return m;
+  };
+  P._zaloRoom = function () { var cap = this._zaloCap(), use = this._zaloUse(); return this._chans('zalo').list.reduce(function (s, x) { return s + Math.max(0, cap - (use[x.id] || 0)); }, 0); };
+  P._rot = function () { return this.S.rot || (this.S.rot = { zalo: 0, fb: 0 }); };
+  /* chiến dịch tạo bằng bản cũ: lấy lại campaign_id từ phản hồi đã lưu; lịch gửi suy ra từ lúc tạo (zaloWindow tất định) */
+  P._campFix = function () { this.S.camps.forEach(function (x) { if (!x.campId && x.resp && x.resp.attrs) x.campId = campIdOf(x.resp.attrs); if (!x.schedule && x.status === 'da_tao' && x.page) x.schedule = zaloWindow(x.t); }); };
   P.campSync = async function () {
-    var c = this.S.cfg, self = this, n = 0, list = this.S.camps.filter(function (x) { return x.campId && x.status !== 'loi'; }).slice(-20);
+    var c = this.S.cfg, self = this, n = 0;
+    this._campFix();
+    var list = this.S.camps.filter(function (x) { return x.campId && x.status !== 'loi'; }).slice(-20);
     for (var i = 0; i < list.length; i++) {
-      var x = list[i], r = await this.ad.biz('ai_thuc_chien/campaigns/detail', { email: c.sopEmail, campaign_id: +x.campId || x.campId });
+      var x = list[i], r = await this.ad.biz('ai_thuc_chien/campaigns/detail', { email: x.email || c.sopEmail, campaign_id: +x.campId || x.campId });
       if (bizOk(r)) { var a = r.json.set_attributes || {}; x.state = String(pick(a, /^(state|status|campaign_state)$/i) || x.state || ''); x.stats = summarize(a); x.checkedAt = self.now(); n++; }
       else x.checkErr = bizErr(r);
     }
@@ -476,9 +558,10 @@
     this._save(); return { checked: n, of: list.length };
   };
   P.campPause = async function (pause, by) {
+    this._campFix();
     var c = this.S.cfg, n = 0, err = [], list = this.S.camps.filter(function (x) { return x.campId && x.status !== 'loi' && !!x.paused !== !!pause; });
     for (var i = 0; i < list.length; i++) {
-      var r = await this.ad.biz('ai_thuc_chien/campaigns/change-status', { email: c.sopEmail, campaign_id: +list[i].campId || list[i].campId, status: !pause });
+      var r = await this.ad.biz('ai_thuc_chien/campaigns/change-status', { email: list[i].email || c.sopEmail, campaign_id: +list[i].campId || list[i].campId, status: !pause });
       if (bizOk(r)) { list[i].paused = !!pause; n++; } else err.push(list[i].id + ': ' + bizErr(r));
     }
     this.say('DW7', (pause ? 'Cô lập: tạm dừng ' : 'Chạy lại ') + n + ' chiến dịch Zalo' + (by ? ' theo lệnh ' + by : '') + (err.length ? '. Lỗi: ' + err.slice(0, 2).join('; ') : '') + '.', { kind: pause ? 'warn' : 'ok' });
@@ -491,15 +574,21 @@
   function intentOf(t) { if (H.injection(t)) return 'chen_lenh'; for (var i = 0; i < INTENT_RE.length; i++) if (INTENT_RE[i][1].test(t)) return INTENT_RE[i][0]; return 'khac'; }
   function productOf(t) { return /camera|cam\b/i.test(t) ? 'CAMERA' : /play|truyền hình|tv|bóng đá|phim/i.test(t) ? 'FPT_PLAY' : /wifi|wi-fi|mạng|internet|tốc độ/i.test(t) ? 'WIFI7' : 'WIFI7'; }
   P.fbInbox = async function () {
-    var c = this.S.cfg, self = this; this._dwOn('DW5');
-    if (this.ad.mode && this.ad.mode.biz === 'live' && (!c.sopEmail || !c.fbPageId)) throw new Error('Chưa khai báo email SOP và Fanpage ở Cài đặt');
-    var lr = await this.ad.biz('ai_thuc_chien/fb/posts/list', { email: c.sopEmail, limit: 10, offset: 1 });
-    if (!bizOk(lr)) throw new Error('Không đọc được danh sách bài: ' + bizErr(lr));
-    var posts = (findArr(lr.json.set_attributes, function (o) { return pick(o, /^(id|post_id)$/i) != null; }) || []).slice(0, 5);
+    var self = this; this._dwOn('DW5');
+    var ch = this._chans('fb');
+    if (!ch.list.length) throw new Error('Chưa có Fanpage: bấm "Lấy thông tin Zalo và Fanpage" ở Quản trị hệ thống (hoặc khai báo ở Cài đặt → Kênh SOP)');
+    /* đọc bài của mọi email đang có Fanpage (mỗi email 5 bài mới nhất); gọi detail bằng đúng email đã đọc ra bài */
+    var emails = ch.list.map(function (x) { return x.email; }).filter(function (e, i, a) { return a.indexOf(e) === i; }), posts = [], errs = [], seenP = {};
+    for (var e = 0; e < emails.length; e++) {
+      var lr = await this.ad.biz('ai_thuc_chien/fb/posts/list', { email: emails[e], limit: 10, offset: 1 });
+      if (!bizOk(lr)) { errs.push(emails[e] + ': ' + bizErr(lr)); continue; }
+      (findArr(lr.json.set_attributes, function (o) { return pick(o, /^(id|post_id)$/i) != null; }) || []).slice(0, 5).forEach(function (o) { var id = String(pick(o, /^(post_id|id)$/i)); if (!seenP[id]) { seenP[id] = 1; posts.push({ id: id, email: emails[e] }); } });
+    }
+    if (errs.length === emails.length) throw new Error('Không đọc được danh sách bài: ' + errs.join('; '));
     var IN = this.S.inbox || (this.S.inbox = []), seen = {}, added = 0, phones = 0;
     IN.forEach(function (x) { seen[x.id] = 1; });
     for (var i = 0; i < posts.length; i++) {
-      var pid = String(pick(posts[i], /^(post_id|id)$/i)), dr = await this.ad.biz('ai_thuc_chien/fb/posts/detail', { email: c.sopEmail, post_id: pid, comment_limit: 50 });
+      var pid = posts[i].id, dr = await this.ad.biz('ai_thuc_chien/fb/posts/detail', { email: posts[i].email, post_id: pid, comment_limit: 50 });
       if (!bizOk(dr)) continue;
       var cm = findArr(dr.json.set_attributes, function (o) { return pick(o, /^(message|content|text|comment)$/i) != null; }) || [];
       cm.forEach(function (o) {
@@ -565,7 +654,7 @@
     if (!w || w.status !== 'cho_duyet') return;
     var tp = this.S.tpls.filter(function (t) { return t.wave === waveId; });
     if (tp.some(function (t) { return t.status === 'cho_duyet' || t.status === 'bi_chan'; }) || !tp.some(function (t) { return t.status === 'da_duyet'; })) return;
-    var c = this.S.cfg, zalo = !!(c.sopEmail && c.zaloPageId && !(c.dwOff && c.dwOff.DW4));
+    var c = this.S.cfg, zl = this._chans('zalo').list, zalo = !!(zl.length && !zl[0].mock && !(c.dwOff && c.dwOff.DW4));
     this._auto('DW6', 'giao đợt', async function () {
       self.say('DW6', 'Đủ mẫu đã duyệt cho đợt ' + waveId + ': ' + (zalo ? 'DW4 gửi Zalo, ' : '') + 'DW6 tự giao sale theo lô.' + (zalo ? '' : ' (Chưa có Zalo OA trên SOP: chỉ giao gọi điện.)'), { kind: 'ok', to: 'human' });
       self.evidence('DW6', 'auto_launch', null, { wave: waveId, channel: zalo ? 'zalo' : 'call' });
@@ -579,6 +668,11 @@
     try {
       var now = this.now(), hr = new Date(now + 7 * 3600e3).getUTCHours(), work = hr >= 7 && hr < 21, self = this;
       did.refill = await this.assign(null, { quiet: true });
+      /* DW4 gửi tiếp khách Zalo đang chờ hạn mức (chống spam): trong giờ làm việc, khi page còn hạn mức; mỗi đợt thử tối đa 1 lần/ngày */
+      if (work && !(c.dwOff && c.dwOff.DW4)) {
+        var today = vnDay(now), wv = this.S.waves.filter(function (w) { return w.status !== 'cho_duyet' && w.zaloTry !== today && w.ids.some(function (id) { var x = self.S.cus[id]; return x && x.zaloWait; }); })[0];
+        if (wv && this._zaloRoom() > 0) { wv.zaloTry = today; try { await this.launch(wv.id, 'zalo'); did.zaloMore = wv.id; } catch (e) { this.say('DW4', 'Gửi tiếp Zalo cho đợt ' + wv.id + ' lỗi: ' + e.message, { kind: 'warn' }); } }
+      }
       if (this._mailOn()) { try { did.mail = await this._drainMail(); } catch (e) { this.say('DW6', 'Gửi email giao việc lỗi: ' + e.message, { kind: 'warn' }); } }
       // DW8 đồng bộ kết quả BTC
       var subs = Object.values(this.S.cus).some(function (x) { return x.sub; });
@@ -1521,19 +1615,21 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return !c.nc && new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, lane: flowOf(x), contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, zaloWait: x.zaloWait || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return !c.nc && new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, lane: flowOf(x), contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {
       top = this.items.filter(function (it) { return !it.r.excluded && it.r.best; }).sort(function (a, b) { return b.r.top - a.r.top; }).slice(0, opt.top)
         .map(function (it) { return { id: it.c.id, best: it.r.best, combo: it.r.combo, score: it.r.top, scores: it.r.scores, why: it.r.why[it.r.best], rank: it.c.rank, biz: it.c.biz, picked: !!S.cus[it.c.id] }; });
     }
+    this._campFix();
     var cfg = Object.assign({}, S.cfg);
     return {
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, srcPrev: S.srcPrev || null, kb: this.kbView(), data: this.dataView(), summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
       llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, deep: this.deepState(), board: this.leaderboard(), prod: this.productivity(),
-      inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
+      inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME,
+      sop: { zalo: this._chans('zalo'), fb: this._chans('fb'), use: this._zaloUse(), cap: this._zaloCap(), room: this._zaloRoom() }
     };
   };
   P.health = function () {
@@ -1543,7 +1639,7 @@
     return [
       { k: 'LLM nội bộ BTC (Qwen3.5)', mode: llmMode, last: l && l.t, ok: !!l, note: this.S.llm.calls + ' lượt · ' + (this.S.llm.retries || 0) + ' thử lại · ' + this.S.llm.blocked + ' bị chặn' },
       { k: 'Cus360 data-ai (lấy số liên hệ)', mode: biz, last: c && c.t, ok: !c || !!(c.detail && c.detail.found) },
-      { k: 'SOP Zalo megapush', mode: biz, last: z && z.t, ok: !z || z.detail.status === 'da_tao', note: this.S.cfg.sopEmail ? 'Email SOP: đã khai báo' : 'Chưa khai báo email SOP' },
+      { k: 'SOP Zalo megapush', mode: biz, last: z && z.t, ok: !z || z.detail.status === 'da_tao', note: (function (s) { var z = s._chans('zalo'), f = s._chans('fb'); return z.team || f.team ? 'Kênh của đội: ' + z.list.length + ' page Zalo, ' + f.list.length + ' Fanpage đang bật' : s.S.cfg.sopEmail ? 'Email SOP ở Cài đặt: đã khai báo' : 'Chưa có kênh SOP'; })(this) },
       { k: 'SOP Fanpage', mode: biz, last: f && f.t, ok: !f || !!f.detail.ok },
       { k: 'Gửi số BTC (submissions)', mode: biz, last: s && s.t, ok: !s || !!s.detail.ok },
       { k: 'Tra đơn (SOP/AM qua API BTC)', mode: biz, last: o && o.t, ok: !o || !!o.detail.verified }
@@ -1617,6 +1713,8 @@
   /* Cus360 data-ai: chưa có mẫu phản hồi chính thức -> đọc linh hoạt theo tên trường */
   var PII_KEY = /phone|sdt|mobile|dien_thoai|contact|name|ten|gender|gioi|email|mail|address|dia_chi|cccd|cmnd|passport|birth|ngay_sinh|age|tuoi|hash|cus_id|^id$/i;
   /* Business API BTC: HTTP 200 nhưng phải đọc status trong body (200/201/202 là thành công) */
+  /* SOP trả campaign_id trong set_attributes.data (không nằm ngay ở set_attributes) */
+  function campIdOf(a) { if (!a || typeof a !== 'object') return null; var d = a.data && typeof a.data === 'object' ? a.data : {}; return d.campaign_id || d.id || a.campaign_id || a.id || null; }
   function bizOk(r) { var st = r && r.json && +r.json.status; return !!(r && r.ok && r.json && (st === 200 || st === 201 || st === 202)); }
   function bizErr(r) { if (!r) return 'không phản hồi'; if (!r.status) return 'hết thời gian chờ hoặc mất mạng' + (r.text ? ' (' + String(r.text).slice(0, 80) + ')' : ''); var j = r.json || {}, a = j.set_attributes || {}, e = a.error && typeof a.error === 'object' ? a.error : null;
     var why = (e && e.details && typeof e.details === 'object' ? Object.keys(e.details).map(function (k) { return e.details[k]; }).join('; ') : '') || (e && e.message) || a.message || a.Message || '';
