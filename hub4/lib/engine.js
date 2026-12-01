@@ -1219,7 +1219,15 @@
   P.view = function (opt) {
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
-    var cus = Object.values(S.cus).map(function (x) {
+    /* Lead ngoài chưa giao sale (có thể hàng nghìn dòng): chỉ gửi bản rút gọn, tránh mỗi lần làm mới tải vài MB làm treo Hub */
+    var slim = function (x) { return !x.sale && x.src === 'ext' && !(x.orders && x.orders.length) && !x.btcOrder; };
+    /* Gửi tối đa 300 lead ngoài chưa giao mới nhất; phần còn lại chỉ gửi số đếm */
+    var all = Object.values(S.cus), pool = all.filter(slim), keepPool = {}, mailCnt = {};
+    pool.slice(-300).forEach(function (x) { keepPool[x.id] = 1; });
+    all.forEach(function (x) { if (x.mail && x.mail.st) mailCnt[x.mail.st] = (mailCnt[x.mail.st] || 0) + 1; });
+    var extHidden = pool.length - Object.keys(keepPool).length;
+    var cus = all.filter(function (x) { return !slim(x) || keepPool[x.id]; }).map(function (x) {
+      if (slim(x)) return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: (x.why || []).slice(0, 1), phone: x.phone ? (opt.revealAll ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: null, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: [], hist: [], stage: stageOf(x), btcOrder: null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: null, contacts: x.contacts, blocked: !!x.blocked, ext: x.ext ? { channel: x.ext.channel, campaign: x.ext.campaign, need: x.ext.need } : null, src: x.src, flow: 'ban_moi', slim: true };
       return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
@@ -1230,7 +1238,7 @@
     var cfg = Object.assign({}, S.cfg);
     return {
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, data: this.dataView(), summary: sm, top: top,
-      waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
+      waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, extHidden: extHidden, mailCnt: mailCnt, feed: S.feed.slice(-(opt.feed || 200)),
       llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, board: this.leaderboard(), prod: this.productivity(),
       inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
     };
