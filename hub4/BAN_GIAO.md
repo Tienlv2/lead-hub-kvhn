@@ -39,7 +39,7 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 | Giữ đăng nhập khi F5; dữ liệu ngoài thư mục code; đồng bộ credit; luật chống spam mới | Xong | #37 |
 | Giữ thông tin đội khi cập nhật; tự tìm lại dữ liệu bản cũ; Gmail nhận theo email đăng nhập | Xong | #38 |
 | Bàn chốt: khách chưa liên hệ lên đầu; sửa đồng bộ credit về $0 | Xong | #39 |
-| Credit thật tự đồng bộ qua API cổng BTC (2 phút/lần); tệp BTC không lưu xuống ổ đĩa, nút Xóa tệp dữ liệu (mục 14) | Chờ gộp | #41 |
+| Credit thật tự đồng bộ qua API cổng BTC (2 phút/lần); tệp BTC không lưu xuống ổ đĩa, nút Xóa tệp dữ liệu; DW2 phân tích sâu chạy tới mục tiêu credit (mục 14, 15) | Chờ gộp | #41 |
 
 Từ 01/12 Hub chạy thật trên laptop đội (LLM thật, API nghiệp vụ thật). Mọi thay đổi Claude làm đều kiểm thử trên bản sao với dữ liệu giả lập (66 lượt API toàn luồng, 16 trang × 4 cỡ màn hình) trước khi mở PR; Claude không vào Hub có dữ liệu thật.
 
@@ -228,3 +228,13 @@ Chỗ nối 2 bên:
 - Server không ghi `rows.json` nữa; lần đầu chạy bản này tự xóa `rows.json` cũ (thư mục dữ liệu cố định và `hub4/data`). Tệp chỉ nằm trong bộ nhớ: **khởi động lại Hub thì tải file lên lại** (trang Dữ liệu hiện tên, số khách lần trước).
 - Nút **Xóa tệp dữ liệu** ở trang Dữ liệu (quyền nạp dữ liệu, gõ XOA để xác nhận): xóa tệp khỏi bộ nhớ và ổ đĩa. Đợt, khách đã giao, lịch sử liên hệ, credit giữ nguyên. Dùng khi demo: xóa rồi tải file lên lại.
 - `state.json` vẫn lưu khách **đã vào đợt** (cần để sale gọi, ghi kết quả). Sau 03/12 xóa cả thư mục `ThangLongHub-data`.
+
+## 15. Đạt bậc credit bằng việc AI thật (01/12 tối)
+
+- **Ràng buộc:** Guideline IV.2.F cấm gọi AI không phục vụ việc thật để vượt bậc; BTC kiểm tra log, vi phạm thì 0 điểm credit (mất tới 50 điểm). Không chạy prompt lặp, không cố tình làm lượt gọi tốn token hơn.
+- **Cách làm:** DW2 phân tích sâu **toàn bộ khách đủ điều kiện** (≈6.400 sau bộ lọc), điểm cao trước. Kết quả được dùng thật: xếp thứ tự đợt (+12/−12), hiện cho sale ở Bàn chốt, đưa vào DW3/DW5. Mỗi lượt có log `deep_analyze` + `llm_call`.
+- Trang **Credit → Đạt bậc credit bằng việc AI thật**: nhập "Dừng khi credit đạt" (mặc định 10,2, dưới trần 10,5), bấm **Bật DW2 tới mục tiêu**. Chạy 4 luồng song song, 40 khách/phút (còn ~15 lượt/phút cho DW3/DW5), chạy cả ngoài 7:00–21:00 vì không liên hệ khách; tự dừng khi đạt mục tiêu, chạm trần, bấm DỪNG.
+- Card hiện: số khách còn lại, chi phí thật trung bình mỗi khách, ước tính phân tích hết tốn bao nhiêu, đủ tới mục tiêu hay không.
+- **Chưa đo chi phí thật**: giả lập ~$0,00044/khách → cả tệp ~$3. Nếu thật ~$0,001–0,0016/khách thì ~$6,5–10. Có thể không đủ $10 chỉ bằng DW2; phần thiếu bù bằng DW3/DW5 cho khách thật đang gọi. Không thêm lượt gọi vô nghĩa.
+- Tệp BTC không lưu ổ đĩa (mục 14): **khởi động lại Hub thì phải tải file lên lại** thì DW2 mới chạy tiếp (kết quả đã phân tích vẫn giữ trong state).
+- **Bậc 3 chưa chắc có lợi:** E2 = đơn ÷ USD. Với 9 đơn: $2 → E2 4,5 (trần 17,5); $5 → 1,8 (trần 28); $10 → 0,9 (trần 35). Bậc 3 hơn bậc 1 chỉ khi E2 cao nhất các đội < 1,8. Dùng Bảng điểm BTC → So sánh bậc 2 và bậc 3.

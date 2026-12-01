@@ -89,7 +89,7 @@
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 3500, deepBudget: 6, deepPerTick: 20, prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 7000, deepBudget: 10, deepPerTick: 40, deepConc: 4, deepTarget: 10.2, prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, extSlots: 2, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -133,6 +133,9 @@
     }
     /* 01/12: HĐ ghi chữ (không phải số HĐ) đã nạp trước đây -> chuyển thành ghi chú, bỏ trạng thái đã ký nếu không còn HĐ thật */
     if (this.S.cfg.creditSync && !(this.S.cfg.creditSync.cost > 0) && this.S.llm.cost > 0) delete this.S.cfg.creditSync; /* gỡ lần đồng bộ nhầm $0 (ô trống) */
+    if (this.S.cfg.migDeep !== 1) { /* 02/12: DW2 phân tích sâu toàn bộ khách đủ điều kiện, chạy song song, dừng ở mục tiêu credit */
+      var cd = this.S.cfg; if (cd.deepLimit === 3500) cd.deepLimit = 7000; if (cd.deepBudget === 6) cd.deepBudget = 10; if (cd.deepPerTick === 20) cd.deepPerTick = 40; cd.migDeep = 1;
+    }
     if (this.S.cfg.migSell !== 1) { /* 01/12: mọi người (trừ Chỉ huy) có quyền tư vấn để nhận khách, dùng AI cho từng khách */
       var pm = this.S.cfg.perms || (this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS)));
       ['ops', 'cs', 'sale', 'tech'].forEach(function (r) { pm[r] = pm[r] || []; if (pm[r].indexOf('sell') < 0) pm[r].push('sell'); });
@@ -564,8 +567,9 @@
         this.S.lastAutoSync = now;
         try { await this.sync(); did.sync = true; this.evidence('DW8', 'auto_sync', null, {}); } catch (e) { this.say('DW8', 'Tự đồng bộ BTC lỗi: ' + e.message, { kind: 'warn' }); }
       }
-      // DW2 phân tích sâu (bật ở Cài đặt): trong giờ thi, 7:00–21:00, còn trong giới hạn số khách và trần USD riêng
-      if (c.deepOn && this.inContest() && work && !(c.dwOff && c.dwOff.DW2)) { try { var dr = await this.deepAnalyze(c.deepPerTick || 20); did.deep = dr.done; } catch (e) { did.deep = 0; } }
+      // DW2 phân tích sâu (bật ở Cài đặt): trong giờ thi, còn trong giới hạn số khách, trần USD riêng và mục tiêu credit
+      /* việc nền, không liên hệ khách: chạy cả ngoài 7:00–21:00 (trong giờ thi) */
+      if (c.deepOn && this.inContest() && !(c.dwOff && c.dwOff.DW2)) { try { var dr = await this.deepAnalyze(c.deepPerTick || 20); did.deep = dr.done; } catch (e) { did.deep = 0; } }
       // DW8 tra lại đơn chưa xác minh, cập nhật trạng thái đơn
       if (!this.S.lastOrderCheck || now - this.S.lastOrderCheck >= (c.orderRecheckMin || 30) * 60e3) { this.S.lastOrderCheck = now; try { did.orders = await this.recheckOrders(20); } catch (e) { this.say('DW8', 'Tra lại đơn lỗi: ' + e.message, { kind: 'warn' }); } }
       // DW5 soạn trước kịch bản cho khách sắp gọi (trong giờ thi, giờ làm việc, chưa chạm mức cảnh báo credit)
@@ -617,7 +621,10 @@
     var d = this.S.deep || {}, ids = Object.keys(d), lvl = { cao: 0, trung_binh: 0, thap: 0 }, agree = 0, self = this;
     ids.forEach(function (k) { lvl[d[k].lvl] = (lvl[d[k].lvl] || 0) + 1; var it = self.byId[k]; if (it && it.r.best === d[k].p) agree++; });
     var pool = this.items.filter(function (it) { return !it.r.excluded && it.r.best; }).length;
-    return { done: ids.length, pool: pool, cost: +(this.S.deepCost || 0).toFixed(4), lvl: lvl, agree: agree, on: !!this.S.cfg.deepOn, limit: this.S.cfg.deepLimit, budget: this.S.cfg.deepBudget };
+    var c = this.S.cfg, left = Math.max(0, Math.min(pool, c.deepLimit || 0) - ids.length), avg = ids.length ? (this.S.deepCost || 0) / ids.length : null, spent = this.creditSpent();
+    return { done: ids.length, pool: pool, cost: +(this.S.deepCost || 0).toFixed(4), lvl: lvl, agree: agree, on: !!c.deepOn, limit: c.deepLimit, budget: c.deepBudget,
+      target: c.deepTarget || 0, spent: spent, left: left, avg: avg, need: Math.max(0, (c.deepTarget || 0) - spent), estLeft: avg != null ? left * avg : null,
+      perMin: (c.deepPerTick || 40), etaMin: Math.ceil(left / Math.max(1, c.deepPerTick || 40)), reached: !!(c.deepTarget && spent >= c.deepTarget), last: this._deepLast || null };
   };
   P.deepAnalyze = async function (n) {
     var c = this.S.cfg, self = this; this._dwOn('DW2');
@@ -625,25 +632,36 @@
     var b = this.budgetState(); if (b.kill || b.hard) throw new Error('LLM đang dừng hoặc đã chạm trần credit');
     if (Object.keys(this.S.deep).length >= (c.deepLimit || 0)) throw new Error('Đã phân tích đủ ' + c.deepLimit + ' khách (giới hạn ở Cài đặt)');
     if (this.S.deepCost >= (c.deepBudget || 0)) throw new Error('Đã chạm trần ' + c.deepBudget + ' USD cho phân tích sâu (Cài đặt)');
+    if (c.deepTarget && this.creditSpent() >= c.deepTarget) throw new Error('Credit đã đạt mục tiêu $' + c.deepTarget + ': DW2 dừng phân tích sâu');
     /* chưa liên hệ, điểm cao trước; khách đã chọn vào đợt nhưng chưa gọi vẫn được phân tích */
     var todo = this.items.filter(function (it) { var x = self.S.cus[it.c.id]; return !it.r.excluded && it.r.best && !self.S.deep[it.c.id] && !(x && (x.contacts || OUTCOMES[x.status])); })
       .sort(function (a, b2) { return b2.r.top - a.r.top; }).slice(0, Math.min(n || 20, (c.deepLimit || 0) - Object.keys(this.S.deep).length));
-    var done = 0, err = null;
-    for (var i = 0; i < todo.length; i++) {
-      if (this.S.deepCost >= (c.deepBudget || 0)) break;
-      var it = todo[i], prof = H.promptProfile(it.c, it.r);
+    var done = 0, err = null, idx = 0, stop = false, nErr = 0;
+    /* chạy song song c.deepConc luồng (giới hạn 55 lượt/phút của BTC vẫn do server giữ) */
+    var one = async function (it) {
+      var prof = H.promptProfile(it.c, it.r);
       var msgs = [{ role: 'system', content: 'Bạn là DW Phân tích số của FPT Telecom Hà Nội. Đọc hồ sơ ẩn danh của 1 khách, chọn đúng 1 sản phẩm FPT nên chào trước, sản phẩm kèm theo nếu hợp, mức độ phù hợp, lý do dựa đúng dữ liệu, một câu mở lời tự nhiên cho sale và lưu ý cần tránh. Không bịa thông tin ngoài hồ sơ, không nêu giá, ưu đãi, con số cam kết, không nhắc nhà mạng khác.' }, { role: 'user', content: 'Hồ sơ khách (ẩn danh):\n' + prof }];
       try {
-        var r = await this.llm('DW2', 'phan_tich_sau', msgs, TOOL_DEEP, 600, it.c.id), a = r.args || {};
+        var r = await self.llm('DW2', 'phan_tich_sau', msgs, TOOL_DEEP, 600, it.c.id), a = r.args || {};
         var open = String(a.mo_loi || '').slice(0, 220), chk = H.compliance(open);
         var rec = { p: H.PRODUCTS[a.san_pham] ? a.san_pham : it.r.best, combo: H.PRODUCTS[a.kem_theo] ? a.kem_theo : null, lvl: DEEP_BOOST[a.muc_do] != null ? a.muc_do : 'trung_binh',
-          why: String(a.ly_do || '').slice(0, 200), open: chk.ok && !chk.issues.some(function (z) { return z.code === 'promo'; }) ? open : '', risk: String(a.luu_y || '').slice(0, 160), at: this.now(), cost: +r.cost.toFixed(6) };
-        if (!rec.open && open) this.S.viol.push({ t: this.now(), src: 'DW2', cus: it.c.id, issues: chk.issues, prevented: true });
-        this.S.deep[it.c.id] = rec; this.S.deepCost += r.cost; done++;
-        var x = this.S.cus[it.c.id]; if (x) { x.deep = rec; x.hist.push({ t: this.now(), who: 'DW2', what: 'Phân tích sâu: ' + H.PRODUCTS[rec.p].short + ', mức ' + rec.lvl.replace('_', ' ') }); }
-        this.evidence('DW2', 'deep_analyze', it.c.id, { product: rec.p, level: rec.lvl, cost: rec.cost });
-      } catch (e) { err = e.message; break; }
-    }
+          why: String(a.ly_do || '').slice(0, 200), open: chk.ok && !chk.issues.some(function (z) { return z.code === 'promo'; }) ? open : '', risk: String(a.luu_y || '').slice(0, 160), at: self.now(), cost: +r.cost.toFixed(6) };
+        if (!rec.open && open) self.S.viol.push({ t: self.now(), src: 'DW2', cus: it.c.id, issues: chk.issues, prevented: true });
+        self.S.deep[it.c.id] = rec; self.S.deepCost += r.cost; done++;
+        var x = self.S.cus[it.c.id]; if (x) { x.deep = rec; x.hist.push({ t: self.now(), who: 'DW2', what: 'Phân tích sâu: ' + H.PRODUCTS[rec.p].short + ', mức ' + rec.lvl.replace('_', ' ') }); }
+        self.evidence('DW2', 'deep_analyze', it.c.id, { product: rec.p, level: rec.lvl, cost: rec.cost });
+      } catch (e) { err = e.message; if (++nErr >= 3 || /trần|dừng|tạm dừng/i.test(err)) stop = true; }
+    };
+    var worker = async function () {
+      while (!stop && idx < todo.length) {
+        if (self.S.deepCost >= (c.deepBudget || 0) || (c.deepTarget && self.creditSpent() >= c.deepTarget) || self.budgetState().hard || self.S.cfg.kill) { stop = true; break; }
+        await one(todo[idx++]);
+      }
+    };
+    var conc = Math.max(1, Math.min(8, c.deepConc || 4)), ws = [];
+    for (var w = 0; w < conc; w++) ws.push(worker());
+    await Promise.all(ws);
+    this._deepLast = { t: this.now(), done: done, err: err };
     if (done) this.say('DW2', 'Phân tích sâu thêm ' + done + ' khách bằng LLM (tổng ' + Object.keys(this.S.deep).length + ', ' + (this.S.deepCost).toFixed(3) + ' USD). Kết quả dùng để xếp thứ tự chọn đợt và hiện cho sale.', { kind: 'info' });
     if (err && !done) throw new Error(err);
     this._save(); return { done: done, err: err, state: this.deepState() };
