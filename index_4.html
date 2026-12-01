@@ -2260,13 +2260,14 @@ td.note details[open] .clamp3{display:none}
   };
   /* Báo cáo theo kênh: lead, liên hệ, quan tâm, lead BTC xác nhận, đơn, doanh thu; chi phí quảng cáo nhập tay */
   P.channelReport = function () {
-    var R = {}, prices = this.S.cfg.prices || {}, spend = this.S.cfg.adSpend || {};
+    var R = {}, prices = this.S.cfg.prices || {}, spend = this.S.cfg.adSpend || {}, self = this, w = this.scoreWindow();
     Object.values(this.S.cus).forEach(function (x) {
+      var m = self._cusWin(x, w);
       var k = x.ext ? x.ext.channel : x.lead ? H.channelKey(x.utm && x.utm.utmSource) : x.src === 'fanpage' ? 'fanpage' : 'btc', r = R[k] || (R[k] = { key: k, name: k === 'btc' ? 'Tệp dữ liệu BTC' : H.CHANNELS[k], leads: 0, contacted: 0, engaged: 0, leadOk: 0, orders: 0, revenue: 0, revenueEst: 0 });
-      r.leads++; if (x.contacts > 0 || OUTCOMES[x.status]) r.contacted++; if (x.status === 'quan_tam' || x.status === 'dong_y') r.engaged++;
-      if (x.sub && /^(lead|valid|hop_le)$/i.test(String(x.sub.status || ''))) r.leadOk++;
-      x.orders.forEach(function (o) { r.orders++; var v = o.value || prices[o.product] || 0; r.revenueEst += v; if (o.paid) r.revenue += v; });
-      if (!x.orders.length && x.btcOrder && !/cancel|refund/.test(x.btcOrder)) { r.orders++; var bv = x.btcValue || prices[x.best] || 0; r.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) r.revenue += bv; }
+      r.leads++; if (m.msg || m.called) r.contacted++; if (m.last === 'quan_tam' || m.last === 'dong_y') r.engaged++;
+      if (m.sub && /^(lead|valid|hop_le)$/i.test(String(m.sub.status || ''))) r.leadOk++;
+      m.orders.forEach(function (o) { r.orders++; var v = o.value || prices[o.product] || 0; r.revenueEst += v; if (o.paid) r.revenue += v; });
+      if (m.btcOrder) { r.orders++; var bv = x.btcValue || prices[x.best] || 0; r.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) r.revenue += bv; }
     });
     Object.keys(spend).forEach(function (k) { if (!R[k] && H.CHANNELS[k]) R[k] = { key: k, name: H.CHANNELS[k], leads: 0, contacted: 0, engaged: 0, leadOk: 0, orders: 0, revenue: 0, revenueEst: 0 }; });
     return Object.values(R).map(function (r) { var sp = +spend[r.key] || 0; r.spend = sp; r.cpl = sp && r.leads ? sp / r.leads : null; r.cpo = sp && r.orders ? sp / r.orders : null; r.roas = sp ? (r.revenue || r.revenueEst) / sp : null; r.cr = r.leads ? r.orders / r.leads : 0; return r; }).sort(function (a, b) { return a.key === 'btc' ? -1 : b.key === 'btc' ? 1 : b.leads - a.leads; });
@@ -2437,20 +2438,38 @@ td.note details[open] .clamp3{display:none}
   }
 
   /* ---------- DW8 Thư ký: số liệu ---------- */
+  /* Khung giờ BTC tính điểm (Guideline: 06:00 30/11 → 10:00 03/12). Chỉ việc phát sinh trong khung mới được tính kết quả. */
+  P.scoreWindow = function () { var c = this.S.cfg; return { start: Date.parse(c.contestStart) || 0, end: Date.parse(c.contestEnd) || Infinity }; };
+  P._inWin = function (t, w) { w = w || this.scoreWindow(); return t != null && t >= w.start && t < w.end; };
+  /* Số liệu 1 khách trong khung: liên hệ, kết quả cuối, gửi số, đơn. pre = việc làm trước giờ mở (chạy thử, không tính) */
+  P._cusWin = function (x, w) {
+    var self = this, inW = function (t) { return self._inWin(t, w); }, log = x.callLog || [];
+    var lw = log.filter(function (c) { return inW(c.t); }), outs = lw.filter(function (c) { return OUTCOMES[c.outcome]; });
+    var last = outs.length ? outs[outs.length - 1].outcome : null;
+    if (!log.length && OUTCOMES[x.status] && inW(x.lastContact)) last = x.status; /* dữ liệu cũ chưa có nhật ký liên hệ */
+    var sub = x.sub && x.sub.ok && inW(x.sub.t) ? x.sub : null;
+    var orders = (x.orders || []).filter(function (o) { return inW(o.t); });
+    var btcOrder = !(x.orders || []).length && x.btcOrder && !/cancel|refund/.test(x.btcOrder) && !!sub;
+    var pre = { called: log.some(function (c) { return !inW(c.t) && OUTCOMES[c.outcome]; }), sub: !!(x.sub && x.sub.ok && !inW(x.sub.t)), orders: (x.orders || []).length - orders.length };
+    return { msg: lw.length > 0 || (x.status === 'da_gui_tin' && inW(x.lastContact)), called: !!last, last: last, sub: sub, orders: orders, btcOrder: btcOrder, pre: pre };
+  };
   P.kpi = function () {
     var all = Object.values(this.S.cus), k = { picked: all.length, phone: 0, msg: 0, called: 0, engaged: 0, agreed: 0, submitted: 0, leadOk: 0, leadNo: 0, orders: 0, ordersVerified: 0, btcOrder: 0, revenue: 0, revenueEst: 0, revenueWait: 0, paid: 0, complaints: 0 };
     var prices = this.S.cfg.prices;
+    var self = this, w = this.scoreWindow(); k.pre = { called: 0, submitted: 0, orders: 0 }; k.since = this.S.cfg.contestStart;
     all.forEach(function (x) {
+      var m = self._cusWin(x, w);
+      if (m.pre.called) k.pre.called++; if (m.pre.sub) k.pre.submitted++; k.pre.orders += m.pre.orders;
       if (x.phone) k.phone++;
-      if (x.contacts > 0 || x.status === 'da_gui_tin') k.msg++;
-      if (OUTCOMES[x.status]) k.called++;
-      if (x.status === 'quan_tam' || x.status === 'dong_y') k.engaged++;
-      if (x.status === 'dong_y') k.agreed++;
-      if (x.status === 'khieu_nai') k.complaints++;
-      if (x.sub && x.sub.ok) { k.submitted++; var st = String(x.sub.status || ''); if (/^(lead|valid|hop_le)$/i.test(st)) k.leadOk++; else if (/not_lead|invalid|duplicate|error/i.test(st)) k.leadNo++; }
+      if (m.msg || m.called) k.msg++;
+      if (m.called) k.called++;
+      if (m.last === 'quan_tam' || m.last === 'dong_y') k.engaged++;
+      if (m.last === 'dong_y') k.agreed++;
+      if (m.last === 'khieu_nai') k.complaints++;
+      if (m.sub) { k.submitted++; var st = String(m.sub.status || ''); if (/^(lead|valid|hop_le)$/i.test(st)) k.leadOk++; else if (/not_lead|invalid|duplicate|error/i.test(st)) k.leadNo++; }
       var fromBtc = !x.ext && !x.lead && x.src !== 'fanpage'; /* chỉ đơn từ tệp BTC được thưởng 1,5 điểm */
-      if (!x.orders.length && x.btcOrder && !/cancel|refund/.test(x.btcOrder)) { k.orders++; if (fromBtc) k.btcOrder++; var bv = x.btcValue || prices[x.best] || 0; k.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) { k.paid++; k.revenue += bv; } else k.revenueWait += bv; }
-      x.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; if (fromBtc) k.btcOrder++; var v = o.value || prices[o.product] || 0; k.revenueEst += v; if (o.paid) { k.paid++; k.revenue += v; } else k.revenueWait += v; });
+      if (m.btcOrder) { k.orders++; if (fromBtc) k.btcOrder++; var bv = x.btcValue || prices[x.best] || 0; k.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) { k.paid++; k.revenue += bv; } else k.revenueWait += bv; }
+      m.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; if (fromBtc) k.btcOrder++; var v = o.value || prices[o.product] || 0; k.revenueEst += v; if (o.paid) { k.paid++; k.revenue += v; } else k.revenueWait += v; });
     });
     k.lead = k.leadOk || Math.max(0, k.submitted - k.leadNo);
     var L = this.S.llm; k.credit = L.cost; k.cr = k.lead ? k.orders / k.lead : 0;
@@ -3291,6 +3310,12 @@ td.note details[open] .clamp3{display:none}
     o += '<path class="ig-flow" d="M496 540 H 574 M626 540 H 704" stroke="#7DD3FC" stroke-width="2"/>';
     return '<section class="space ig-wrap" style="margin-top:14px"><div class="sp-head"><span class="ah-k">Bản đồ AI Agent</span><b>Hai mảng tự động hóa, một AI Agent điều phối</b><span class="swipe">Vuốt ngang để xem đủ hình →</span><button class="lnk ig-go" data-go="kien-truc">Kiến trúc 6 tầng →</button></div><div class="ig-scroll">' + o + '</svg></div></section>';
   }
+  /* Kết quả chỉ tính từ giờ BTC mở tính điểm; việc chạy thử trước đó tách riêng */
+  function sinceNote(V) {
+    var k = V.kpi || {}, p = k.pre || {}, t = k.since ? Date.parse(k.since) : null;
+    var pre = (p.called || p.submitted || p.orders) ? ' · Chạy thử trước giờ mở (không tính): ' + [p.called && fmt(p.called) + ' khách đã gọi', p.submitted && fmt(p.submitted) + ' số đã gửi', p.orders && fmt(p.orders) + ' đơn'].filter(Boolean).join(', ') : '';
+    return t ? '<p class="small muted" style="margin:-6px 0 12px">' + chip('Tính từ ' + (function (d) { var p = function (n) { return ('0' + n).slice(-2); }; return p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' ' + p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1); })(new Date(t + 7 * 3600e3)) + ' (giờ BTC mở tính điểm)', 'info') + esc(pre) + '</p>' : '';
+  }
   function vHome(V) {
     var k = V.kpi, b = V.budget, me = V.board.filter(function (t) { return t.me; })[0], ns = nextStep(V), sm = V.summary || { total: 0, eligible: 0 };
     var steps = [['Tệp khách BTC', sm.total], ['Đủ điều kiện', sm.eligible], ['DW2 đã chọn', k.picked], ['Có số liên hệ', k.phone], ['Đã nhận tin Zalo', k.msg], ['Sale đã gọi', k.called], ['Quan tâm, đồng ý', k.engaged], ['Lead đã gửi BTC', k.submitted], ['Đơn chốt', k.orders]];
@@ -3303,7 +3328,7 @@ td.note details[open] .clamp3{display:none}
       kpi('Tỷ lệ chuyển đổi', k.lead ? pct(k.cr, 1) : '–', 'Đơn ÷ lead hợp lệ', 'k-violet') + kpi('Doanh thu', vnd(k.revenue || k.revenueEst), k.revenue ? 'Theo đơn đã xác minh' : 'Ước tính', 'k-orange') +
       kpi('Credit đã dùng', usd(b.spent), 'Bậc ' + b.tier + '/3 · trần ' + usd(b.budget, 0), b.hard ? 'bad' : 'k-amber') + kpi('Credit mỗi đơn', k.orders ? usd(k.costPerOrder, 3) : '–', 'Mục tiêu: càng thấp càng tốt', 'k-teal') +
       kpi('Điểm thực chiến dự kiến', me ? String(me.total).replace('.', ',') + '/100' : '–', 'Theo công thức Guideline BTC', 'hl k-orange') + kpi('Lỗi tuân thủ', fmt(k.violations), fmt(k.prevented) + ' nội dung DW7 đã chặn trước khi gửi', 'k-rose') +
-      '</div><div class="grid g-side" style="margin-top:14px"><div class="card"><h3>Phễu thực chiến<span class="sp"></span><span class="legend"><span><i style="background:var(--orange)"></i>Đội vận hành</span><span><i style="background:#3FA34D"></i>BTC xác thực</span></span></h3><div class="funnel">' + funnel + '</div></div>' +
+      '</div><div class="grid g-side" style="margin-top:14px"><div class="card"><h3>Phễu thực chiến<span class="sp"></span><span class="legend"><span><i style="background:var(--orange)"></i>Đội vận hành</span><span><i style="background:#3FA34D"></i>BTC xác thực</span></span></h3>' + sinceNote(V) + '<div class="funnel">' + funnel + '</div></div>' +
       '<div class="card"><h3>Phòng DW: mới nhất<span class="sp"></span><button class="btn sm" data-go="phong-dw">Xem tất cả</button></h3><div class="feed" style="max-height:330px">' + feedHtml(V.feed.slice(-7).reverse(), V) + '</div></div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Ngân sách credit<span class="sp"></span>' + chip(b.counted ? 'Đang tính credit' : 'Gọi thử, chưa tính', b.counted ? 'orange' : 'gray') + '</h3>' + gauge(b) + '</div>';
   }
@@ -3679,7 +3704,7 @@ td.note details[open] .clamp3{display:none}
     var others = V.cfg.others.map(function (o, i) {
       return '<tr><td><input class="inp" data-o="' + i + '" data-f="name" value="' + esc(o.name) + '" style="min-width:90px" aria-label="Tên đội"></td>' + ['lead', 'order', 'btcOrder', 'revenue', 'credit', 'violations'].map(function (f) { return '<td><input class="inp" type="number" min="0" step="' + (f === 'credit' ? '0.1' : '1') + '" data-o="' + i + '" data-f="' + f + '" value="' + o[f] + '" style="min-width:' + (f === 'revenue' ? 120 : 70) + 'px" aria-label="' + f + '"></td>'; }).join('') + '</tr>';
     }).join('');
-    return '<div class="page-h"><div><h2>Bảng điểm thực chiến (40% tổng điểm)</h2><p>Tính đúng công thức Guideline BTC: chuẩn hóa theo đội cao nhất, cộng 1,5 điểm cho mỗi đơn từ tệp BTC, áp trần theo bậc credit, trừ 1 điểm mỗi lỗi tuân thủ. Nhập số các đội khác từ leaderboard để thử chiến lược.</p></div></div>' +
+    return '<div class="page-h"><div><h2>Bảng điểm thực chiến (40% tổng điểm)</h2><p>Tính đúng công thức Guideline BTC: chuẩn hóa theo đội cao nhất, cộng 1,5 điểm cho mỗi đơn từ tệp BTC, áp trần theo bậc credit, trừ 1 điểm mỗi lỗi tuân thủ. Nhập số các đội khác từ leaderboard để thử chiến lược.</p></div></div>' + sinceNote(V) +
       '<div class="card"><h3>Xếp hạng dự kiến</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Đội</th><th class="num">Lead</th><th class="num">Đơn</th><th class="num">Đơn BTC</th><th class="num">Doanh thu</th><th class="num">Credit</th><th class="num">KD /40</th><th class="num">Credit /50</th><th class="num">Tuân thủ /10</th><th class="num">Tổng</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Số liệu các đội khác (từ leaderboard)<span class="sp"></span>' + bb('others', 'Cập nhật', 'pri sm', 'data-act="others"') + '</h3><div class="tbl-wrap"><table><thead><tr><th>Đội</th><th>Lead</th><th>Đơn</th><th>Đơn BTC</th><th>Doanh thu (đ)</th><th>Credit ($)</th><th>Lỗi</th></tr></thead><tbody>' + others + '</tbody></table></div></div>' +
       '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Đòn bẩy 1: đơn từ tệp BTC</h3><p class="small">Mỗi đơn +1,5 điểm trước khi chuẩn hóa. Toàn bộ khách của Hub v4 đến từ tệp BTC, nên mọi đơn đều được thưởng.</p></div><div class="card"><h3>Đòn bẩy 2: 1 lead, nhiều đơn</h3><p class="small">Tỷ lệ chuyển đổi được phép vượt 100%. DW2 gợi ý combo, ví dụ Wi-Fi 7 kèm FPT Play, để một khách ra 2 đơn.</p></div><div class="card"><h3>Đòn bẩy 3: đơn trên credit (35 điểm)</h3><p class="small">Chỉ gửi số khách đã quan tâm để giữ tỷ lệ cao; tiêu vừa đủ $10 để lên bậc 3, không hơn nhiều.</p></div></div>' + tierCompare(V) + slideExport(V);

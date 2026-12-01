@@ -1051,13 +1051,14 @@
   };
   /* Báo cáo theo kênh: lead, liên hệ, quan tâm, lead BTC xác nhận, đơn, doanh thu; chi phí quảng cáo nhập tay */
   P.channelReport = function () {
-    var R = {}, prices = this.S.cfg.prices || {}, spend = this.S.cfg.adSpend || {};
+    var R = {}, prices = this.S.cfg.prices || {}, spend = this.S.cfg.adSpend || {}, self = this, w = this.scoreWindow();
     Object.values(this.S.cus).forEach(function (x) {
+      var m = self._cusWin(x, w);
       var k = x.ext ? x.ext.channel : x.lead ? H.channelKey(x.utm && x.utm.utmSource) : x.src === 'fanpage' ? 'fanpage' : 'btc', r = R[k] || (R[k] = { key: k, name: k === 'btc' ? 'Tệp dữ liệu BTC' : H.CHANNELS[k], leads: 0, contacted: 0, engaged: 0, leadOk: 0, orders: 0, revenue: 0, revenueEst: 0 });
-      r.leads++; if (x.contacts > 0 || OUTCOMES[x.status]) r.contacted++; if (x.status === 'quan_tam' || x.status === 'dong_y') r.engaged++;
-      if (x.sub && /^(lead|valid|hop_le)$/i.test(String(x.sub.status || ''))) r.leadOk++;
-      x.orders.forEach(function (o) { r.orders++; var v = o.value || prices[o.product] || 0; r.revenueEst += v; if (o.paid) r.revenue += v; });
-      if (!x.orders.length && x.btcOrder && !/cancel|refund/.test(x.btcOrder)) { r.orders++; var bv = x.btcValue || prices[x.best] || 0; r.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) r.revenue += bv; }
+      r.leads++; if (m.msg || m.called) r.contacted++; if (m.last === 'quan_tam' || m.last === 'dong_y') r.engaged++;
+      if (m.sub && /^(lead|valid|hop_le)$/i.test(String(m.sub.status || ''))) r.leadOk++;
+      m.orders.forEach(function (o) { r.orders++; var v = o.value || prices[o.product] || 0; r.revenueEst += v; if (o.paid) r.revenue += v; });
+      if (m.btcOrder) { r.orders++; var bv = x.btcValue || prices[x.best] || 0; r.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) r.revenue += bv; }
     });
     Object.keys(spend).forEach(function (k) { if (!R[k] && H.CHANNELS[k]) R[k] = { key: k, name: H.CHANNELS[k], leads: 0, contacted: 0, engaged: 0, leadOk: 0, orders: 0, revenue: 0, revenueEst: 0 }; });
     return Object.values(R).map(function (r) { var sp = +spend[r.key] || 0; r.spend = sp; r.cpl = sp && r.leads ? sp / r.leads : null; r.cpo = sp && r.orders ? sp / r.orders : null; r.roas = sp ? (r.revenue || r.revenueEst) / sp : null; r.cr = r.leads ? r.orders / r.leads : 0; return r; }).sort(function (a, b) { return a.key === 'btc' ? -1 : b.key === 'btc' ? 1 : b.leads - a.leads; });
@@ -1228,20 +1229,38 @@
   }
 
   /* ---------- DW8 Thư ký: số liệu ---------- */
+  /* Khung giờ BTC tính điểm (Guideline: 06:00 30/11 → 10:00 03/12). Chỉ việc phát sinh trong khung mới được tính kết quả. */
+  P.scoreWindow = function () { var c = this.S.cfg; return { start: Date.parse(c.contestStart) || 0, end: Date.parse(c.contestEnd) || Infinity }; };
+  P._inWin = function (t, w) { w = w || this.scoreWindow(); return t != null && t >= w.start && t < w.end; };
+  /* Số liệu 1 khách trong khung: liên hệ, kết quả cuối, gửi số, đơn. pre = việc làm trước giờ mở (chạy thử, không tính) */
+  P._cusWin = function (x, w) {
+    var self = this, inW = function (t) { return self._inWin(t, w); }, log = x.callLog || [];
+    var lw = log.filter(function (c) { return inW(c.t); }), outs = lw.filter(function (c) { return OUTCOMES[c.outcome]; });
+    var last = outs.length ? outs[outs.length - 1].outcome : null;
+    if (!log.length && OUTCOMES[x.status] && inW(x.lastContact)) last = x.status; /* dữ liệu cũ chưa có nhật ký liên hệ */
+    var sub = x.sub && x.sub.ok && inW(x.sub.t) ? x.sub : null;
+    var orders = (x.orders || []).filter(function (o) { return inW(o.t); });
+    var btcOrder = !(x.orders || []).length && x.btcOrder && !/cancel|refund/.test(x.btcOrder) && !!sub;
+    var pre = { called: log.some(function (c) { return !inW(c.t) && OUTCOMES[c.outcome]; }), sub: !!(x.sub && x.sub.ok && !inW(x.sub.t)), orders: (x.orders || []).length - orders.length };
+    return { msg: lw.length > 0 || (x.status === 'da_gui_tin' && inW(x.lastContact)), called: !!last, last: last, sub: sub, orders: orders, btcOrder: btcOrder, pre: pre };
+  };
   P.kpi = function () {
     var all = Object.values(this.S.cus), k = { picked: all.length, phone: 0, msg: 0, called: 0, engaged: 0, agreed: 0, submitted: 0, leadOk: 0, leadNo: 0, orders: 0, ordersVerified: 0, btcOrder: 0, revenue: 0, revenueEst: 0, revenueWait: 0, paid: 0, complaints: 0 };
     var prices = this.S.cfg.prices;
+    var self = this, w = this.scoreWindow(); k.pre = { called: 0, submitted: 0, orders: 0 }; k.since = this.S.cfg.contestStart;
     all.forEach(function (x) {
+      var m = self._cusWin(x, w);
+      if (m.pre.called) k.pre.called++; if (m.pre.sub) k.pre.submitted++; k.pre.orders += m.pre.orders;
       if (x.phone) k.phone++;
-      if (x.contacts > 0 || x.status === 'da_gui_tin') k.msg++;
-      if (OUTCOMES[x.status]) k.called++;
-      if (x.status === 'quan_tam' || x.status === 'dong_y') k.engaged++;
-      if (x.status === 'dong_y') k.agreed++;
-      if (x.status === 'khieu_nai') k.complaints++;
-      if (x.sub && x.sub.ok) { k.submitted++; var st = String(x.sub.status || ''); if (/^(lead|valid|hop_le)$/i.test(st)) k.leadOk++; else if (/not_lead|invalid|duplicate|error/i.test(st)) k.leadNo++; }
+      if (m.msg || m.called) k.msg++;
+      if (m.called) k.called++;
+      if (m.last === 'quan_tam' || m.last === 'dong_y') k.engaged++;
+      if (m.last === 'dong_y') k.agreed++;
+      if (m.last === 'khieu_nai') k.complaints++;
+      if (m.sub) { k.submitted++; var st = String(m.sub.status || ''); if (/^(lead|valid|hop_le)$/i.test(st)) k.leadOk++; else if (/not_lead|invalid|duplicate|error/i.test(st)) k.leadNo++; }
       var fromBtc = !x.ext && !x.lead && x.src !== 'fanpage'; /* chỉ đơn từ tệp BTC được thưởng 1,5 điểm */
-      if (!x.orders.length && x.btcOrder && !/cancel|refund/.test(x.btcOrder)) { k.orders++; if (fromBtc) k.btcOrder++; var bv = x.btcValue || prices[x.best] || 0; k.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) { k.paid++; k.revenue += bv; } else k.revenueWait += bv; }
-      x.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; if (fromBtc) k.btcOrder++; var v = o.value || prices[o.product] || 0; k.revenueEst += v; if (o.paid) { k.paid++; k.revenue += v; } else k.revenueWait += v; });
+      if (m.btcOrder) { k.orders++; if (fromBtc) k.btcOrder++; var bv = x.btcValue || prices[x.best] || 0; k.revenueEst += bv; if (/paid|deployment|appointment|activated/.test(x.btcOrder)) { k.paid++; k.revenue += bv; } else k.revenueWait += bv; }
+      m.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; if (fromBtc) k.btcOrder++; var v = o.value || prices[o.product] || 0; k.revenueEst += v; if (o.paid) { k.paid++; k.revenue += v; } else k.revenueWait += v; });
     });
     k.lead = k.leadOk || Math.max(0, k.submitted - k.leadNo);
     var L = this.S.llm; k.credit = L.cost; k.cr = k.lead ? k.orders / k.lead : 0;
