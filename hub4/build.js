@@ -7,6 +7,7 @@ const safe = s => s.replace(/<\/script/gi, '<\\/script');
 let html = r('web/app.html')
   .replace('/*__CSS__*/', () => r('web/app.css'))
   .replace('/*__CORE__*/', () => safe(r('lib/core.js')))
+  .replace('/*__KB__*/', () => safe(r('lib/kb.js')))
   .replace('/*__ENGINE__*/', () => safe(r('lib/engine.js')))
   .replace('/*__MOCK__*/', () => safe(r('lib/mock.js')))
   .replace('/*__VISUAL__*/', () => safe(r('../assets_v4/dw-visual.js')))
