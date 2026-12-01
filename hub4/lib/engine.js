@@ -719,6 +719,9 @@
     var c = this.S.cfg, day = new Date(this.now()).toDateString(), log = x.callLog || (x.callLog = []);
     var today = log.filter(function (z) { return !z.nc && new Date(z.t).toDateString() === day; }).length;
     if (today >= (c.maxCallsPerDay || 2)) throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay');
+    if (x.blocked || x.status === 'khieu_nai') throw new Error('DW7 chặn: khách đang khiếu nại, chuyển DVKH, không nhắn bán hàng');
+    if (x.status === 'tu_choi') throw new Error('DW7 chặn: khách đã từ chối, nhắn tiếp dễ bị khách phản ánh spam (Guideline IV.3)');
+    if (x.status === 'sai_so') throw new Error('DW7 chặn: số sai hoặc không phải chủ thuê bao, không nhắn');
     var u = c.roster.filter(function (r) { return r.id === uid; })[0];
     log.push({ t: this.now(), by: uid, outcome: 'zalo', ch: 'zalo' });
     x.contacts++; x.lastContact = this.now(); x.zaloBy = uid; if (x.status === 'co_sdt') x.status = 'da_gui_tin';
@@ -911,6 +914,7 @@
        - Chỉ chặn khi đây là lần liên hệ MỚI (quá callGapMin phút) mà khách đã đủ số lần liên hệ trong ngày. */
     var engaged = meta[2] || o.outcome === 'hen_lai' || o.outcome === 'khieu_nai' || o.outcome === 'sai_so';
     var last = log.length ? log[log.length - 1] : null, sameTouch = !!(last && x.lastContact && gap && now - x.lastContact < gap);
+    if (!sameTouch && !engaged && !o.force && x.status === 'tu_choi') throw new Error('DW7 chặn: khách đã từ chối; liên hệ tiếp dễ bị khách phản ánh spam (Guideline IV.3). Chỉ ghi được nếu khách chủ động quan tâm lại.');
     if (!sameTouch && !engaged && !o.force && today >= (this.S.cfg.maxCallsPerDay || 2)) { this.evidence('DW7', 'block_spam', id, { today: today }); throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay. Liên hệ thêm dễ bị tính spam; hẹn sang ngày khác.'); }
     if (sameTouch) { last.outcome = o.outcome; last.upd = now; if (o.channel && last.ch === 'zalo' && o.channel !== 'zalo') last.ch2 = o.channel; x.status = o.outcome; }
     else if (o.outcome === 'sai_so') { log.push({ t: now, by: x.sale, outcome: o.outcome, ch: o.channel || 'call', nc: true }); x.status = o.outcome; } /* sai số: không liên lạc được ai, không tính lần liên hệ */
