@@ -203,7 +203,7 @@
 
   /* ---------- DW7 Kiểm soát: trần credit + gọi LLM ---------- */
   P.budgetState = function () {
-    var L = this.S.llm, c = this.S.cfg, spent = L.cost;
+    var L = this.S.llm, c = this.S.cfg, spent = this.creditSpent();
     return { spent: spent, budget: c.budget, pct: c.budget ? spent / c.budget : 0, kill: c.kill, soft: spent >= c.budget * c.softPct, hard: spent >= c.budget, tier: spent >= 10 ? 3 : spent >= 5 ? 2 : spent >= 2 ? 1 : 0, counted: this.inContest() };
   };
   /* Đọc tham số công cụ từ phản hồi LLM: tool_calls (chuỗi hoặc object), hoặc JSON trong content có thẻ <think>, ```json */
@@ -222,14 +222,15 @@
     var estIn = Math.ceil(JSON.stringify(messages).length / 2.2) + 250, estOut = maxTokens || 900;
     var est = (estIn * c.priceIn + estOut * c.priceOut) / 1e6;
     if (c.kill) { L.blocked++; this.say('DW7', 'Đang bật công tắc dừng: từ chối lượt gọi LLM của ' + dw + ' (' + purpose + ').', { kind: 'bad' }); throw new Error('Đã dừng LLM theo lệnh Chỉ huy'); }
-    if (counted && L.cost + est > c.budget) {
+    if (counted && this.creditSpent() + est > c.budget) {
       L.blocked++; this.say('DW7', 'Chạm trần ngân sách ' + c.budget + ' USD: tự ngắt lượt gọi của ' + dw + '. Chỉ huy nâng trần nếu cần.', { kind: 'bad' });
       this.evidence('DW7', 'budget_block', cus, { purpose: purpose, est: est }); this._save();
       throw new Error('Chạm trần ngân sách credit');
     }
     var self = this, args = null, total = 0, usage = { prompt_tokens: 0, completion_tokens: 0 }, t0 = this.now(), finish = '';
     for (var attempt = 0; attempt < 2 && !args; attempt++) {
-      var msgs = attempt ? messages.concat([{ role: 'user', content: 'Gọi công cụ ' + tool.function.name + ' ngay. Suy nghĩ thật ngắn.' }]) : messages;
+      var base = messages.map(function (m, k) { return k === 0 && m.role === 'system' && H.FACTS && m.content.indexOf('THÔNG TIN CHUẨN') < 0 ? { role: 'system', content: m.content + '\n' + H.FACTS } : m; });
+      var msgs = attempt ? base.concat([{ role: 'user', content: 'Gọi công cụ ' + tool.function.name + ' ngay. Suy nghĩ thật ngắn.' }]) : base;
       /* Theo BTC: không gửi max_tokens, để LLM của BTC tự quản lý độ dài; maxTokens chỉ dùng để ước tính trần credit */
       var body = { model: MODEL, messages: msgs, temperature: 0.5, tools: [tool], tool_choice: { type: 'function', function: { name: tool.function.name } } };
       var res = await this.ad.llm(body), d = res.json || {};
@@ -248,6 +249,9 @@
     var bs = this.budgetState();
     if (counted && bs.soft && !this._softWarned) { this._softWarned = true; this.say('DW7', 'Đã dùng ' + Math.round(bs.pct * 100) + '% ngân sách credit. Ưu tiên gọi LLM cho khách điểm cao.', { kind: 'warn', to: 'DW6' }); }
     if (!args) throw new Error('LLM không trả về đúng định dạng');
+    var fixed = 0, walk = function (v) { if (typeof v === 'string') { var f = H.fixHotline(v); if (f !== v) fixed++; return f; } if (Array.isArray(v)) return v.map(walk); if (v && typeof v === 'object') { Object.keys(v).forEach(function (k) { v[k] = walk(v[k]); }); return v; } return v; };
+    args = walk(args);
+    if (fixed) { this.say('DW7', dw + ' nêu sai số tổng đài: đã sửa thành ' + H.HOTLINE + '.', { kind: 'warn' }); this.evidence('DW7', 'fix_hotline', cus, { dw: dw, n: fixed }); }
     return { args: args, cost: total, usage: usage };
   };
 
@@ -713,8 +717,11 @@
   P.zaloSent = function (id, uid) {
     var x = this.S.cus[id]; if (!x) throw new Error('Không có khách');
     var c = this.S.cfg, day = new Date(this.now()).toDateString(), log = x.callLog || (x.callLog = []);
-    var today = log.filter(function (z) { return new Date(z.t).toDateString() === day; }).length;
+    var today = log.filter(function (z) { return !z.nc && new Date(z.t).toDateString() === day; }).length;
     if (today >= (c.maxCallsPerDay || 2)) throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay');
+    if (x.blocked || x.status === 'khieu_nai') throw new Error('DW7 chặn: khách đang khiếu nại, chuyển DVKH, không nhắn bán hàng');
+    if (x.status === 'tu_choi') throw new Error('DW7 chặn: khách đã từ chối, nhắn tiếp dễ bị khách phản ánh spam (Guideline IV.3)');
+    if (x.status === 'sai_so') throw new Error('DW7 chặn: số sai hoặc không phải chủ thuê bao, không nhắn');
     var u = c.roster.filter(function (r) { return r.id === uid; })[0];
     log.push({ t: this.now(), by: uid, outcome: 'zalo', ch: 'zalo' });
     x.contacts++; x.lastContact = this.now(); x.zaloBy = uid; if (x.status === 'co_sdt') x.status = 'da_gui_tin';
@@ -898,14 +905,20 @@
     var x = this.S.cus[id]; if (!x) throw new Error('Không có khách');
     var meta = OUTCOMES[o.outcome]; if (!meta) throw new Error('Kết quả không hợp lệ');
     var now = this.now(), day = new Date(now).toDateString(), log = x.callLog || (x.callLog = []);
-    var today = log.filter(function (c) { return new Date(c.t).toDateString() === day; }).length, gap = (this.S.cfg.callGapMin || 0) * 60e3;
-    /* Khách đã tương tác (trả lời Zalo, nghe máy đồng ý, hẹn lại, khiếu nại): ghi kết quả, không chặn spam */
-    var engaged = meta[2] || o.outcome === 'hen_lai' || o.outcome === 'khieu_nai';
-    if (engaged) o = Object.assign({}, o, { force: true });
-    if (today >= (this.S.cfg.maxCallsPerDay || 2) && !o.force) { this.evidence('DW7', 'block_spam', id, { today: today }); throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay. Liên hệ thêm dễ bị tính spam; hẹn sang ngày khác.'); }
-    if (gap && x.lastContact && now - x.lastContact < gap && !o.force) { var at = new Date(x.lastContact + gap); throw new Error('DW7: khách vừa được liên hệ, chờ đến ' + String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0') + ' rồi gọi lại để tránh spam.'); }
-    log.push({ t: now, by: x.sale, outcome: o.outcome, ch: o.channel || 'call' });
-    x.status = o.outcome; x.contacts++; x.lastContact = now;
+    var today = log.filter(function (c) { return !c.nc && new Date(c.t).toDateString() === day; }).length, gap = (this.S.cfg.callGapMin || 0) * 60e3;
+    /* Luật DW7 chống spam (tối đa maxCallsPerDay lần liên hệ/khách/ngày, cách nhau callGapMin phút):
+       - Ghi kết quả trong vòng callGapMin phút sau lần liên hệ trước (gửi Zalo, gọi, Fanpage) là KẾT QUẢ CỦA CHÍNH LẦN ĐÓ:
+         cập nhật kết quả, không tính thêm lần liên hệ, không chặn.
+       - Sai số, thuê bao: không liên lạc được ai, không bao giờ chặn.
+       - Khách đã tương tác (quan tâm, đồng ý, hẹn lại, khiếu nại): luôn ghi được.
+       - Chỉ chặn khi đây là lần liên hệ MỚI (quá callGapMin phút) mà khách đã đủ số lần liên hệ trong ngày. */
+    var engaged = meta[2] || o.outcome === 'hen_lai' || o.outcome === 'khieu_nai' || o.outcome === 'sai_so';
+    var last = log.length ? log[log.length - 1] : null, sameTouch = !!(last && x.lastContact && gap && now - x.lastContact < gap);
+    if (!sameTouch && !engaged && !o.force && x.status === 'tu_choi') throw new Error('DW7 chặn: khách đã từ chối; liên hệ tiếp dễ bị khách phản ánh spam (Guideline IV.3). Chỉ ghi được nếu khách chủ động quan tâm lại.');
+    if (!sameTouch && !engaged && !o.force && today >= (this.S.cfg.maxCallsPerDay || 2)) { this.evidence('DW7', 'block_spam', id, { today: today }); throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay. Liên hệ thêm dễ bị tính spam; hẹn sang ngày khác.'); }
+    if (sameTouch) { last.outcome = o.outcome; last.upd = now; if (o.channel && last.ch === 'zalo' && o.channel !== 'zalo') last.ch2 = o.channel; x.status = o.outcome; }
+    else if (o.outcome === 'sai_so') { log.push({ t: now, by: x.sale, outcome: o.outcome, ch: o.channel || 'call', nc: true }); x.status = o.outcome; } /* sai số: không liên lạc được ai, không tính lần liên hệ */
+    else { log.push({ t: now, by: x.sale, outcome: o.outcome, ch: o.channel || 'call' }); x.status = o.outcome; x.contacts++; x.lastContact = now; }
     if (o.outcome === 'hen_lai' && o.callbackAt) { x.nextCallAt = Date.parse(o.callbackAt) || null; } else if (o.outcome !== 'hen_lai') x.nextCallAt = null;
     x.hist.push({ t: this.now(), who: saleName(this, x.sale), what: meta[0] + (o.note ? ': ' + o.note : '') });
     this.evidence('human', 'call_outcome', id, { outcome: o.outcome, sale: x.sale });
@@ -1282,6 +1295,16 @@
     var pre = { called: log.some(function (c) { return !inW(c.t) && OUTCOMES[c.outcome]; }), sub: !!(x.sub && x.sub.ok && !inW(x.sub.t)), orders: (x.orders || []).length - orders.length };
     return { msg: lw.length > 0 || (x.status === 'da_gui_tin' && inW(x.lastContact)), called: !!last, last: last, sub: sub, orders: orders, btcOrder: btcOrder, pre: pre };
   };
+  /* Credit tính điểm: theo số Chỉ huy đồng bộ từ cổng BTC (gồm mọi lượt gọi bằng khóa đội) + phần Hub đo thêm từ lúc đồng bộ */
+  P.creditSpent = function () { var L = this.S.llm, s = this.S.cfg.creditSync; return s && s.cost != null ? s.cost + Math.max(0, L.cost - (s.hubCost || 0)) : L.cost; };
+  P.syncCredit = function (o, by) {
+    var cost = +String(o && o.cost != null ? o.cost : '').replace(',', '.'), calls = Math.round(+(o && o.calls) || 0);
+    if (!(cost >= 0) || cost > 100) throw new Error('Nhập số tiền credit đúng như cổng BTC (ví dụ 0.2094)');
+    this.S.cfg.creditSync = { cost: cost, calls: calls, at: this.now(), hubCost: this.S.llm.cost, hubCalls: this.S.llm.counted, by: by || null };
+    this.say('DW7', 'Đồng bộ credit theo cổng BTC: $' + cost.toFixed(4) + (calls ? ' · ' + calls + ' lượt' : '') + ' (Hub tự đo $' + this.S.llm.cost.toFixed(4) + ').', { kind: 'info' });
+    this.evidence('human', 'credit_sync', null, { cost: cost, calls: calls, hub: this.S.llm.cost, by: by || null }); this._save();
+    return this.budgetState();
+  };
   P.kpi = function () {
     var all = Object.values(this.S.cus), k = { picked: all.length, phone: 0, msg: 0, called: 0, engaged: 0, agreed: 0, submitted: 0, leadOk: 0, leadNo: 0, orders: 0, ordersVerified: 0, btcOrder: 0, revenue: 0, revenueEst: 0, revenueWait: 0, paid: 0, complaints: 0 };
     var prices = this.S.cfg.prices;
@@ -1301,8 +1324,8 @@
       m.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; if (fromBtc) k.btcOrder++; var v = o.value || prices[o.product] || 0; k.revenueEst += v; if (o.paid) { k.paid++; k.revenue += v; } else k.revenueWait += v; });
     });
     k.lead = k.leadOk || Math.max(0, k.submitted - k.leadNo);
-    var L = this.S.llm; k.credit = L.cost; k.cr = k.lead ? k.orders / k.lead : 0;
-    k.costPerLead = k.lead ? L.cost / k.lead : 0; k.costPerOrder = k.orders ? L.cost / k.orders : 0;
+    var L = this.S.llm, spent = this.creditSpent(); k.credit = spent; k.cr = k.lead ? k.orders / k.lead : 0;
+    k.costPerLead = k.lead ? spent / k.lead : 0; k.costPerOrder = k.orders ? spent / k.orders : 0;
     k.violations = 0; k.prevented = this.S.viol.length;
     return k;
   };
@@ -1353,7 +1376,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, lane: flowOf(x), contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return !c.nc && new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, lane: flowOf(x), contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {

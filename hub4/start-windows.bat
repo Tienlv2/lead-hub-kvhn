@@ -21,6 +21,12 @@ if %NODE_MAJOR% LSS 18 (
   exit /b 1
 )
 
+rem Bản mới tải về chưa có .env: lấy lại bản sao trong thư mục dữ liệu cố định
+if not exist .env if exist "%USERPROFILE%\ThangLongHub-data\.env" (
+  copy /y "%USERPROFILE%\ThangLongHub-data\.env" .env >nul
+  echo Đã lấy lại cấu hình .env từ %USERPROFILE%\ThangLongHub-data
+)
+echo Dữ liệu Hub lưu ở %USERPROFILE%\ThangLongHub-data ^(cập nhật bản mới không mất dữ liệu^).
 if not exist .env (
   echo.
   echo Lần chạy đầu: cần khóa API của đội.

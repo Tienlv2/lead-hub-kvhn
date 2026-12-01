@@ -13,21 +13,38 @@ const Mock = require('./lib/mock.js');
 const H = require('./lib/core.js');
 const { readAny } = require('./lib/xlsx.js');
 
-const DIR = __dirname, DATA = path.join(DIR, 'data');
+/* Dữ liệu (state, file khách, minh chứng, phiên đăng nhập, bản sao .env) nằm NGOÀI thư mục code:
+   mặc định <thư mục người dùng>/ThangLongHub-data (đặt DATA_DIR để đổi). Tải ZIP bản mới, giải nén chỗ khác vẫn dùng đúng dữ liệu cũ.
+   Lần đầu chạy bản này: tự chép hub4/data cũ sang (giữ bản sao cũ). */
+const DIR = __dirname, LEGACY = path.join(DIR, 'data');
+const DATA = path.resolve(process.env.DATA_DIR || path.join(require('os').homedir(), 'ThangLongHub-data'));
 fs.mkdirSync(DATA, { recursive: true });
+(function migrateData() {
+  try {
+    if (path.resolve(LEGACY) === DATA) return;
+    const ls = path.join(LEGACY, 'state.json'), ds = path.join(DATA, 'state.json');
+    if (!fs.existsSync(ls)) return;
+    const newer = !fs.existsSync(ds) || fs.statSync(ls).mtimeMs > fs.statSync(ds).mtimeMs + 1000;
+    if (!newer) return;
+    if (fs.existsSync(ds)) fs.copyFileSync(ds, path.join(DATA, 'state.bak-' + Date.now() + '.json'));
+    ['state.json', 'rows.json', 'evidence.jsonl', 'sessions.json'].forEach(f => { const a = path.join(LEGACY, f); if (fs.existsSync(a)) fs.copyFileSync(a, path.join(DATA, f)); });
+    console.log('Đã chuyển dữ liệu từ ' + LEGACY + ' sang ' + DATA + ' (thư mục dữ liệu cố định, cập nhật bản mới không mất).');
+  } catch (e) { console.log('Không chuyển được dữ liệu cũ: ' + e.message); }
+})();
 
 /* ---------- cấu hình ---------- */
 /* ghi 1 biến vào hub4/.env (giữ nguyên các dòng khác) để chế độ chọn ở Cài đặt còn hiệu lực sau khi khởi động lại */
 function saveEnvKey(k, v) {
   try {
-    const f = path.join(DIR, '.env'); let t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    const f = envFile(); let t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
     const re = new RegExp('^\\s*' + k + '\\s*=.*$', 'm');
     t = re.test(t) ? t.replace(re, k + '=' + v) : (t && !/\n$/.test(t) ? t + '\n' : t) + k + '=' + v + '\n';
-    fs.writeFileSync(f, t); return true;
+    fs.writeFileSync(f, t); if (f !== path.join(DATA, '.env')) try { fs.writeFileSync(path.join(DATA, '.env'), t); } catch (e) {} return true;
   } catch (e) { console.log('Không ghi được .env: ' + e.message); return false; }
 }
+function envFile() { const a = path.join(DIR, '.env'), b = path.join(DATA, '.env'); if (fs.existsSync(a)) { try { fs.copyFileSync(a, b); } catch (e) {} return a; } return b; }
 function loadEnv() {
-  const f = path.join(DIR, '.env'), env = {};
+  const f = envFile(), env = {};
   if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach(l => { const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(l); if (m && !l.trim().startsWith('#')) env[m[1]] = m[2].replace(/^["']|["']$/g, ''); });
   return Object.assign({}, env, process.env);
 }
@@ -163,7 +180,14 @@ async function json(req) { const b = await readBody(req, 2e6); return b.length ?
 
 /* ---------- Phiên đăng nhập (cookie HttpOnly) ---------- */
 const crypto = require('crypto');
-const SESS = new Map(), SESS_TTL = 12 * 3600e3;
+const SESS_TTL = 12 * 3600e3, SESS_F = path.join(DATA, 'sessions.json');
+const sh = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+/* Map theo mã băm của cookie: file sessions.json không chứa cookie gốc */
+const SESS = (function () {
+  const m = new Map(); try { const o = JSON.parse(fs.readFileSync(SESS_F, 'utf8')); Object.keys(o).forEach(k => { if (o[k].exp > Date.now()) m.set(k, o[k]); }); } catch (e) {}
+  let t = null; const save = () => { clearTimeout(t); t = setTimeout(() => { const o = {}; m.forEach((v, k) => { if (v.exp > Date.now()) o[k] = v; }); try { fs.writeFileSync(SESS_F, JSON.stringify(o)); } catch (e) {} }, 500); };
+  return { get: k => m.get(sh(k)), set: (k, v) => { m.set(sh(k), v); save(); }, delete: k => { m.delete(sh(k)); save(); }, delHash: h => { m.delete(h); save(); }, entries: () => m.entries(), touch: save };
+})();
 adapter.hash = (pw, salt, iter) => new Promise((ok, bad) => crypto.pbkdf2(pw, salt, iter, 32, 'sha256', (e, k) => e ? bad(e) : ok(k.toString('hex'))));
 adapter.randomHex = n => crypto.randomBytes(n).toString('hex');
 function cookies(req) { const o = {}; String(req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
@@ -171,7 +195,7 @@ function whoami(req) {
   const t = cookies(req).tlh4_sid, s = t && SESS.get(t); if (!s) return null;
   if (s.exp < Date.now()) { SESS.delete(t); return null; }
   const u = E.S.cfg.roster.filter(x => x.id === s.uid)[0]; if (!u) { SESS.delete(t); return null; }
-  s.exp = Date.now() + SESS_TTL; return E.publicUser(u);
+  const old = s.exp; s.exp = Date.now() + SESS_TTL; if (s.exp - old > 600e3) SESS.touch(); return E.publicUser(u);
 }
 function need(me, perm) { if (!me.perms.includes(perm)) { const e = new Error('Tài khoản ' + me.name + ' không có quyền thực hiện thao tác này'); e.code = 403; throw e; } }
 function ownCustomer(me, id) {
@@ -198,7 +222,7 @@ const ROUTES = {
   'GET /api/me': async (req, u, me) => { if (!me) { const e = new Error('Chưa đăng nhập'); e.code = 401; throw e; } return { user: me, mode: adapter.mode }; },
   'POST /api/logout': async (req, u, me, res) => { const t = cookies(req).tlh4_sid; if (t) SESS.delete(t); if (me) E.logout(me.id); res.setHeader('Set-Cookie', 'tlh4_sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return { ok: true }; },
   'POST /api/password': async (req, u, me) => { const b = await json(req); return E.setPassword(me.id, b.old, b.new); },
-  'POST /api/admin/reset-password': async (req, u, me) => { need(me, 'users'); const b = await json(req); for (const [t, s] of SESS) if (s.uid === b.uid) SESS.delete(t); return E.resetPassword(b.uid, H.acc(me)); },
+  'POST /api/admin/reset-password': async (req, u, me) => { need(me, 'users'); const b = await json(req); for (const [h, s] of SESS.entries()) if (s.uid === b.uid) SESS.delHash(h); return E.resetPassword(b.uid, H.acc(me)); },
   'GET /api/view': async (req, u, me) => Object.assign(E.view({ top: +(u.searchParams.get('top') || 0), reveal: me.id, revealAll: false, /* số điện thoại: chỉ người được giao khách mới thấy đủ, kể cả Chỉ huy cũng thấy số đã che */ feed: +(u.searchParams.get('feed') || 200) }), { me }),
   'POST /api/data/upload': async (req, u, me) => {
     const mode = u.searchParams.get('mode'); need(me, mode === 'orders' || mode === 'leads' ? 'sell' : 'data');
@@ -243,6 +267,7 @@ const ROUTES = {
   'POST /api/order/paid': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.markPaid(b.id, b.order, b.paid, H.acc(me)); },
   'POST /api/dw': async (req, u, me) => { need(me, 'dw'); const b = await json(req); return E.setDw(b.id, b.on, H.acc(me)); },
   'POST /api/settings': async (req, u, me) => { const b = await json(req); need(me, settingsPerm(b)); b._by = H.acc(me); return E.settings(b); },
+  'POST /api/credit/sync': async (req, u, me) => { need(me, 'budget'); const b = await json(req); return E.syncCredit(b, H.acc(me)); },
   'POST /api/mail/test': async (req, u, me) => { need(me, 'config'); const b = await json(req); return E.mailTest(b.to, H.acc(me)); },
   'POST /api/mail/mode': async (req, u, me) => {
     need(me, 'config'); const b = await json(req);
@@ -258,7 +283,7 @@ const ROUTES = {
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
-  if (CFG.pin && u.pathname.startsWith('/api/') && u.pathname !== '/api/health' && req.headers['x-pin'] !== CFG.pin) return send(res, 401, { error: 'Cần mã PIN truy cập', pin: true });
+  if (CFG.pin && u.pathname.startsWith('/api/') && u.pathname !== '/api/health' && req.headers['x-pin'] !== CFG.pin && !whoami(req)) return send(res, 401, { error: 'Cần mã PIN truy cập', pin: true });
   if (req.method === 'GET' && u.pathname.startsWith('/assets_v4/')) {
     const root = path.join(DIR, '..', 'assets_v4'), f = path.normalize(path.join(root, decodeURIComponent(u.pathname.slice('/assets_v4/'.length))));
     if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, 'Không có file', 'text/plain; charset=utf-8');

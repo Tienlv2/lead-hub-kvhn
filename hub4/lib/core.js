@@ -266,6 +266,12 @@
     e = e.toLowerCase();
     return g && e.indexOf(g) === 0 ? cap(g) + cap(e.slice(g.length)) : cap(e);
   }
+  /* Thông tin chuẩn đưa vào mọi lời nhắn AI: tổng đài FPT Telecom 1900 6600 (Chỉ huy xác nhận 01/12) */
+  var HOTLINE = '1900 6600', HOTLINE_D = '19006600';
+  var FACTS = 'THÔNG TIN CHUẨN (bắt buộc): Tổng đài hỗ trợ, báo sự cố, tư vấn của FPT Telecom là ' + HOTLINE + '. Không nêu số tổng đài, số điện thoại, tên ứng dụng, đường link nào khác. Không cam kết thời gian xử lý sự cố, thời gian lắp đặt, giá, ưu đãi cụ thể: nói nhân viên sẽ báo theo chính sách hiện hành.';
+  var HOT_RE = /(tổng đài|hotline|đường dây nóng|số hỗ trợ|gọi số|gọi tới số|gọi đến số|liên hệ số)([^0-9\n]{0,12})(\+?\d[\d .]{2,14}\d)/gi;
+  /* Sửa số tổng đài sai trong chữ AI trả về: "tổng đài 1000" → "tổng đài 1900 6600" */
+  function fixHotline(text) { return typeof text !== 'string' ? text : text.replace(HOT_RE, function (m, k, mid, num) { return num.replace(/\D/g, '') === HOTLINE_D ? m : k + mid + HOTLINE; }); }
   function compliance(text, o) {
     o = o || {};
     var t = ' ' + low(text) + ' ', issues = [];
@@ -278,6 +284,8 @@
     if (bad) issues.push({ level: 'block', code: 'language', msg: 'Ngôn từ không phù hợp' });
     if (/(^|\D)0[35789]\d{8}(\D|$)/.test(text.replace(/[\s.]/g, '')) && !o.allowPhone) issues.push({ level: 'block', code: 'pii', msg: 'Có số điện thoại trong nội dung' });
     if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(text)) issues.push({ level: 'block', code: 'pii', msg: 'Có email trong nội dung' });
+    (String(text).match(HOT_RE) || []).forEach(function (m) { var d = (m.match(/(\+?\d[\d .]{2,14}\d)\s*$/) || [''])[0].replace(/\D/g, ''); if (d && d !== HOTLINE_D) issues.push({ level: 'block', code: 'hotline', msg: 'Sai số tổng đài (chuẩn: ' + HOTLINE + ')' }); });
+    if (/(cam kết|đảm bảo)[^.]{0,40}(trong vòng|trong)\s*\d+\s*(giờ|h|phút|ngày)/i.test(text)) issues.push({ level: 'review', code: 'promise', msg: 'Hứa thời gian xử lý cụ thể' });
     if (/(^|\D)\d{12}(\D|$)/.test(text)) issues.push({ level: 'block', code: 'pii', msg: 'Có dãy số giống CCCD' });
     if (/(miễn phí|tặng kèm|tặng thêm|quà tặng|cam kết hoàn tiền|giảm \d{1,3}\s?%|tặng \d+ tháng|rẻ nhất|tốt nhất thị trường)/i.test(text)) issues.push({ level: 'review', code: 'promo', msg: 'Có cam kết ưu đãi: người duyệt đối chiếu chính sách hiện hành' });
     if (/(hơn |trên |tới |đến )?\d+([.,]\d+)?\s*(\+\s*)?(kênh|mbps|gbps|%|lần|giờ|thiết bị)/i.test(text) || /hàng trăm kênh|hàng nghìn/i.test(text)) issues.push({ level: 'review', code: 'claim', msg: 'Có con số, thông số: người duyệt kiểm chứng' });
@@ -619,7 +627,7 @@
     AUTH: AUTH, pbkdf2Hex: pbkdf2Hex, pwRule: pwRule,
     PRODUCTS: PRODUCTS, PRODUCT_KEYS: PRODUCT_KEYS, DEFAULT_PRICE: DEFAULT_PRICE, HEAD: HEAD,
     keyMap: keyMap, normalize: normalize, score: score, analyze: analyze, summary: summary, pickWave: pickWave,
-    compliance: compliance, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
+    compliance: compliance, fixHotline: fixHotline, FACTS: FACTS, HOTLINE: HOTLINE, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
     parseDelimited: parseDelimited, extKeyMap: extKeyMap, EXT_ALIAS: EXT_ALIAS, CHANNELS: CHANNELS, channelKey: channelKey, needKey: needKey, scrubText: scrubText,
     parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy,
     leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, isHd: isHd, leadDate: leadDate, leadId: leadId, dayNum: dayNum, dayDiff: dayDiff

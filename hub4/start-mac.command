@@ -19,6 +19,9 @@ if [ "$NODE_MAJOR" -lt 18 ]; then
   exit 1
 fi
 
+# Bản mới tải về chưa có .env: lấy lại bản sao trong thư mục dữ liệu cố định
+if [ ! -f .env ] && [ -f "$HOME/ThangLongHub-data/.env" ]; then cp "$HOME/ThangLongHub-data/.env" .env; chmod 600 .env; echo "Đã lấy lại cấu hình .env từ $HOME/ThangLongHub-data"; fi
+echo "Dữ liệu Hub lưu ở $HOME/ThangLongHub-data (cập nhật bản mới không mất dữ liệu)."
 if [ ! -f .env ]; then
   echo ""
   echo "Lần chạy đầu: cần khóa API của đội."
