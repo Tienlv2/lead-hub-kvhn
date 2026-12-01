@@ -1311,7 +1311,7 @@ td.note details[open] .clamp3{display:none}
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 3500, deepBudget: 6, deepPerTick: 20, prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 7000, deepBudget: 10, deepPerTick: 40, deepConc: 4, deepTarget: 10.2, prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, extSlots: 2, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -1355,6 +1355,9 @@ td.note details[open] .clamp3{display:none}
     }
     /* 01/12: HĐ ghi chữ (không phải số HĐ) đã nạp trước đây -> chuyển thành ghi chú, bỏ trạng thái đã ký nếu không còn HĐ thật */
     if (this.S.cfg.creditSync && !(this.S.cfg.creditSync.cost > 0) && this.S.llm.cost > 0) delete this.S.cfg.creditSync; /* gỡ lần đồng bộ nhầm $0 (ô trống) */
+    if (this.S.cfg.migDeep !== 1) { /* 02/12: DW2 phân tích sâu toàn bộ khách đủ điều kiện, chạy song song, dừng ở mục tiêu credit */
+      var cd = this.S.cfg; if (cd.deepLimit === 3500) cd.deepLimit = 7000; if (cd.deepBudget === 6) cd.deepBudget = 10; if (cd.deepPerTick === 20) cd.deepPerTick = 40; cd.migDeep = 1;
+    }
     if (this.S.cfg.migSell !== 1) { /* 01/12: mọi người (trừ Chỉ huy) có quyền tư vấn để nhận khách, dùng AI cho từng khách */
       var pm = this.S.cfg.perms || (this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS)));
       ['ops', 'cs', 'sale', 'tech'].forEach(function (r) { pm[r] = pm[r] || []; if (pm[r].indexOf('sell') < 0) pm[r].push('sell'); });
@@ -1375,6 +1378,8 @@ td.note details[open] .clamp3{display:none}
       if (fixed) this.say('DW1', 'Rà soát hợp đồng: ' + fixed + ' khách có cột HĐ ghi chữ (không phải số HĐ), đã chuyển thành ghi chú, không tính đơn.', { kind: 'warn' });
     }
     if (this.ad.loadRows) { var rows = await this.ad.loadRows(); if (rows && rows.length) this._index(rows); }
+    /* server không lưu tệp BTC xuống đĩa: sau khởi động lại cần tải file lên lại */
+    if (!this.rows.length && this.S.src && this.ad.loadRows) { this.S.srcPrev = { name: this.S.src.name, rows: this.S.src.rows, at: this.S.src.at, restart: this.now() }; this.S.src = null; }
     return this;
   };
   P._save = function () { if (this.ad.save) this.ad.save(this.S); };
@@ -1418,6 +1423,7 @@ td.note details[open] .clamp3{display:none}
   P.loadRows = async function (rows, name) {
     this._index(rows);
     var sm = H.summary(this.items);
+    delete this.S.srcPrev;
     this.S.src = { name: name || 'dữ liệu', rows: rows.length, at: this.now(), cols: rows.length ? Object.keys(rows[0]).length : 0, headers: rows.length ? Object.keys(rows[0]).slice(0, 120) : [] };
     this._log({ kind: 'file', name: name || 'dữ liệu', purpose: 'customers', rows: rows.length, ok: true, note: 'Thay toàn bộ tệp khách' });
     this.say('DW1', 'Đã nạp ' + fmt(rows.length) + ' khách từ "' + (name || 'dữ liệu') + '". Loại ' + fmt(sm.excluded) + ' khách CSAT mức 1–2 (BTC không ghi nhận). Còn ' + fmt(sm.eligible) + ' khách đủ điều kiện.', { kind: 'ok' });
@@ -1463,7 +1469,9 @@ td.note details[open] .clamp3{display:none}
       var res = await this.ad.llm(body), d = res.json || {};
       if (!res.ok) throw new Error('LLM lỗi ' + (res.status || '') + ': ' + String(res.text || (d.error && (d.error.message || d.error)) || '').slice(0, 160));
       var u = d.usage || { prompt_tokens: estIn, completion_tokens: 300 };
-      var cost = (u.prompt_tokens * c.priceIn + u.completion_tokens * c.priceOut) / 1e6;
+      /* chi phí thật nếu cổng BTC trả kèm (header hoặc usage.cost); không có thì tính theo đơn giá */
+      var real = res.cost != null ? +res.cost : u.cost != null ? +u.cost : u.total_cost != null ? +u.total_cost : NaN;
+      var cost = isFinite(real) && real >= 0 && real < 5 ? real : (u.prompt_tokens * c.priceIn + u.completion_tokens * c.priceOut) / 1e6;
       total += cost; usage.prompt_tokens += u.prompt_tokens; usage.completion_tokens += u.completion_tokens;
       L.calls++; L.inTok += u.prompt_tokens; L.outTok += u.completion_tokens;
       if (counted) { L.counted++; L.cost += cost; L.cTok = (L.cTok || 0) + u.prompt_tokens + u.completion_tokens; } else { L.practice++; L.practiceCost += cost; }
@@ -1781,8 +1789,9 @@ td.note details[open] .clamp3{display:none}
         this.S.lastAutoSync = now;
         try { await this.sync(); did.sync = true; this.evidence('DW8', 'auto_sync', null, {}); } catch (e) { this.say('DW8', 'Tự đồng bộ BTC lỗi: ' + e.message, { kind: 'warn' }); }
       }
-      // DW2 phân tích sâu (bật ở Cài đặt): trong giờ thi, 7:00–21:00, còn trong giới hạn số khách và trần USD riêng
-      if (c.deepOn && this.inContest() && work && !(c.dwOff && c.dwOff.DW2)) { try { var dr = await this.deepAnalyze(c.deepPerTick || 20); did.deep = dr.done; } catch (e) { did.deep = 0; } }
+      // DW2 phân tích sâu (bật ở Cài đặt): trong giờ thi, còn trong giới hạn số khách, trần USD riêng và mục tiêu credit
+      /* việc nền, không liên hệ khách: chạy cả ngoài 7:00–21:00 (trong giờ thi) */
+      if (c.deepOn && this.inContest() && !(c.dwOff && c.dwOff.DW2)) { try { var dr = await this.deepAnalyze(c.deepPerTick || 20); did.deep = dr.done; } catch (e) { did.deep = 0; } }
       // DW8 tra lại đơn chưa xác minh, cập nhật trạng thái đơn
       if (!this.S.lastOrderCheck || now - this.S.lastOrderCheck >= (c.orderRecheckMin || 30) * 60e3) { this.S.lastOrderCheck = now; try { did.orders = await this.recheckOrders(20); } catch (e) { this.say('DW8', 'Tra lại đơn lỗi: ' + e.message, { kind: 'warn' }); } }
       // DW5 soạn trước kịch bản cho khách sắp gọi (trong giờ thi, giờ làm việc, chưa chạm mức cảnh báo credit)
@@ -1834,7 +1843,10 @@ td.note details[open] .clamp3{display:none}
     var d = this.S.deep || {}, ids = Object.keys(d), lvl = { cao: 0, trung_binh: 0, thap: 0 }, agree = 0, self = this;
     ids.forEach(function (k) { lvl[d[k].lvl] = (lvl[d[k].lvl] || 0) + 1; var it = self.byId[k]; if (it && it.r.best === d[k].p) agree++; });
     var pool = this.items.filter(function (it) { return !it.r.excluded && it.r.best; }).length;
-    return { done: ids.length, pool: pool, cost: +(this.S.deepCost || 0).toFixed(4), lvl: lvl, agree: agree, on: !!this.S.cfg.deepOn, limit: this.S.cfg.deepLimit, budget: this.S.cfg.deepBudget };
+    var c = this.S.cfg, left = Math.max(0, Math.min(pool, c.deepLimit || 0) - ids.length), avg = ids.length ? (this.S.deepCost || 0) / ids.length : null, spent = this.creditSpent();
+    return { done: ids.length, pool: pool, cost: +(this.S.deepCost || 0).toFixed(4), lvl: lvl, agree: agree, on: !!c.deepOn, limit: c.deepLimit, budget: c.deepBudget,
+      target: c.deepTarget || 0, spent: spent, left: left, avg: avg, need: Math.max(0, (c.deepTarget || 0) - spent), estLeft: avg != null ? left * avg : null,
+      perMin: (c.deepPerTick || 40), etaMin: Math.ceil(left / Math.max(1, c.deepPerTick || 40)), reached: !!(c.deepTarget && spent >= c.deepTarget), last: this._deepLast || null };
   };
   P.deepAnalyze = async function (n) {
     var c = this.S.cfg, self = this; this._dwOn('DW2');
@@ -1842,25 +1854,36 @@ td.note details[open] .clamp3{display:none}
     var b = this.budgetState(); if (b.kill || b.hard) throw new Error('LLM đang dừng hoặc đã chạm trần credit');
     if (Object.keys(this.S.deep).length >= (c.deepLimit || 0)) throw new Error('Đã phân tích đủ ' + c.deepLimit + ' khách (giới hạn ở Cài đặt)');
     if (this.S.deepCost >= (c.deepBudget || 0)) throw new Error('Đã chạm trần ' + c.deepBudget + ' USD cho phân tích sâu (Cài đặt)');
+    if (c.deepTarget && this.creditSpent() >= c.deepTarget) throw new Error('Credit đã đạt mục tiêu $' + c.deepTarget + ': DW2 dừng phân tích sâu');
     /* chưa liên hệ, điểm cao trước; khách đã chọn vào đợt nhưng chưa gọi vẫn được phân tích */
     var todo = this.items.filter(function (it) { var x = self.S.cus[it.c.id]; return !it.r.excluded && it.r.best && !self.S.deep[it.c.id] && !(x && (x.contacts || OUTCOMES[x.status])); })
       .sort(function (a, b2) { return b2.r.top - a.r.top; }).slice(0, Math.min(n || 20, (c.deepLimit || 0) - Object.keys(this.S.deep).length));
-    var done = 0, err = null;
-    for (var i = 0; i < todo.length; i++) {
-      if (this.S.deepCost >= (c.deepBudget || 0)) break;
-      var it = todo[i], prof = H.promptProfile(it.c, it.r);
+    var done = 0, err = null, idx = 0, stop = false, nErr = 0;
+    /* chạy song song c.deepConc luồng (giới hạn 55 lượt/phút của BTC vẫn do server giữ) */
+    var one = async function (it) {
+      var prof = H.promptProfile(it.c, it.r);
       var msgs = [{ role: 'system', content: 'Bạn là DW Phân tích số của FPT Telecom Hà Nội. Đọc hồ sơ ẩn danh của 1 khách, chọn đúng 1 sản phẩm FPT nên chào trước, sản phẩm kèm theo nếu hợp, mức độ phù hợp, lý do dựa đúng dữ liệu, một câu mở lời tự nhiên cho sale và lưu ý cần tránh. Không bịa thông tin ngoài hồ sơ, không nêu giá, ưu đãi, con số cam kết, không nhắc nhà mạng khác.' }, { role: 'user', content: 'Hồ sơ khách (ẩn danh):\n' + prof }];
       try {
-        var r = await this.llm('DW2', 'phan_tich_sau', msgs, TOOL_DEEP, 600, it.c.id), a = r.args || {};
+        var r = await self.llm('DW2', 'phan_tich_sau', msgs, TOOL_DEEP, 600, it.c.id), a = r.args || {};
         var open = String(a.mo_loi || '').slice(0, 220), chk = H.compliance(open);
         var rec = { p: H.PRODUCTS[a.san_pham] ? a.san_pham : it.r.best, combo: H.PRODUCTS[a.kem_theo] ? a.kem_theo : null, lvl: DEEP_BOOST[a.muc_do] != null ? a.muc_do : 'trung_binh',
-          why: String(a.ly_do || '').slice(0, 200), open: chk.ok && !chk.issues.some(function (z) { return z.code === 'promo'; }) ? open : '', risk: String(a.luu_y || '').slice(0, 160), at: this.now(), cost: +r.cost.toFixed(6) };
-        if (!rec.open && open) this.S.viol.push({ t: this.now(), src: 'DW2', cus: it.c.id, issues: chk.issues, prevented: true });
-        this.S.deep[it.c.id] = rec; this.S.deepCost += r.cost; done++;
-        var x = this.S.cus[it.c.id]; if (x) { x.deep = rec; x.hist.push({ t: this.now(), who: 'DW2', what: 'Phân tích sâu: ' + H.PRODUCTS[rec.p].short + ', mức ' + rec.lvl.replace('_', ' ') }); }
-        this.evidence('DW2', 'deep_analyze', it.c.id, { product: rec.p, level: rec.lvl, cost: rec.cost });
-      } catch (e) { err = e.message; break; }
-    }
+          why: String(a.ly_do || '').slice(0, 200), open: chk.ok && !chk.issues.some(function (z) { return z.code === 'promo'; }) ? open : '', risk: String(a.luu_y || '').slice(0, 160), at: self.now(), cost: +r.cost.toFixed(6) };
+        if (!rec.open && open) self.S.viol.push({ t: self.now(), src: 'DW2', cus: it.c.id, issues: chk.issues, prevented: true });
+        self.S.deep[it.c.id] = rec; self.S.deepCost += r.cost; done++;
+        var x = self.S.cus[it.c.id]; if (x) { x.deep = rec; x.hist.push({ t: self.now(), who: 'DW2', what: 'Phân tích sâu: ' + H.PRODUCTS[rec.p].short + ', mức ' + rec.lvl.replace('_', ' ') }); }
+        self.evidence('DW2', 'deep_analyze', it.c.id, { product: rec.p, level: rec.lvl, cost: rec.cost });
+      } catch (e) { err = e.message; if (++nErr >= 3 || /trần|dừng|tạm dừng/i.test(err)) stop = true; }
+    };
+    var worker = async function () {
+      while (!stop && idx < todo.length) {
+        if (self.S.deepCost >= (c.deepBudget || 0) || (c.deepTarget && self.creditSpent() >= c.deepTarget) || self.budgetState().hard || self.S.cfg.kill) { stop = true; break; }
+        await one(todo[idx++]);
+      }
+    };
+    var conc = Math.max(1, Math.min(8, c.deepConc || 4)), ws = [];
+    for (var w = 0; w < conc; w++) ws.push(worker());
+    await Promise.all(ws);
+    this._deepLast = { t: this.now(), done: done, err: err };
     if (done) this.say('DW2', 'Phân tích sâu thêm ' + done + ' khách bằng LLM (tổng ' + Object.keys(this.S.deep).length + ', ' + (this.S.deepCost).toFixed(3) + ' USD). Kết quả dùng để xếp thứ tự chọn đợt và hiện cho sale.', { kind: 'info' });
     if (err && !done) throw new Error(err);
     this._save(); return { done: done, err: err, state: this.deepState() };
@@ -2533,6 +2556,64 @@ td.note details[open] .clamp3{display:none}
     this.evidence('human', 'credit_sync', null, { cost: cost, calls: calls, hub: this.S.llm.cost, by: by || null }); this._save();
     return this.budgetState();
   };
+  /* DW7 tự đồng bộ credit thật với cổng BTC qua API (mỗi 2 phút ở server). Không cần nhập tay; ô nhập tay vẫn giữ làm dự phòng. */
+  var PORTAL_RE = /^https:\/\/(api\.)?chungket\.aithucchien\.ftel\.info\//;
+  P.creditApiCfg = function (b, by) {
+    var ca = this.S.cfg.creditApi || (this.S.cfg.creditApi = {});
+    if ('url' in b) {
+      var u = String(b.url || '').trim();
+      if (u && !PORTAL_RE.test(u)) throw new Error('Chỉ nhận đường dẫn trên cổng BTC (https://api.chungket.aithucchien.ftel.info/... hoặc https://chungket.aithucchien.ftel.info/...): khóa đội không được gửi đi nơi khác');
+      if (u !== (ca.url || '')) { ca.url = u || null; ca.costKey = null; ca.callsKey = null; ca.fails = 0; }
+    }
+    if ('on' in b) ca.off = !b.on;
+    this.evidence('human', 'credit_api_cfg', null, { url: ca.url || null, on: !ca.off, by: by || null }); this._save();
+    return ca;
+  };
+  P.creditAuto = async function (o) {
+    o = o || {}; var c = this.S.cfg, ca = c.creditApi || (c.creditApi = {}), L = this.S.llm, now = this.now();
+    if (!this.ad.usage) return { ok: false, err: 'Không có API thống kê' };
+    if (ca.off && !o.force) return { skip: true };
+    if (!o.force && ca.fails >= 2 && ca.lastTry && now - ca.lastTry < 30 * 60e3) return { skip: true }; /* đang lỗi: thử lại sau 30 phút để không tốn lượt gọi 60/phút */
+    if (this._creditBusy) return { skip: true };
+    this._creditBusy = true; ca.lastTry = now;
+    try {
+      var r = await this.ad.usage({ rediscover: !!o.rediscover, hub: L.cost + (L.practiceCost || 0) });
+      if (r && r.tried) ca.tried = r.tried.slice(0, 40);
+      if (!r || !r.ok) {
+        ca.fails = (ca.fails || 0) + 1; ca.err = (r && (r.err || (r.status ? 'HTTP ' + r.status : ''))) || 'Không đọc được';
+        if (ca.fails === 2 || o.force) this.say('DW7', 'Chưa tự lấy được credit từ cổng BTC: ' + ca.err + '. Credit tính điểm tạm theo lần đồng bộ trước + Hub tự đo.', { kind: 'warn' });
+        this._save(); return { ok: false, err: ca.err, tried: ca.tried || [], spent: this.creditSpent() };
+      }
+      var prev = c.creditSync, cost = Math.round(+r.cost * 1e6) / 1e6, calls = r.calls != null ? Math.round(+r.calls) : null;
+      ca.url = r.url; ca.costKey = r.costKey || null; ca.callsKey = r.callsKey || null; ca.at = now; ca.cost = cost; ca.calls = calls;
+      /* credit trên cổng không bao giờ giảm: số giảm rõ rệt nghĩa là đọc nhầm trường -> không áp, báo người kiểm tra */
+      if (prev && prev.cost > 0 && cost < prev.cost * 0.95 - 0.0005) {
+        ca.fails = (ca.fails || 0) + 1; ca.err = 'Cổng trả $' + cost.toFixed(4) + ' (trường ' + (r.costKey || '?') + '), thấp hơn lần trước $' + Number(prev.cost).toFixed(4) + ': có thể đọc nhầm trường. Kiểm tra đường dẫn ở trang Credit.';
+        if (ca.fails === 1 || o.force) this.say('DW7', ca.err, { kind: 'warn' });
+        this._save(); return { ok: false, err: ca.err, spent: this.creditSpent() };
+      }
+      if (cost === 0 && L.cost > 0.001) { ca.err = 'Cổng trả $0 trong khi Hub đã đo $' + L.cost.toFixed(4) + ': chưa áp'; this._save(); return { ok: false, err: ca.err, spent: this.creditSpent() }; }
+      ca.fails = 0; ca.err = null;
+      var first = !prev || !prev.auto, step = !prev || cost - prev.cost >= 0.05;
+      c.creditSync = { cost: cost, calls: calls || 0, at: now, hubCost: L.cost, hubCalls: L.counted, by: 'DW7 tự động (API cổng BTC)', auto: true };
+      if (first) this.say('DW7', 'Đã kết nối API thống kê của cổng BTC: credit thật $' + cost.toFixed(4) + (calls != null ? ' · ' + fmt(calls) + ' lượt' : '') + '. Từ giờ tự đồng bộ 2 phút/lần, không cần nhập tay.', { kind: 'ok' });
+      else if (step) this.say('DW7', 'Credit thật trên cổng BTC: $' + cost.toFixed(4) + (calls != null ? ' · ' + fmt(calls) + ' lượt' : '') + '.', { kind: 'info' });
+      if (first || step || o.force) this.evidence('DW7', 'credit_auto', null, { cost: cost, calls: calls, hub: L.cost, url: String(r.url || '').replace(/^https?:\/\/[^/]+/, '') });
+      this._save();
+      return { ok: true, cost: cost, calls: calls, url: r.url, spent: this.creditSpent(), tier: this.budgetState().tier };
+    } finally { this._creditBusy = false; }
+  };
+  /* Xóa tệp dữ liệu BTC khỏi Hub (bộ nhớ; server xóa thêm file trên đĩa). Giữ nguyên đợt, khách đã giao, lịch sử liên hệ, credit. */
+  P.clearRows = function (by) {
+    var n = (this.rows || []).length;
+    this.rows = []; this.items = []; this.byId = {}; this._profRows = null; this._profData = null;
+    if (this.S.src) this.S.srcPrev = { name: this.S.src.name, rows: this.S.src.rows, at: this.S.src.at, cleared: this.now() };
+    this.S.src = null;
+    this._log({ kind: 'file', name: 'Xóa tệp dữ liệu BTC', purpose: 'customers', rows: n, ok: true, note: 'Xóa bởi ' + (by || '?') });
+    this.say('DW1', 'Đã xóa tệp dữ liệu BTC (' + fmt(n) + ' khách) khỏi Hub theo lệnh ' + (by || 'quản trị') + '. Đợt, khách đã giao và lịch sử liên hệ giữ nguyên. Tải file lên lại khi cần.', { kind: 'warn' });
+    this.evidence('human', 'clear_data', null, { rows: n, by: by || null }); this._save();
+    return { ok: true, cleared: n };
+  };
   P.kpi = function () {
     var all = Object.values(this.S.cus), k = { picked: all.length, phone: 0, msg: 0, called: 0, engaged: 0, agreed: 0, submitted: 0, leadOk: 0, leadNo: 0, orders: 0, ordersVerified: 0, btcOrder: 0, revenue: 0, revenueEst: 0, revenueWait: 0, paid: 0, complaints: 0 };
     var prices = this.S.cfg.prices;
@@ -2613,7 +2694,7 @@ td.note details[open] .clamp3{display:none}
     }
     var cfg = Object.assign({}, S.cfg);
     return {
-      mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, data: this.dataView(), summary: sm, top: top,
+      mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, srcPrev: S.srcPrev || null, data: this.dataView(), summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
       llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, deep: this.deepState(), board: this.leaderboard(), prod: this.productivity(),
       inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
@@ -2854,6 +2935,8 @@ td.note details[open] .clamp3{display:none}
       mail: async function (m) { await wait(40); var L = this.outbox || (this.outbox = []); L.push({ t: now(), to: m.to, subject: m.subject, text: m.text }); if (L.length > 50) L.shift(); return { ok: true, mock: true, id: 'mock-' + Math.floor(R() * 1e9) }; },
       submit: async function (phone) { await wait(80); subs[phone] = { phone: phone, status: R() < 0.93 ? 'lead' : 'not_lead', created_at: new Date(now()).toISOString() }; return { ok: true, status: 201, json: { phone: phone, status: 'checking' } }; },
       mockOrder: function (phone) { if (subs[phone]) { subs[phone].status = 'lead'; subs[phone].order_status = 'created'; subs[phone].ostep = 0; } },
+      /* giả lập API thống kê credit của cổng BTC: cổng tính cả lượt gọi thử nên cao hơn Hub tự đo một chút */
+      usage: async function (o) { await wait(60); var h = +(o && o.hub) || 0; return { ok: true, url: '(giả lập) /team/llm-usage', cost: +(h * 1.06 + 0.0021).toFixed(4), calls: Math.round(h / 0.0016) + 3, costKey: 'total_cost', callsKey: 'total_requests' }; },
       submissions: async function () { await wait(80); var ST = ['created', 'paid', 'deployment_ticket', 'appointment', 'activated']; Object.keys(subs).forEach(function (k) { var x = subs[k]; if (x.order_status && x.ostep < 4 && R() < 0.6) { x.ostep++; x.order_status = ST[x.ostep]; } }); return { ok: true, status: 200, json: { items: Object.keys(subs).map(function (k) { return subs[k]; }), total: Object.keys(subs).length } }; }
     };
   }
@@ -3130,6 +3213,7 @@ td.note details[open] .clamp3{display:none}
   function dmy(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
   /* dd/mm/yyyy hh:mm:ss theo giờ máy */
   function dmyhms(t) { var d = new Date(t), p = function (n) { return ('0' + n).slice(-2); }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function ENV_URL(ca) { return ca && ca.url && !/^\(/.test(ca.url) ? ca.url : ''; }
   function chip(t, tone) { return '<span class="chip ' + (tone || '') + '">' + esc(t) + '</span>'; }
   var PTONE = { FPT_PLAY: 'blue', CAMERA: 'green', WIFI7: 'orange', GIU_CHAN: 'violet', INTERNET: 'info' };
   function pchip(k) { return k ? chip(H.PRODUCTS[k].short, PTONE[k]) : ''; }
@@ -3256,6 +3340,8 @@ td.note details[open] .clamp3{display:none}
       case 'data/source': return b.del ? E.delSource(b.del, H.acc(UI.me)) : b.run ? E.runSource(b.run) : E.saveSource(b, H.acc(UI.me));
       case 'data/ingest': return E.ingest(H.parseDelimited(b.text), b.purpose === 'orders' ? 'orders' : b.purpose === 'leads' ? 'leads' : 'customers', b.name || 'Nhập tay · ' + H.acc(UI.me), { kind: 'manual' });
       case 'data/cus360': return E.recheck360();
+      case 'credit/auto': if ('url' in b || 'on' in b) E.creditApiCfg(b, H.acc(UI.me)); if ('on' in b && !b.on) return { ok: true, off: true }; return E.creditAuto({ rediscover: !!b.rediscover, force: true });
+      case 'data/clear': return E.clearRows(H.acc(UI.me));
       case 'order/paid': return E.markPaid(b.id, b.order, b.paid, H.acc(UI.me));
     }
     throw new Error('Không hỗ trợ ' + name);
@@ -3572,8 +3658,10 @@ td.note details[open] .clamp3{display:none}
     var sm = V.summary, c = V.cfg;
     var up = API.server ? '<label class="btn pri" style="cursor:pointer">Tải file .xlsx/.csv của BTC<input type="file" accept=".xlsx,.csv" data-act="upload" class="sr"></label>' : '';
     var synth = '<span class="row"><label class="sr" for="synthN">Số khách giả lập</label><select id="synthN" class="inp" style="width:auto">' + [2000, 5000, 20000].map(function (n) { return '<option value="' + n + '"' + (n === 5000 ? ' selected' : '') + '>' + fmt(n) + ' khách</option>'; }).join('') + '</select>' + bb('synth', 'Sinh dữ liệu giả lập', '', 'data-act="synth"') + '</span>';
-    var head = '<div class="page-h"><div><h2>Dữ liệu và phân tích (DW1, DW2)</h2><p>Dữ liệu chỉ nằm trên máy của đội. LLM không nhận họ tên, số điện thoại, giới tính, nhóm tuổi. DW2 chấm điểm bằng luật nghiệp vụ, không tốn credit.</p></div><span class="sp"></span><div class="row">' + up + synth + '</div></div>';
-    if (!sm) return head + '<div class="empty">Chưa có dữ liệu.</div>';
+    var clr = sm && can(V, 'data') ? bb('clrdata', 'Xóa tệp dữ liệu', 'ghost', 'data-act="clrdata"') : '';
+    var head = '<div class="page-h"><div><h2>Dữ liệu và phân tích (DW1, DW2)</h2><p>Tệp dữ liệu BTC chỉ giữ trong bộ nhớ của Hub, <b>không lưu xuống ổ đĩa</b>; khởi động lại Hub thì tải file lên lại. LLM không nhận họ tên, số điện thoại, giới tính, nhóm tuổi. DW2 chấm điểm bằng luật nghiệp vụ, không tốn credit.</p></div><span class="sp"></span><div class="row">' + up + clr + synth + '</div></div>';
+    var sp = V.srcPrev;
+    if (!sm) return head + '<div class="empty">' + (sp ? 'Tệp dữ liệu BTC không lưu trên ổ đĩa' + (sp.cleared ? ' và đã được xóa lúc ' + dmyhms(sp.cleared) : ', Hub vừa khởi động lại') + '. Lần trước: "' + esc(sp.name || '') + '", ' + fmt(sp.rows || 0) + ' khách. Bấm <b>Tải file .xlsx/.csv của BTC</b> để nạp lại. Đợt, khách đã giao và lịch sử liên hệ vẫn giữ nguyên.' : 'Chưa có dữ liệu.') + '</div>';
     var tot = Math.max(1, sm.eligible), bars = H.PRODUCT_KEYS.map(function (k) { var n = sm.byBest[k] || 0; return '<div class="hb"><span>' + H.PRODUCTS[k].short + '</span><span class="t"><i class="c-' + k + '" style="width:' + (n / tot * 100) + '%"></i></span><b class="num">' + fmt(n) + '</b></div>'; }).join('');
     var any = H.PRODUCT_KEYS.map(function (k) { var n = sm.byAny[k] || 0; return '<div class="hb"><span>' + H.PRODUCTS[k].short + '</span><span class="t"><i class="c-' + k + '" style="width:' + (n / Math.max(1, sm.total) * 100) + '%;opacity:.55"></i></span><b class="num">' + fmt(n) + '</b></div>'; }).join('');
     var hm = Math.max.apply(null, sm.hist.concat([1])), hist = '<div style="display:flex;gap:8px;align-items:flex-end;height:120px">' + sm.hist.map(function (n, i) { return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><span class="small">' + fmt(n) + '</span><i style="display:block;width:100%;height:' + Math.max(2, n / hm * 80) + '%;background:var(--orange);border-radius:6px 6px 0 0;opacity:' + (0.35 + i * 0.16) + '"></i><span class="small muted">' + (i * 20) + '–' + (i * 20 + 19) + '</span></div>'; }).join('') + '</div>';
@@ -3784,7 +3872,30 @@ td.note details[open] .clamp3{display:none}
     var rows = V.dw.map(function (d) { var x = L.byDw[d.id]; if (!x) return ''; return '<tr><td><b>' + d.id + '</b> ' + esc(d.name) + '</td><td class="num">' + fmt(x.calls) + '</td><td class="num">' + fmt(x.tok) + '</td><td class="num">' + fmt(x.retry || 0) + '</td><td class="num">' + usd(x.cost, 4) + '</td><td class="num">' + usd(x.cost / Math.max(1, x.calls), 4) + '</td></tr>'; }).join('') || '<tr><td colspan="6" class="muted">Chưa có lượt gọi LLM.</td></tr>';
     return '<div class="page-h"><div><h2>Credit và ngân sách (DW7)</h2><p>Đơn giá BTC: ' + String(V.cfg.priceIn).replace('.', ',') + ' USD/1 triệu token vào, ' + String(V.cfg.priceOut).replace('.', ',') + ' USD/1 triệu token ra (gồm token "suy nghĩ"); chỉnh ở Cài đặt khi BTC đổi giá. Ngoài giờ thi, lượt gọi là gọi thử, không tính credit.</p></div></div>' +
       '<div class="grid g4">' + kpi('Credit tính điểm', usd(b.spent, 3), fmt(L.counted) + ' lượt trong giờ thi', b.hard ? 'bad' : '') + kpi('Bậc credit', b.tier + '/3', b.tier < 3 ? 'Cần ' + usd(Math.max(0, [2, 5, 10, 10][b.tier] - b.spent)) + ' nữa để lên bậc' : 'Đã mở trần 50 điểm', 'hl') + kpi('Credit mỗi lead', k.lead ? usd(k.costPerLead, 3) : '–', 'E1 = lead ÷ USD = ' + (b.spent ? (k.lead / b.spent).toFixed(2) : '–')) + kpi('Credit mỗi đơn', k.orders ? usd(k.costPerOrder, 3) : '–', 'E2 = đơn ÷ USD = ' + (b.spent ? (k.orders / b.spent).toFixed(3) : '–')) + '</div>' +
-      (function () { var cs = V.cfg.creditSync; return '<div class="card" style="margin-top:14px"><h3>Đồng bộ credit với cổng BTC</h3><p class="small muted" style="margin:0 0 8px">Cổng BTC (chungket.aithucchien.ftel.info → Kết quả &amp; gửi số → Sử dụng LLM) tính mọi lượt gọi bằng khóa đội, kể cả lúc Hub cập nhật, khởi động lại hay chạy ở máy khác. Nhập số trên cổng để Hub tính bậc credit đúng; từ đó Hub cộng tiếp phần tự đo.</p><div class="row"><label class="field" style="width:170px"><span>Chi phí trên cổng (USD)</span><input id="csCost" inputmode="decimal" placeholder="vd 0.2444" value=""></label><label class="field" style="width:150px"><span>Lượt gọi trên cổng</span><input id="csCalls" type="number" min="0" placeholder="vd 873" value=""></label>' + (can(V, 'budget') ? bb('csync', 'Đồng bộ', 'pri', 'data-act="csync"') : '') + '</div><p class="small" style="margin:6px 0 0">' + (cs ? 'Lần đồng bộ ' + dmyhms(cs.at) + (cs.by ? ' bởi ' + esc(cs.by) : '') + ': cổng $' + Number(cs.cost).toFixed(4) + ' · Hub tự đo lúc đó $' + Number(cs.hubCost || 0).toFixed(4) + ' · <b>credit tính điểm hiện tại ' + usd(b.spent, 4) + '</b>' : '<b>Chưa đồng bộ:</b> Hub đang dùng số tự đo ' + usd(b.spent, 4) + '.') + '</p></div>'; })() +
+      (function () {
+        var cs = V.cfg.creditSync, ca = V.cfg.creditApi || {}, canB = can(V, 'budget'), live = V.mode && V.mode.llm === 'live' || !API.server;
+        var st = ca.off ? chip('Đang tắt', 'gray') : ca.at && !ca.err ? chip('Đã kết nối', 'ok') : ca.err ? chip('Lỗi', 'bad') : chip('Đang dò', 'warn');
+        var path = ca.url ? String(ca.url).replace(/^https?:\/\/[^/]+/, '') : '';
+        var info = ca.at ? 'Lần lấy gần nhất ' + dmyhms(ca.at) + ': cổng <b>$' + Number(ca.cost).toFixed(4) + '</b>' + (ca.calls != null ? ' · ' + fmt(ca.calls) + ' lượt' : '') + ' · API <span class="mono">' + esc(path) + '</span>' + (ca.costKey ? ' · trường <span class="mono">' + esc(ca.costKey) + '</span>' : '') : 'Chưa lấy được số từ cổng.';
+        var tried = !ca.at && ca.tried && ca.tried.length ? '<details style="margin-top:6px"><summary class="small">Đã dò ' + ca.tried.length + ' đường dẫn</summary><p class="small mono" style="margin:4px 0 0">' + ca.tried.map(function (x) { return esc(x.path) + ' → ' + (x.status || 'không kết nối'); }).join('<br>') + '</p></details>' : '';
+        return '<div class="card" style="margin-top:14px"><h3>Credit thật từ cổng BTC (tự động)<span class="sp"></span>' + st + '</h3>' +
+          '<p class="small muted" style="margin:0 0 8px">DW7 gọi API thống kê của cổng BTC bằng khóa đội <b>2 phút/lần</b> và lấy số credit thật (cổng tính mọi lượt gọi bằng khóa đội). Không cần nhập tay. Giữa 2 lần lấy, Hub cộng phần tự đo.' + (live ? '' : ' <b>LLM đang giả lập: chuyển LLM sang Thật ở Cài đặt để lấy số thật.</b>') + '</p>' +
+          '<p class="small" style="margin:0">' + info + '</p>' + (ca.err ? '<p class="small" style="margin:4px 0 0;color:var(--bad)">' + esc(ca.err) + '</p>' : '') + tried +
+          (canB ? '<div class="row" style="margin-top:10px">' + bb('cauto', 'Lấy ngay', 'pri', 'data-act="cauto"') + bb('cdisc', 'Dò lại API', '', 'data-act="cauto" data-v="re"') + bb('ctog', ca.off ? 'Bật tự đồng bộ' : 'Tắt tự đồng bộ', 'ghost', 'data-act="ctog" data-v="' + (ca.off ? '1' : '0') + '"') + '</div>' +
+            '<details style="margin-top:10px"' + (ca.err && !ca.at ? ' open' : '') + '><summary class="small"><b>Hub không tự dò ra API?</b> Dán đường dẫn API của cổng</summary><p class="small muted" style="margin:6px 0">Trên máy đã đăng nhập cổng BTC: mở trang <b>Kết quả &amp; gửi số → Sử dụng LLM</b>, bấm F12 → tab <b>Network</b> → chọn <b>Fetch/XHR</b> → F5. Bấm vào dòng có số chi phí (ví dụ 0.2494), sao chép <b>Request URL</b> (chỉ đường dẫn, không chép token) rồi dán vào đây. Chỉ nhận đường dẫn trên cổng BTC.</p><div class="row"><label class="field" style="flex:1;min-width:240px"><span>Đường dẫn API thống kê</span><input id="caUrl" placeholder="https://api.chungket.aithucchien.ftel.info/api/…" value="' + esc(ENV_URL(ca)) + '"></label>' + bb('caurl', 'Lưu và lấy số', '', 'data-act="caurl"') + '</div></details>' : '') +
+          '<details style="margin-top:10px"><summary class="small">Nhập tay (dự phòng khi API cổng lỗi)</summary><div style="margin-top:6px"><div class="row"><label class="field" style="width:170px"><span>Chi phí trên cổng (USD)</span><input id="csCost" inputmode="decimal" placeholder="vd 0.2444" value=""></label><label class="field" style="width:150px"><span>Lượt gọi trên cổng</span><input id="csCalls" type="number" min="0" placeholder="vd 873" value=""></label>' + (canB ? bb('csync', 'Đồng bộ', 'pri', 'data-act="csync"') : '') + '</div><p class="small" style="margin:6px 0 0">' + (cs ? 'Lần đồng bộ ' + dmyhms(cs.at) + (cs.by ? ' bởi ' + esc(cs.by) : '') + ': cổng $' + Number(cs.cost).toFixed(4) + ' · Hub tự đo lúc đó $' + Number(cs.hubCost || 0).toFixed(4) : '<b>Chưa đồng bộ:</b> Hub đang dùng số tự đo.') + ' · <b>credit tính điểm hiện tại ' + usd(b.spent, 4) + '</b></p></div></details></div>';
+      })() +
+      (function () {
+        var d = V.deep; if (!d) return '';
+        var canC = can(V, 'config'), need = d.need, est = d.estLeft, enough = est != null ? est >= need : null;
+        var line = d.reached ? '<b>Đã đạt mục tiêu ' + usd(d.target, 2) + '.</b> DW2 tự dừng.' :
+          'Còn thiếu <b>' + usd(need, 2) + '</b> tới mục tiêu ' + usd(d.target, 2) + '. Còn <b>' + fmt(d.left) + '</b> khách đủ điều kiện chưa phân tích' + (d.avg != null ? ' · chi phí thật trung bình ' + usd(d.avg, 5) + '/khách → phân tích hết ≈ <b>' + usd(est, 2) + '</b>' + (enough ? ' (đủ để đạt mục tiêu)' : ' (<b>chưa đủ</b>: cần thêm việc AI thật khác, xem dưới)') : ' · chạy thử vài phút để đo chi phí thật mỗi khách') + ' · tốc độ ' + fmt(d.perMin) + ' khách/phút, hết tệp sau khoảng ' + fmt(d.etaMin) + ' phút.';
+        return '<div class="card" style="margin-top:14px"><h3>Đạt bậc credit bằng việc AI thật (DW2 phân tích sâu)<span class="sp"></span>' + chip(d.on ? (d.reached ? 'Đã đạt mục tiêu' : 'Đang chạy') : 'Đang tắt', d.on ? 'ok' : 'gray') + '</h3>' +
+          '<p class="small muted" style="margin:0 0 8px">Guideline IV.2.F cấm gọi AI không phục vụ việc thật để vượt bậc (BTC kiểm tra log, vi phạm = 0 điểm credit). Vì vậy Hub chỉ tiêu credit vào việc có dùng: DW2 đọc hồ sơ ẩn danh <b>từng khách đủ điều kiện</b>, chọn sản phẩm, mức phù hợp, câu mở lời; kết quả xếp thứ tự đợt, hiện cho sale, đưa vào tin Zalo, kịch bản. Mỗi lượt có log minh chứng. Chạy song song, cả ngoài giờ hành chính (không liên hệ khách), tự dừng khi credit đạt mục tiêu.</p>' +
+          '<p class="small" style="margin:0">' + (V.summary ? line : '<b>Chưa nạp tệp dữ liệu BTC:</b> tải file ở trang Dữ liệu thì DW2 mới chạy được.') + (d.last && d.last.err ? '<br><span style="color:var(--bad)">Lỗi gần nhất: ' + esc(d.last.err) + '</span>' : '') + '</p>' +
+          (canC ? '<div class="row" style="margin-top:10px"><label class="field" style="width:170px"><span>Dừng khi credit đạt (USD)</span><input id="dtTarget" type="number" min="0" step="0.1" value="' + d.target + '"></label>' + bb('deepgo', d.on ? 'Lưu mục tiêu' : 'Bật DW2 tới mục tiêu', 'pri', 'data-act="deepgo" data-v="1"') + (d.on ? bb('deepstop', 'Tắt', 'ghost', 'data-act="deepgo" data-v="0"') : '') + '</div>' : '') +
+          '<p class="small muted" style="margin:8px 0 0">Bậc cao hơn không luôn có lợi: E2 = đơn ÷ USD giảm khi tiêu thêm. Xem <b>Bảng điểm BTC → So sánh bậc 2 và bậc 3</b> trước khi đặt mục tiêu 10.</p></div>';
+      })() +
       '<div class="card" style="margin-top:14px"><h3>Trần ngân sách và công tắc dừng</h3>' + gauge(b) +
       '<div class="row" style="margin-top:6px"><label class="field" style="width:150px"><span>Trần (USD)</span><input id="bud" type="number" min="1" step="0.5" value="' + V.cfg.budget + '"></label><label class="field" style="width:150px"><span>Cảnh báo tại</span><select id="soft">' + [0.7, 0.8, 0.9].map(function (x) { return '<option value="' + x + '"' + (V.cfg.softPct === x ? ' selected' : '') + '>' + pct(x) + '</option>'; }).join('') + '</select></label>' + bb('bud', 'Lưu trần', '', 'data-act="budget" style="align-self:flex-end"') + '<span class="sp"></span>' + (b.kill ? bb('kill', 'Mở lại LLM', 'pri', 'data-act="kill" data-v="0" style="align-self:flex-end"') : bb('kill', 'DỪNG mọi lượt gọi LLM', 'danger', 'data-act="kill" data-v="1" style="align-self:flex-end"')) + '</div></div>' +
       '<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Chi phí theo Digital Worker</h3><div class="tbl-wrap"><table><thead><tr><th>DW</th><th class="num">Lượt</th><th class="num">Token</th><th class="num">Thử lại</th><th class="num">Chi phí</th><th class="num">Mỗi lượt</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="small muted">Tổng: ' + fmt(L.calls) + ' lượt (' + fmt(L.practice) + ' gọi thử, ' + usd(L.practiceCost, 3) + ' không tính) · ' + fmt(L.blocked) + ' lượt bị DW7 chặn.</p></div>' +
@@ -3907,7 +4018,7 @@ td.note details[open] .clamp3{display:none}
       sopCard(V, c) +
       '<div class="card" style="margin-top:14px"><h3>Vận hành</h3><div class="grid g3"><label class="field"><span>Gửi số lên BTC khi</span><select id="submitPolicy"><option value="engaged"' + (c.submitPolicy === 'engaged' ? ' selected' : '') + '>Khách quan tâm hoặc đồng ý (giữ tỷ lệ chuyển đổi cao)</option><option value="engaged_callback"' + (c.submitPolicy === 'engaged_callback' ? ' selected' : '') + '>Quan tâm, đồng ý hoặc hẹn gọi lại (thêm lead, vẫn an toàn)</option><option value="all_contacted"' + (c.submitPolicy === 'all_contacted' ? ' selected' : '') + '>Mọi khách nghe máy, trừ khiếu nại (nhiều lead nhất, rủi ro lead giả)</option></select></label><label class="field"><span>SLA gọi sau khi giao (phút)</span><input id="slaMin" type="number" min="5" value="' + c.slaMin + '"></label><label class="field"><span>Liên hệ tối đa/khách/ngày</span><input id="maxPerDay" type="number" min="1" max="2" value="' + c.maxPerDay + '"></label>' +
         '<label class="field"><span>Tự động hóa toàn trình</span><select id="autoFlow"><option value="1"' + (c.autoFlow ? ' selected' : '') + '>Bật: DW tự nối các chặng</option><option value="0"' + (c.autoFlow ? '' : ' selected') + '>Tắt: bấm tay từng chặng</option></select></label><label class="field"><span>Email thông tin khách khi giao</span><select id="mailOn"><option value="1"' + (c.mailOn ? ' selected' : '') + '>Bật: DW6 gửi email cho nhân viên được giao</option><option value="0"' + (c.mailOn ? '' : ' selected') + '>Tắt: chỉ hiện ở Bàn chốt đơn</option></select></label><label class="field"><span>Lô giao mỗi người (khách chưa gọi)</span><input id="batchPerSale" type="number" min="1" max="30" value="' + (c.batchPerSale || 6) + '"></label><label class="field"><span>Trong lô: tối đa lead ngoài (còn lại dành tệp BTC)</span><input id="extSlots" type="number" min="0" max="30" value="' + (c.extSlots == null ? 2 : c.extSlots) + '"></label><label class="field"><span>DW5 soạn sẵn kịch bản (khách/người)</span><input id="scriptAhead" type="number" min="0" max="5" value="' + (c.scriptAhead == null ? 2 : c.scriptAhead) + '"></label>' +
-        '<label class="field"><span>DW2 phân tích sâu tự chạy</span><select id="deepOn"><option value="1"' + (c.deepOn ? ' selected' : '') + '>Bật</option><option value="0"' + (c.deepOn ? '' : ' selected') + '>Tắt</option></select></label><label class="field"><span>Phân tích sâu: số khách tối đa</span><input id="deepLimit" type="number" min="0" max="20000" step="100" value="' + (c.deepLimit || 0) + '"></label><label class="field"><span>Phân tích sâu: trần USD riêng</span><input id="deepBudget" type="number" min="0" step="0.5" value="' + (c.deepBudget || 0) + '"></label></div>' +
+        '<label class="field"><span>DW2 phân tích sâu tự chạy</span><select id="deepOn"><option value="1"' + (c.deepOn ? ' selected' : '') + '>Bật</option><option value="0"' + (c.deepOn ? '' : ' selected') + '>Tắt</option></select></label><label class="field"><span>Phân tích sâu: số khách tối đa</span><input id="deepLimit" type="number" min="0" max="20000" step="100" value="' + (c.deepLimit || 0) + '"></label><label class="field"><span>Phân tích sâu: trần USD riêng</span><input id="deepBudget" type="number" min="0" step="0.5" value="' + (c.deepBudget || 0) + '"></label><label class="field"><span>Phân tích sâu: dừng khi credit đạt (USD)</span><input id="deepTarget" type="number" min="0" step="0.1" value="' + (c.deepTarget || 0) + '"></label><label class="field"><span>Phân tích sâu: khách mỗi phút / số luồng</span><span class="row" style="gap:6px"><input id="deepPerTick" type="number" min="5" max="50" style="width:80px" value="' + (c.deepPerTick || 40) + '"><input id="deepConc" type="number" min="1" max="8" style="width:70px" value="' + (c.deepConc || 4) + '"></span></label></div>' +
         '<p class="small muted" style="margin:8px 0 0">Khi bật: có đợt mới thì DW3 tự soạn; đủ mẫu được duyệt thì DW6 tự giao sale (và DW4 gửi Zalo nếu đã có OA); DW5 soạn sẵn kịch bản cho khách sắp gọi; DW8 tự đồng bộ BTC 15 phút/lần; đợt đang gọi xử lý ≥ 70% thì DW2 tự mở đợt mới (7:00–19:00). Người giữ 3 việc: duyệt mẫu, gọi điện, nhập mã đơn.</p>' +
       '<h3 style="margin-top:14px">Đơn giá LLM của BTC (USD cho 1 triệu token)</h3><div class="grid g4"><label class="field"><span>Token vào</span><input id="priceIn" type="number" min="0" step="0.0001" value="' + c.priceIn + '"></label><label class="field"><span>Token ra</span><input id="priceOut" type="number" min="0" step="0.01" value="' + c.priceOut + '"></label></div>' +
       '<h3 style="margin-top:14px">Bộ lọc DW1,2 (VanTh2): áp dụng theo file bộ lọc của đội</h3><div class="grid g3">' + [['biz', 'Loại tổ chức, hộ kinh doanh', 'CUS_TYPE: tránh khách đặc biệt'], ['payStop', 'Loại khách ngưng vì lý do thanh toán', 'CON_NET_STATUS, CON_FPLAY_STATUS'], ['drop', 'Loại khách rời phiên cao khỏi bán thêm', 'NET_SESSION_DROP_FREQ = Rời phiên cao']].map(function (f) { var imp = V.summary && V.summary.filterImpact ? V.summary.filterImpact[f[0]] : null; return '<label class="field" style="flex-direction:row;gap:8px;align-items:flex-start"><input type="checkbox" id="flt_' + f[0] + '"' + (c.filters && c.filters[f[0]] ? ' checked' : '') + ' style="margin-top:3px"><span><b>' + f[1] + '</b><br><span class="small muted">' + f[2] + (imp != null ? ' · ảnh hưởng ' + fmt(imp) + ' khách' : '') + '</span></span></label>'; }).join('') + '</div>' +
@@ -4343,8 +4454,13 @@ td.note details[open] .clamp3{display:none}
       var c = V.cfg, prices = {}, bl = Object.assign({}, c.baseline);
       H.PRODUCT_KEYS.forEach(function (p) { prices[p] = +$('#pr_' + p).value || 0; });
       ['analyzeMinPer1000', 'writeMinPerMsg', 'scriptMinPerCus', 'salaryPerHour'].forEach(function (f) { bl[f] = +$('#bl_' + f).value || 0; });
-      return act('cfg', function () { return call('settings', { sopEmail: $('#sopEmail').value.trim(), zaloPageId: $('#zaloPageId').value.trim(), fbPageId: $('#fbPageId').value.trim(), submitPolicy: $('#submitPolicy').value, slaMin: +$('#slaMin').value, maxPerDay: +$('#maxPerDay').value, autoFlow: $('#autoFlow').value === '1', mailOn: $('#mailOn').value === '1', deepOn: $('#deepOn').value === '1', deepLimit: Math.max(0, +$('#deepLimit').value || 0), deepBudget: Math.max(0, +$('#deepBudget').value || 0), hubUrl: ($('#hubUrl') ? $('#hubUrl').value.trim() : c.hubUrl || ''), batchPerSale: Math.max(1, +$('#batchPerSale').value || 6), extSlots: Math.max(0, $('#extSlots') ? +$('#extSlots').value : 2), scriptAhead: Math.max(0, Math.min(5, +$('#scriptAhead').value || 0)), prices: prices, priceIn: Math.max(0, +$('#priceIn').value || 0), priceOut: Math.max(0, +$('#priceOut').value || 0), filters: { biz: $('#flt_biz').checked, payStop: $('#flt_payStop').checked, drop: $('#flt_drop').checked }, baseline: bl }); }, 'Đã lưu cài đặt');
+      return act('cfg', function () { return call('settings', { sopEmail: $('#sopEmail').value.trim(), zaloPageId: $('#zaloPageId').value.trim(), fbPageId: $('#fbPageId').value.trim(), submitPolicy: $('#submitPolicy').value, slaMin: +$('#slaMin').value, maxPerDay: +$('#maxPerDay').value, autoFlow: $('#autoFlow').value === '1', mailOn: $('#mailOn').value === '1', deepOn: $('#deepOn').value === '1', deepLimit: Math.max(0, +$('#deepLimit').value || 0), deepBudget: Math.max(0, +$('#deepBudget').value || 0), deepTarget: Math.max(0, +$('#deepTarget').value || 0), deepPerTick: Math.max(5, Math.min(50, +$('#deepPerTick').value || 40)), deepConc: Math.max(1, Math.min(8, +$('#deepConc').value || 4)), hubUrl: ($('#hubUrl') ? $('#hubUrl').value.trim() : c.hubUrl || ''), batchPerSale: Math.max(1, +$('#batchPerSale').value || 6), extSlots: Math.max(0, $('#extSlots') ? +$('#extSlots').value : 2), scriptAhead: Math.max(0, Math.min(5, +$('#scriptAhead').value || 0)), prices: prices, priceIn: Math.max(0, +$('#priceIn').value || 0), priceOut: Math.max(0, +$('#priceOut').value || 0), filters: { biz: $('#flt_biz').checked, payStop: $('#flt_payStop').checked, drop: $('#flt_drop').checked }, baseline: bl }); }, 'Đã lưu cài đặt');
     }
+    if (k === 'deepgo') { var onD = a.getAttribute('data-v') === '1', tg = +(($('#dtTarget') || {}).value || 0); return act(onD ? 'deepgo' : 'deepstop', function () { return call('settings', onD ? { deepOn: true, deepTarget: tg } : { deepOn: false }); }, onD ? 'DW2 phân tích sâu chạy tới khi credit đạt $' + tg : 'Đã tắt DW2 phân tích sâu'); }
+    if (k === 'cauto') { var re = a.getAttribute('data-v') === 're'; return act(re ? 'cdisc' : 'cauto', function () { return call('credit/auto', { rediscover: re }); }, function (r) { if (!r.ok) throw new Error(r.err || 'Chưa lấy được số từ cổng'); return 'Credit thật trên cổng: $' + Number(r.cost).toFixed(4) + (r.calls != null ? ' · ' + fmt(r.calls) + ' lượt' : ''); }); }
+    if (k === 'ctog') { var onA = a.getAttribute('data-v') === '1'; return act('ctog', function () { return call('credit/auto', { on: onA }); }, onA ? 'Đã bật tự đồng bộ credit' : 'Đã tắt tự đồng bộ credit'); }
+    if (k === 'caurl') return act('caurl', function () { return call('credit/auto', { url: $('#caUrl').value.trim() }); }, function (r) { if (!r.ok) throw new Error(r.err || 'Đường dẫn chưa trả số chi phí'); return 'Đã kết nối: credit thật $' + Number(r.cost).toFixed(4); });
+    if (k === 'clrdata') { if (prompt('Xóa tệp dữ liệu BTC khỏi Hub (bộ nhớ và ổ đĩa)? Đợt, khách đã giao, lịch sử liên hệ, credit giữ nguyên. Gõ XOA để xác nhận') !== 'XOA') return; return act('clrdata', function () { return call('data/clear', {}); }, function (r) { return 'Đã xóa tệp dữ liệu BTC (' + fmt(r.cleared) + ' khách). Tải file lên lại khi cần.'; }); }
     if (k === 'csync') return act('csync', function () { return call('credit/sync', { cost: $('#csCost').value.trim(), calls: $('#csCalls').value.trim() }); }, function (r) { return 'Đã đồng bộ: credit tính điểm ' + usd(r.spent, 4); });
     if (k === 'mailmode') return act('mailmode', function () { return call('mail/mode', { mail: $('#mMail').value }); }, 'Đã đổi chế độ email');
     if (k === 'mailtest') { var tto = $('#mailTestTo').value.trim(); return act('mailtest', function () { return call('mail/test', { to: tto }); }, function (r) { return 'Đã gửi thử tới ' + r.to + (r.mock ? ' (giả lập, không gửi thật)' : ''); }); }
@@ -4503,7 +4619,7 @@ td.note details[open] .clamp3{display:none}
     var hv = location.hash.slice(1);
     if (fresh || !TITLE[hv] || !canView(UI.V, UI.view)) { UI.view = fresh || !TITLE[hv] || !canView(UI.V, hv) ? homeView(UI.V) : hv; try { history.replaceState(null, '', '#' + UI.view); } catch (e) {} render(); }
     welcome();
-    if (!started) { started = true; setInterval(function () { if (!document.hidden && UI.me) { if (API.server || UI.view === 'kien-truc') refresh(false); else if (++tick % 6 === 0) { var cd = $('#cd'); if (cd) cd.textContent = countdown(); if (tick % 12 === 0 && API.E && API.E.S.cfg.autoFlow) API.E.autoTick().then(function (d) { if (d && (d.refill || d.scripts || d.wave)) refresh(false); }, function () {}); } } }, 5000); window.addEventListener('resize', function () { clearTimeout(ARCH.rz); ARCH.rz = setTimeout(archWire, 150); }); }
+    if (!started) { started = true; setInterval(function () { if (!document.hidden && UI.me) { if (API.server || UI.view === 'kien-truc') refresh(false); else if (++tick % 6 === 0) { var cd = $('#cd'); if (cd) cd.textContent = countdown(); if (tick % 24 === 0 && API.E) API.E.creditAuto().catch(function () {}); if (tick % 12 === 0 && API.E && API.E.S.cfg.autoFlow) API.E.autoTick().then(function (d) { if (d && (d.refill || d.scripts || d.wave)) refresh(false); }, function () {}); } } }, 5000); window.addEventListener('resize', function () { clearTimeout(ARCH.rz); ARCH.rz = setTimeout(archWire, 150); }); }
   }
 
   /* khởi động */

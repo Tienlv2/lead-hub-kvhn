@@ -105,6 +105,8 @@
       mail: async function (m) { await wait(40); var L = this.outbox || (this.outbox = []); L.push({ t: now(), to: m.to, subject: m.subject, text: m.text }); if (L.length > 50) L.shift(); return { ok: true, mock: true, id: 'mock-' + Math.floor(R() * 1e9) }; },
       submit: async function (phone) { await wait(80); subs[phone] = { phone: phone, status: R() < 0.93 ? 'lead' : 'not_lead', created_at: new Date(now()).toISOString() }; return { ok: true, status: 201, json: { phone: phone, status: 'checking' } }; },
       mockOrder: function (phone) { if (subs[phone]) { subs[phone].status = 'lead'; subs[phone].order_status = 'created'; subs[phone].ostep = 0; } },
+      /* giả lập API thống kê credit của cổng BTC: cổng tính cả lượt gọi thử nên cao hơn Hub tự đo một chút */
+      usage: async function (o) { await wait(60); var h = +(o && o.hub) || 0; return { ok: true, url: '(giả lập) /team/llm-usage', cost: +(h * 1.06 + 0.0021).toFixed(4), calls: Math.round(h / 0.0016) + 3, costKey: 'total_cost', callsKey: 'total_requests' }; },
       submissions: async function () { await wait(80); var ST = ['created', 'paid', 'deployment_ticket', 'appointment', 'activated']; Object.keys(subs).forEach(function (k) { var x = subs[k]; if (x.order_status && x.ostep < 4 && R() < 0.6) { x.ostep++; x.order_status = ST[x.ostep]; } }); return { ok: true, status: 200, json: { items: Object.keys(subs).map(function (k) { return subs[k]; }), total: Object.keys(subs).length } }; }
     };
   }

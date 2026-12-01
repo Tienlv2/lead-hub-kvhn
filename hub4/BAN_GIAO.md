@@ -39,6 +39,7 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 | Giữ đăng nhập khi F5; dữ liệu ngoài thư mục code; đồng bộ credit; luật chống spam mới | Xong | #37 |
 | Giữ thông tin đội khi cập nhật; tự tìm lại dữ liệu bản cũ; Gmail nhận theo email đăng nhập | Xong | #38 |
 | Bàn chốt: khách chưa liên hệ lên đầu; sửa đồng bộ credit về $0 | Xong | #39 |
+| Credit thật tự đồng bộ qua API cổng BTC (2 phút/lần); tệp BTC không lưu xuống ổ đĩa, nút Xóa tệp dữ liệu; DW2 phân tích sâu chạy tới mục tiêu credit (mục 14, 15) | Chờ gộp | #41 |
 
 Từ 01/12 Hub chạy thật trên laptop đội (LLM thật, API nghiệp vụ thật). Mọi thay đổi Claude làm đều kiểm thử trên bản sao với dữ liệu giả lập (66 lượt API toàn luồng, 16 trang × 4 cỡ màn hình) trước khi mở PR; Claude không vào Hub có dữ liệu thật.
 
@@ -213,3 +214,27 @@ Chỗ nối 2 bên:
 
 **Tài liệu cho đội** (Google Drive, thư mục "Chung kết AI Thực chiến – Giao việc Đội Hà Nội"): "1. Tóm tắt nhiệm vụ", "2. Checklist chi tiết". Phân công TienLv2 đề xuất giao bớt (chưa cập nhật vào Drive vì chưa bật connector Google Docs): QuyenNt79 theo dõi credit và Bảng điểm 12h/17h/21h; HangNtt22 nhập Dashboard, xuất số 09:30 03/12; CuongDh14 làm slide; VanTh2 đề xuất hạn mức đợt; ThangCv so sánh tỷ lệ chốt có/không DW2. TienLv2 giữ: duyệt hạn mức, quyết bậc credit tối 02/12, trình bày, nộp bài.
 
+
+## 14. Credit tự động qua API cổng BTC; tệp BTC không lưu ổ đĩa (02/12)
+
+**Credit thật, không nhập tay**
+- DW7 gọi API thống kê của cổng BTC bằng khóa đội **2 phút/lần** (15 giây sau khi khởi động), lấy chi phí và số lượt, ghi vào `cfg.creditSync` (`auto: true`). Credit tính điểm = số cổng + phần Hub đo thêm từ lần lấy gần nhất.
+- Đường dẫn API: lấy theo thứ tự `BTC_USAGE_URL` trong `.env` → đường dẫn đã lưu ở trang Credit → **tự dò** một danh sách GET chỉ đọc (`/team/llm-usage`, `/team/usage`, `/team/stats`, `/team`, `/key/info`...). Giữ đường dẫn đầu tiên trả về số chi phí; đọc trường `total_cost`, `cost`, `spend`... (bỏ trường có `budget`, `limit`, `max`).
+- **Chưa xác minh với cổng thật** (phiên Claude không được gọi cổng). Nếu trang Credit báo "Chưa tìm thấy API": trên máy đã đăng nhập cổng, mở **Kết quả & gửi số → Sử dụng LLM**, F12 → Network → Fetch/XHR → F5, chép Request URL của dòng có số chi phí, dán vào ô "Đường dẫn API thống kê" ở trang Credit. Chỉ nhận đường dẫn trên `chungket.aithucchien.ftel.info` để khóa đội không bị gửi đi nơi khác. API cần phiên đăng nhập cổng thay vì khóa thì đặt `BTC_PORTAL_TOKEN` trong `.env`.
+- An toàn: số trên cổng giảm > 5% so với lần trước thì không áp (nghi đọc nhầm trường), báo ở trang Credit. Lỗi 2 lần liên tiếp thì 30 phút mới thử lại (giữ lượt gọi 60/phút cho API nghiệp vụ). Nút Lấy ngay, Dò lại API, Tắt tự đồng bộ. Ô nhập tay vẫn còn (mục "Nhập tay, dự phòng").
+- Mỗi lượt LLM: nếu cổng trả chi phí thật (header `x-litellm-response-cost` hoặc `usage.cost`) thì Hub dùng số đó thay cho đơn giá.
+
+**Tệp dữ liệu BTC (>20k khách) không lưu xuống ổ đĩa**
+- Server không ghi `rows.json` nữa; lần đầu chạy bản này tự xóa `rows.json` cũ (thư mục dữ liệu cố định và `hub4/data`). Tệp chỉ nằm trong bộ nhớ: **khởi động lại Hub thì tải file lên lại** (trang Dữ liệu hiện tên, số khách lần trước).
+- Nút **Xóa tệp dữ liệu** ở trang Dữ liệu (quyền nạp dữ liệu, gõ XOA để xác nhận): xóa tệp khỏi bộ nhớ và ổ đĩa. Đợt, khách đã giao, lịch sử liên hệ, credit giữ nguyên. Dùng khi demo: xóa rồi tải file lên lại.
+- `state.json` vẫn lưu khách **đã vào đợt** (cần để sale gọi, ghi kết quả). Sau 03/12 xóa cả thư mục `ThangLongHub-data`.
+
+## 15. Đạt bậc credit bằng việc AI thật (01/12 tối)
+
+- **Ràng buộc:** Guideline IV.2.F cấm gọi AI không phục vụ việc thật để vượt bậc; BTC kiểm tra log, vi phạm thì 0 điểm credit (mất tới 50 điểm). Không chạy prompt lặp, không cố tình làm lượt gọi tốn token hơn.
+- **Cách làm:** DW2 phân tích sâu **toàn bộ khách đủ điều kiện** (≈6.400 sau bộ lọc), điểm cao trước. Kết quả được dùng thật: xếp thứ tự đợt (+12/−12), hiện cho sale ở Bàn chốt, đưa vào DW3/DW5. Mỗi lượt có log `deep_analyze` + `llm_call`.
+- Trang **Credit → Đạt bậc credit bằng việc AI thật**: nhập "Dừng khi credit đạt" (mặc định 10,2, dưới trần 10,5), bấm **Bật DW2 tới mục tiêu**. Chạy 4 luồng song song, 40 khách/phút (còn ~15 lượt/phút cho DW3/DW5), chạy cả ngoài 7:00–21:00 vì không liên hệ khách; tự dừng khi đạt mục tiêu, chạm trần, bấm DỪNG.
+- Card hiện: số khách còn lại, chi phí thật trung bình mỗi khách, ước tính phân tích hết tốn bao nhiêu, đủ tới mục tiêu hay không.
+- **Chưa đo chi phí thật**: giả lập ~$0,00044/khách → cả tệp ~$3. Nếu thật ~$0,001–0,0016/khách thì ~$6,5–10. Có thể không đủ $10 chỉ bằng DW2; phần thiếu bù bằng DW3/DW5 cho khách thật đang gọi. Không thêm lượt gọi vô nghĩa.
+- Tệp BTC không lưu ổ đĩa (mục 14): **khởi động lại Hub thì phải tải file lên lại** thì DW2 mới chạy tiếp (kết quả đã phân tích vẫn giữ trong state).
+- **Bậc 3 chưa chắc có lợi:** E2 = đơn ÷ USD. Với 9 đơn: $2 → E2 4,5 (trần 17,5); $5 → 1,8 (trần 28); $10 → 0,9 (trần 35). Bậc 3 hơn bậc 1 chỉ khi E2 cao nhất các đội < 1,8. Dùng Bảng điểm BTC → So sánh bậc 2 và bậc 3.

@@ -48,6 +48,7 @@ Gốc: `https://api.chungket.aithucchien.ftel.info/api`, header `Authorization: 
 | Chatbot Fanpage | `fb/posts/list`, `fb/posts/detail` | DW5 | đọc bình luận, nhận diện ý định, soạn trả lời, khách để lại số vào hàng gọi |
 | Gửi số lead | `POST team/submissions {phone}` | DW6 | trạng thái: checking, lead, not_lead, duplicate, error |
 | Đồng bộ kết quả | `GET team/submissions?page=&page_size=100` | DW8 | tối đa 100/trang; đơn: created, paid, deployment_ticket, appointment, activated, cancelled, refunded |
+| Credit thật | API thống kê của cổng (tự dò, hoặc `BTC_USAGE_URL`) | DW7 | 2 phút/lần; chưa xác minh đường dẫn với cổng thật, xem BAN_GIAO mục 14 |
 | Tra đơn | `ai_thuc_chien/saleplatform/order-detail` (`reg_id` hoặc `order_id`) | DW6 | thành công khi `set_attributes.Code == 200` |
 
 BTC không có API gọi điện: sale gọi bằng điện thoại (nút Gọi trên điện thoại mở trình quay số), DW5 soạn kịch bản, gợi ý trả lời, DW7 chống spam, kết quả ghi vào hệ thống. BTC cũng không có API trả lời bình luận: DVKH dán câu trả lời DW5 soạn trên SOP Chat.

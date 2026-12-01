@@ -35,7 +35,7 @@ fs.mkdirSync(DATA, { recursive: true });
     const newer = empty || fs.statSync(ls).mtimeMs > fs.statSync(ds).mtimeMs + 1000;
     if (!newer || (LEG !== path.resolve(LEGACY) && !empty)) return;
     if (fs.existsSync(ds)) fs.copyFileSync(ds, path.join(DATA, 'state.bak-' + Date.now() + '.json'));
-    ['state.json', 'rows.json', 'evidence.jsonl', 'sessions.json'].forEach(f => { const a = path.join(LEG, f); if (fs.existsSync(a)) fs.copyFileSync(a, path.join(DATA, f)); });
+    ['state.json', 'evidence.jsonl', 'sessions.json'].forEach(f => { const a = path.join(LEG, f); if (fs.existsSync(a)) fs.copyFileSync(a, path.join(DATA, f)); });
     console.log('Đã chuyển dữ liệu từ ' + LEG + ' (' + best.i.n + ' khách, credit $' + best.i.cost.toFixed(4) + ') sang ' + DATA + ' (thư mục dữ liệu cố định, cập nhật bản mới không mất).');
   } catch (e) { console.log('Không chuyển được dữ liệu cũ: ' + e.message); }
 })();
@@ -88,7 +88,9 @@ async function call(method, url, body, lim, timeoutMs) {
   try {
     const r = await fetch(url, { method, signal: ctl.signal, headers: { Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch (e) {}
-    return { ok: r.ok, status: r.status, json, text: json ? '' : text.slice(0, 300) };
+    /* chi phí thật của lượt gọi nếu cổng trả kèm (header kiểu LiteLLM hoặc usage.cost) */
+    const hc = r.headers.get('x-litellm-response-cost') || r.headers.get('x-response-cost'), cost = hc != null && hc !== '' && isFinite(+hc) ? +hc : null;
+    return { ok: r.ok, status: r.status, json, text: json ? '' : text.slice(0, 300), cost };
   } catch (e) { return { ok: false, status: 0, json: null, text: e.name === 'AbortError' ? 'Hết thời gian chờ' : e.message }; }
   finally { clearTimeout(to); }
 }
@@ -105,6 +107,60 @@ const live = {
     return { ok: true, json: { items: all, total: all.length } };
   }
 };
+/* ---------- Credit thật trên cổng BTC (DW7 tự đồng bộ, không nhập tay) ----------
+   Cổng BTC tính mọi lượt gọi bằng khóa đội. Hub gọi API thống kê của cổng bằng chính khóa đội:
+   - BTC_USAGE_URL trong .env (hoặc ô ở trang Credit) nếu đội đã biết đường dẫn (DevTools → Network trên trang "Sử dụng LLM");
+   - chưa có thì tự dò một danh sách đường dẫn GET (chỉ đọc), giữ đường dẫn đầu tiên trả về số chi phí.
+   BTC_PORTAL_TOKEN (tùy chọn): nếu API thống kê chỉ nhận phiên đăng nhập cổng, không nhận khóa API. */
+const USAGE_PATHS = ['/team/llm-usage', '/team/llm/usage', '/team/usage', '/team/usage/llm', '/team/llm', '/team/credit', '/team/credits', '/team/stats', '/team/summary', '/team/dashboard', '/team/me', '/team', '/team/api-keys', '/team/api', '/llm/usage', '/llm-usage', '/usage', '/me', '/key/info'];
+function usageCandidates() { const o = CFG.base.replace(/\/api$/, ''); return USAGE_PATHS.map(p => CFG.base + p).concat([o + '/key/info', o + '/v1/key/info']); }
+const COST_RE = /^(total_?)?(cost|spend|spent|credits?_?used|used_?credits?|usage_?usd|cost_?usd|amount_?used|llm_?cost|used_?usd|total_?spend|chi_?phi)(_?usd)?$/i;
+const CALLS_RE = /^(total_?)?(calls|requests|request_?count|num_?requests|call_?count|api_?calls|llm_?calls|luot_?goi|count)$/i;
+const BAD_RE = /budget|limit|max|remain|quota|price|rate|per_|avg|cap/i;
+/* tìm số chi phí và số lượt trong JSON trả về (chỉ đọc số, không đọc chuỗi khác) */
+function pickUsage(j) {
+  const found = { cost: [], calls: [] };
+  (function walk(v, pathK, d) {
+    if (d > 4 || v == null) return;
+    if (Array.isArray(v)) return;
+    if (typeof v === 'object') { Object.keys(v).forEach(k => walk(v[k], pathK.concat(k), d + 1)); return; }
+    const k = pathK[pathK.length - 1] || '', n = typeof v === 'number' ? v : (typeof v === 'string' && /^\s*\$?\d+(\.\d+)?\s*$/.test(v) ? +v.replace('$', '') : NaN);
+    if (!isFinite(n) || n < 0 || BAD_RE.test(k)) return;
+    if (COST_RE.test(k) && n < 1000) found.cost.push({ key: pathK.join('.'), v: n, pri: /total/i.test(k) ? 0 : /cost|spend/i.test(k) ? 1 : 2 });
+    else if (CALLS_RE.test(k) && Number.isInteger(n)) found.calls.push({ key: pathK.join('.'), v: n, pri: /total/i.test(k) ? 0 : 1 });
+  })(j, [], 0);
+  if (!found.cost.length) return null;
+  found.cost.sort((a, b) => a.pri - b.pri || a.key.length - b.key.length); found.calls.sort((a, b) => a.pri - b.pri || a.key.length - b.key.length);
+  const c = found.cost[0], k = found.calls[0];
+  return { cost: c.v, costKey: c.key, calls: k ? k.v : null, callsKey: k ? k.key : null };
+}
+function getPath(j, p) { return String(p || '').split('.').reduce((o, k) => o == null ? o : o[k], j); }
+async function usageGet(url) {
+  const tok = ENV.BTC_PORTAL_TOKEN || '';
+  await limBiz();
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(url, { headers: { Authorization: 'Bearer ' + (tok || CFG.key), Accept: 'application/json' }, signal: ctl.signal });
+    const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch (e) {}
+    return { ok: r.ok && json && !(json.status && +json.status >= 400), status: json && json.status ? +json.status : r.status, json };
+  } catch (e) { return { ok: false, status: 0, json: null, err: e.name === 'AbortError' ? 'Hết thời gian chờ' : e.message }; }
+  finally { clearTimeout(to); }
+}
+/* trả { ok, cost, calls, url, costKey, callsKey, tried } — không trả nội dung khác của cổng */
+async function liveUsage(opt) {
+  if (!CFG.key && !ENV.BTC_PORTAL_TOKEN) return { ok: false, err: 'Chưa có BTC_API_KEY trong .env' };
+  const ca = (E.S && E.S.cfg.creditApi) || {}, fixed = ENV.BTC_USAGE_URL || ca.url;
+  const read = async (url, keys) => {
+    const r = await usageGet(url); if (!r.ok) return { ok: false, url, status: r.status, err: r.err };
+    if (keys && keys.costKey) { const v = +getPath(r.json, keys.costKey); if (isFinite(v) && v >= 0) { const cl = keys.callsKey ? +getPath(r.json, keys.callsKey) : NaN; return { ok: true, url, status: r.status, cost: v, calls: isFinite(cl) ? cl : null, costKey: keys.costKey, callsKey: keys.callsKey || null }; } }
+    const p = pickUsage(r.json); return p ? Object.assign({ ok: true, url, status: r.status }, p) : { ok: false, url, status: r.status, err: 'Có phản hồi nhưng không thấy số chi phí' };
+  };
+  if (fixed && !(opt && opt.rediscover)) { const r = await read(fixed, ca.url === fixed ? ca : (ENV.BTC_USAGE_COST_KEY ? { costKey: ENV.BTC_USAGE_COST_KEY, callsKey: ENV.BTC_USAGE_CALLS_KEY } : null)); if (r.ok || ENV.BTC_USAGE_URL) return r; }
+  const tried = [];
+  for (const url of usageCandidates()) { const r = await read(url); tried.push({ path: url.replace(/^https?:\/\/[^/]+/, ''), status: r.status || 0, hit: !!r.ok }); if (r.ok) return Object.assign(r, { tried }); }
+  return { ok: false, err: 'Chưa tìm thấy API thống kê credit trên cổng', tried };
+}
+
 /* ---------- Nguồn ngoài: Google Sheet, CSV online, API ngoài (không gửi khóa BTC ra ngoài) ---------- */
 function sheetCsvUrl(u) {
   const m = /docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)/.exec(u); if (!m) return u;
@@ -164,15 +220,20 @@ const adapter = {
   biz: (ep, p) => CFG.bizMode === 'live' ? live.biz(ep, p) : mock.biz(ep, p),
   submit: p => CFG.bizMode === 'live' ? live.submit(p) : mock.submit(p),
   submissions: () => CFG.bizMode === 'live' ? live.submissions() : mock.submissions(),
+  usage: o => CFG.llmMode === 'live' ? liveUsage(o) : (mock.usage ? mock.usage(o) : Promise.resolve({ ok: false, err: 'LLM đang giả lập' })),
   get mockOrder() { return CFG.bizMode === 'live' ? null : mock.mockOrder; },
   fetchSource: (src, ctx) => /^https?:\/\/(demo|mau)\./i.test(src.url) ? mock.fetchSource(src, ctx) : fetchSourceLive(src),
-  saveRows: rows => fs.writeFile(ROWS_F, JSON.stringify(rows), () => {}),
+  /* Tệp dữ liệu BTC (>20k khách) chỉ giữ trong bộ nhớ, KHÔNG ghi xuống đĩa (Guideline IV.3). Khởi động lại thì tải file lên lại. */
+  saveRows: () => {},
   load: async () => { try { return JSON.parse(fs.readFileSync(STATE_F, 'utf8')); } catch (e) { return null; } },
-  loadRows: async () => { try { return JSON.parse(fs.readFileSync(ROWS_F, 'utf8')); } catch (e) { return null; } },
+  loadRows: async () => null,
   save: S => { clearTimeout(saveT); saveT = setTimeout(() => { fs.writeFileSync(STATE_F + '.tmp', JSON.stringify(S)); fs.renameSync(STATE_F + '.tmp', STATE_F); }, 300); },
   appendEvidence: e => fs.appendFile(EV_F, JSON.stringify(e) + '\n', () => {})
 };
 const E = new Engine(adapter);
+/* bản cũ từng lưu tệp BTC ra rows.json: xóa (cả bản trong hub4/data cũ) */
+function wipeRowsFiles() { let n = 0; [ROWS_F, path.join(LEGACY, 'rows.json')].forEach(f => { try { if (fs.existsSync(f)) { fs.unlinkSync(f); n++; } } catch (e) { console.log('Không xóa được ' + f + ': ' + e.message); } }); return n; }
+if (wipeRowsFiles()) console.log('Đã xóa rows.json (tệp dữ liệu BTC) khỏi ổ đĩa: từ bản này tệp BTC chỉ giữ trong bộ nhớ.');
 
 /* ---------- HTTP ---------- */
 const STATIC = { '/': path.join(DIR, '..', 'index_4.html'), '/index_4.html': path.join(DIR, '..', 'index_4.html'), '/index_3.2.html': path.join(DIR, '..', 'index_3.2.html') };
@@ -242,10 +303,9 @@ const ROUTES = {
     if (mode === 'leads') { need(me, 'sell'); return { sheet: r.sheet, result: await E.ingest(r.rows, 'leads', name, { kind: 'file', channel: u.searchParams.get('ch') || '' }) }; }
     /* file lead mới (không có CUS_ID): luôn bổ sung, không thay tệp khách BTC */
     if (mode === 'append' || r.lead) return { sheet: r.sheet, result: await E.ingest(r.rows, 'customers', name, { kind: 'file' }) };
-    fs.writeFileSync(ROWS_F, JSON.stringify(r.rows));
     return { sheet: r.sheet, summary: await E.loadRows(r.rows, name + ' · ' + r.sheet) };
   },
-  'POST /api/data/synth': async (req, u, me) => { need(me, 'data'); const b = await json(req); const rows = H.synth(Math.min(50000, +b.n || 2000), +b.seed || 2026); fs.writeFileSync(ROWS_F, JSON.stringify(rows)); return { summary: await E.loadRows(rows, 'Dữ liệu giả lập ' + rows.length) }; },
+  'POST /api/data/synth': async (req, u, me) => { need(me, 'data'); const b = await json(req); const rows = H.synth(Math.min(50000, +b.n || 2000), +b.seed || 2026); return { summary: await E.loadRows(rows, 'Dữ liệu giả lập ' + rows.length) }; },
   'POST /api/wave': async (req, u, me) => { need(me, 'wave'); return E.makeWave(await json(req)); },
   'POST /api/content': async (req, u, me) => { need(me, 'content'); return E.genContent((await json(req)).wave); },
   'POST /api/approve': async (req, u, me) => { need(me, 'content'); const b = await json(req); return E.approve(b.tpl, b.text, H.acc(me)); },
@@ -276,6 +336,8 @@ const ROUTES = {
   'POST /api/dw': async (req, u, me) => { need(me, 'dw'); const b = await json(req); return E.setDw(b.id, b.on, H.acc(me)); },
   'POST /api/settings': async (req, u, me) => { const b = await json(req); need(me, settingsPerm(b)); b._by = H.acc(me); return E.settings(b); },
   'POST /api/credit/sync': async (req, u, me) => { need(me, 'budget'); const b = await json(req); return E.syncCredit(b, H.acc(me)); },
+  'POST /api/credit/auto': async (req, u, me) => { need(me, 'budget'); const b = await json(req); if ('url' in b || 'on' in b) E.creditApiCfg(b, H.acc(me)); if ('on' in b && !b.on) return { ok: true, off: true }; return E.creditAuto({ rediscover: !!b.rediscover, force: true }); },
+  'POST /api/data/clear': async (req, u, me) => { need(me, 'data'); const r = E.clearRows(H.acc(me)); r.files = wipeRowsFiles(); return r; },
   'POST /api/mail/test': async (req, u, me) => { need(me, 'config'); const b = await json(req); return E.mailTest(b.to, H.acc(me)); },
   'POST /api/mail/mode': async (req, u, me) => {
     need(me, 'config'); const b = await json(req);
@@ -312,6 +374,9 @@ const server = http.createServer(async (req, res) => {
 
 setInterval(() => { if (!E.S) return; E.dueSources().forEach(x => E.runSource(x.id).catch(() => {})); }, 60000);
 /* Tự động hóa toàn trình: DW6 giao bù lô, DW5 soạn sẵn kịch bản, DW8 đồng bộ BTC, DW2 mở đợt mới */
+/* DW7 đồng bộ credit thật với cổng BTC mỗi 2 phút (và 15 giây sau khi khởi động) */
+setTimeout(() => { if (E.S) E.creditAuto().catch(e => console.log('credit: ' + e.message)); }, 15000);
+setInterval(() => { if (E.S) E.creditAuto().catch(e => console.log('credit: ' + e.message)); }, 120000);
 setInterval(() => { if (!E.S || !E.S.cfg.autoFlow) return; E.autoTick().catch(e => console.log('autoTick: ' + e.message)); }, 60000);
 server.on('error', e => {
   if (e.code === 'EADDRINUSE') console.log('\n*** Cổng ' + CFG.port + ' đang bị chiếm: một cửa sổ Thăng Long Hub khác (có thể là BẢN CŨ) vẫn đang chạy.\n*** Đóng mọi cửa sổ đen khác, đóng tab Hub trên trình duyệt, rồi bấm đúp start-windows lại.\n');
