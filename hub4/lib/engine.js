@@ -31,7 +31,7 @@
   ];
   var ROLE_PERMS = {
     lead: ['wave', 'content', 'launch', 'sell', 'budget', 'dw', 'config', 'users', 'data', 'audit'],
-    ops: ['wave', 'dw', 'data', 'audit'],
+    ops: ['wave', 'dw', 'data', 'audit', 'sell'],
     cs: ['content', 'launch', 'sell', 'audit'],
     sale: ['sell'],
     tech: ['sell']
@@ -126,6 +126,11 @@
       cf.mig = 'r30';
     }
     /* 01/12: HĐ ghi chữ (không phải số HĐ) đã nạp trước đây -> chuyển thành ghi chú, bỏ trạng thái đã ký nếu không còn HĐ thật */
+    if (this.S.cfg.migSell !== 1) { /* 01/12: mọi người (trừ Chỉ huy) có quyền tư vấn để nhận khách, dùng AI cho từng khách */
+      var pm = this.S.cfg.perms || (this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS)));
+      ['ops', 'cs', 'sale', 'tech'].forEach(function (r) { pm[r] = pm[r] || []; if (pm[r].indexOf('sell') < 0) pm[r].push('sell'); });
+      this.S.cfg.migSell = 1; this._save();
+    }
     if (this.S.cfg.migHd !== 1) {
       var fixed = 0, self0 = this;
       Object.values(this.S.cus || {}).forEach(function (x) {
@@ -627,7 +632,9 @@
     if (err && !done) throw new Error(err);
     this._save(); return { done: done, err: err, state: this.deepState() };
   };
-  P.sales = function () { return this.S.cfg.roster.filter(function (u) { return (u.role === 'sale' || u.role === 'tech') && u.on !== false; }); };
+  /* Người nhận khách (tư vấn): mọi thành viên có quyền "sell", trừ Chỉ huy; tắt ở Quản trị → Đội (on=false) thì không nhận */
+  P.hasPerm = function (u, k) { var p = (this.S.cfg.perms || ROLE_PERMS)[u.role] || ROLE_PERMS[u.role] || []; return u.role === 'lead' || p.indexOf(k) > -1 || (u.extra || []).indexOf(k) > -1; };
+  P.sales = function () { var self = this; return this.S.cfg.roster.filter(function (u) { return u.role !== 'lead' && u.on !== false && self.hasPerm(u, 'sell'); }); };
   /* DW6 giao theo lô: mỗi người giữ tối đa batchPerSale khách chưa gọi; gọi xong thì tự được giao thêm.
      SLA tính từ lúc giao, nên hàng đợi không "quá hạn" hàng loạt. */
   P.assign = async function (waveId, opt) {
@@ -640,7 +647,7 @@
     var todo = all.filter(function (x) { return !x.sale && x.phone && !x.blocked && !x.signed && !OUTCOMES[x.status] && (!waveId || x.wave === waveId); }).sort(function (a, b) { return b.score - a.score; });
     var self = this, given = 0, waiting = 0;
     todo.forEach(function (x) {
-      var pool = sales.filter(function (u) { return u.role === 'sale' || TECH_PRODUCTS.indexOf(x.best) > -1; });
+      var pool = sales.filter(function (u) { return u.role !== 'tech' || TECH_PRODUCTS.indexOf(x.best) > -1; });
       var s = (pool.length ? pool : sales).slice().sort(function (a, b) { return load[a.id] - load[b.id]; })[0];
       if (load[s.id] >= cap) { waiting++; return; }
       x.sale = s.id; x.assignedAt = self.now(); x.dueAt = self.now() + self.S.cfg.slaMin * 60e3; load[s.id]++; given++;
