@@ -526,9 +526,10 @@
 
   /* ---------- 5. Bàn chốt đơn ---------- */
   function vConsole(V) {
-    var sales = V.cfg.roster.filter(function (u) { return u.role === 'sale' || u.role === 'tech'; });
-    var meU = actor(V), locked = meU.role === 'sale' || meU.role === 'tech';
+    var sales = callersOf(V);
+    var meU = actor(V), locked = meU.role !== 'lead' && meU.role !== 'cs';
     if (locked) UI.sale = meU.id;
+    if (!UI.sale && sales.some(function (s) { return s.id === meU.id; })) UI.sale = meU.id; /* người có khách: mặc định mở bàn của mình */
     if (!UI.sale || !sales.some(function (s) { return s.id === UI.sale; })) UI.sale = sales[0] ? sales[0].id : null;
     var mine = V.cus.filter(function (c) { return c.sale === UI.sale; });
     var open = mine.filter(function (c) { return !c.signed && (!V.outcomes[c.status] || c.status === 'hen_lai' || c.status === 'khong_nghe'); }).sort(function (a, b) { return b.score - a.score; });
@@ -569,6 +570,19 @@
       '<div class="row" style="margin-top:8px">' + bb('soppages', 'Lấy page từ SOP', 'sm', 'data-act="soppages"') + '<span class="small muted">Gọi ai_thuc_chien/pages và fb/pages bằng email ở trên. Có 1 page thì tự chọn; nhiều page thì chọn trong ô, chọn xong tự lưu.' + (saved.at ? ' Lấy lần cuối ' + dmyhms(saved.at) + '.' : '') + '</span></div>' +
       (sp.note ? '<p class="small" style="margin:6px 0 0;color:var(--bad)"><b>' + esc(sp.note) + '</b></p>' : '') +
       [sp.zaloErr && 'Zalo lỗi: ' + sp.zaloErr, sp.fbErr && 'Fanpage lỗi: ' + sp.fbErr, sp.zaloHint, sp.fbHint].filter(Boolean).map(function (t) { return '<p class="small" style="margin:6px 0 0;color:var(--bad)">' + esc(t) + '</p>'; }).join('') + '</div>';
+  }
+  /* Sao chép chữ: navigator.clipboard chỉ chạy trên https/localhost; mở Hub qua http://IP thì dùng cách dự phòng execCommand */
+  function callersOf(V) { var pm = V.cfg.perms || {}; return V.cfg.roster.filter(function (u) { return u.role !== 'lead' && u.on !== false && (((pm[u.role] || []).indexOf('sell') > -1) || (u.extra || []).indexOf('sell') > -1); }); }
+  function copyText(text, okMsg) {
+    var fallback = function () {
+      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+      document.body.appendChild(ta); ta.focus(); ta.select(); try { ta.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      if (ok) toast(okMsg); else { window.prompt('Trình duyệt chặn sao chép tự động. Giữ hoặc bấm Ctrl+C để sao chép:', text); }
+    };
+    if (!text) return toast('Chưa có nội dung để sao chép', true);
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback); else fallback();
   }
   function arr(x) { return Array.isArray(x) ? x : String(x || '').split(/\n+/).map(function (s) { return s.replace(/^\s*\d+[.)]\s*/, ''); }).filter(Boolean); }
   /* Tin Zalo riêng: DW3 soạn, sale gửi từ Zalo cá nhân của mình (khách trả lời thì đúng người đó chăm sóc) */
@@ -782,7 +796,7 @@
     var by = {}; ST.forEach(function (s) { by[s.k] = []; }); list.forEach(function (c) { (by[c.stage] || by.picked).push(c); });
     var open = list.filter(function (c) { return c.stage !== 'closed'; });
     var reached = function (i) { return open.filter(function (c) { return idx[c.stage] >= i; }).length; };
-    var callers = V.cfg.roster.filter(function (u) { return u.role === 'sale' || u.role === 'tech'; });
+    var callers = callersOf(V);
     var bar = '<div class="pfun">' + ST.slice(0, 7).map(function (s, i) { var n = reached(i), prev = i ? reached(i - 1) : 0; return '<div class="pf-s"><b>' + fmt(n) + '</b><span>' + esc(s.name) + '</span>' + (i ? '<em>' + (prev ? Math.round(n / prev * 100) : 0) + '%</em>' : '') + '</div>'; }).join('<i class="pf-arr" aria-hidden="true">›</i>') + '</div>';
     var filt = '<div class="row pfilt"><label class="field"><span>Đợt</span><select class="inp" data-act="pf" data-f="wave"><option value="">Tất cả</option>' + V.waves.map(function (w) { return '<option' + (f.wave === w.id ? ' selected' : '') + '>' + w.id + '</option>'; }).join('') + '</select></label>' +
       '<label class="field"><span>Nghiệp vụ</span><select class="inp" data-act="pf" data-f="prod"><option value="">Tất cả</option>' + H.PRODUCT_KEYS.map(function (k) { return '<option value="' + k + '"' + (f.prod === k ? ' selected' : '') + '>' + H.PRODUCTS[k].name + '</option>'; }).join('') + '</select></label>' +
@@ -1092,14 +1106,14 @@
     if (k === 'fbinbox') return act('fbinbox', function () { return call('fb/inbox', {}); }, function (r) { return 'Đọc ' + r.posts + ' bài, ' + r.added + ' bình luận mới' + (r.phones ? ', ' + r.phones + ' khách để lại số' : ''); });
     if (k === 'ibreply') return act('ibr' + id, function () { return call('fb/reply', { id: id }); }, 'DW5 đã soạn câu trả lời');
     if (k === 'iblead') return act('ibl' + id, function () { return call('fb/lead', { id: id }); }, function (r) { return 'Đã đưa khách ' + r.id + ' vào hàng gọi'; });
-    if (k === 'kqcopy') { var kt = slideKQText(V), ta = $('#kqtxt'); if (navigator.clipboard) navigator.clipboard.writeText(kt).then(function () { toast('Đã sao chép, dán vào slide_chung_ket.html'); }, function () { if (ta) ta.select(); toast('Trình duyệt chặn sao chép: chọn sẵn chữ, bấm Ctrl+C', true); }); else if (ta) { ta.select(); toast('Bấm Ctrl+C để sao chép', true); } return; }
+    if (k === 'kqcopy') { copyText(slideKQText(V), 'Đã sao chép, dán vào slide_chung_ket.html'); return; }
     if (k === 'leadadd') { var ph = ($('#lPhone') || {}).value || ''; if (!H.normPhone(ph)) { toast('Số điện thoại chưa đúng định dạng', true); return; } return act('leadadd', function () { return call('lead/add', { row: { 'SĐT': ph, 'Họ tên': $('#lName').value, 'Nhu cầu': $('#lNeed').value, 'Kênh': V.channelNames[$('#lCh').value], 'Chiến dịch': $('#lCamp').value, 'Người nhận': H.acc(actor(V)) } }); }, function (r) { if (r.added) ['#lPhone', '#lName', '#lNeed', '#lCamp'].forEach(function (q) { var e = $(q); if (e) e.value = ''; }); return r.added ? 'Đã thêm lead, DW6 đưa vào hàng gọi' : 'Số đã có trong hệ thống (trùng), không thêm'; }); }
     if (k === 'spend') { var spd = {}; document.querySelectorAll('[data-spend]').forEach(function (e) { spd[e.getAttribute('data-spend')] = +e.value || 0; }); return act('spend', function () { return call('settings/spend', { spend: spd }); }, 'Đã lưu chi phí quảng cáo'); }
     if (k === 'deep') { var dn = +a.getAttribute('data-n') || 50; return act('deep', function () { return call('deep', { n: dn }); }, function (r) { return 'DW2 đã phân tích thêm ' + fmt(r.done) + ' khách' + (r.err ? ' (dừng: ' + r.err + ')' : ''); }); }
     if (k === 'personal') return act('pm' + id, function () { return call('personal', { id: id }); }, 'DW3 đã soạn tin Zalo riêng');
     if (k === 'zalosent') return act('zs' + id, function () { return call('zalo-sent', { id: id }); }, 'Đã ghi nhận tin gửi từ Zalo của bạn');
-    if (k === 'msgcopy') { var cm = V.cus.filter(function (x) { return x.id === id; })[0]; if (cm && cm.msg && navigator.clipboard) navigator.clipboard.writeText(cm.msg.text).then(function () { toast('Đã sao chép, dán vào Zalo'); }, function () { toast('Không sao chép được', true); }); return; }
-    if (k === 'ibcopy') { var ib = (V.inbox || []).filter(function (x) { return x.id === id; })[0]; if (ib && navigator.clipboard) navigator.clipboard.writeText(ib.reply).then(function () { toast('Đã sao chép, dán trên SOP Chat'); }, function () { toast('Không sao chép được', true); }); return; }
+    if (k === 'msgcopy') { var cm = V.cus.filter(function (x) { return x.id === id; })[0]; copyText(cm && cm.msg && cm.msg.text, 'Đã sao chép, dán vào Zalo'); return; }
+    if (k === 'ibcopy') { var ib = (V.inbox || []).filter(function (x) { return x.id === id; })[0]; copyText(ib && ib.reply, 'Đã sao chép, dán trên SOP Chat'); return; }
     if (k === 'archdemo') { archDemo(); return; }
     if (k === 'archev') { archPlayPath(actOf(id)[2]); return; }
     if (k === 'pview') { UI.pview = id; render(); return; }

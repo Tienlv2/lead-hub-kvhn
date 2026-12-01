@@ -175,7 +175,7 @@ function whoami(req) {
 }
 function need(me, perm) { if (!me.perms.includes(perm)) { const e = new Error('Tài khoản ' + me.name + ' không có quyền thực hiện thao tác này'); e.code = 403; throw e; } }
 function ownCustomer(me, id) {
-  if (me.role !== 'sale' && me.role !== 'tech') return;
+  if (me.role === 'lead' || me.role === 'cs') return; /* Chỉ huy, DVKH (xử lý khiếu nại) thao tác được mọi khách; người khác chỉ khách của mình */
   const x = E.S.cus[id]; if (x && x.sale && x.sale !== me.id) { const e = new Error('Khách này đã giao cho người khác'); e.code = 403; throw e; }
 }
 function settingsPerm(b) {
