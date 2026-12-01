@@ -765,7 +765,7 @@
     return {
       to: this.mailTo(u), subject: (reg ? '[Đăng ký lại] ' : '') + MAIL_SUBJECT,
       text: 'Thông Tin Đăng Ký Dịch Vụ FPT Telecom\nXin chào FPT Telecom,\n\nMột khách hàng đã đăng ký dịch vụ với thông tin chi tiết như sau:\n\n' +
-        'Họ và Tên: ' + v(x.name) + '\n\nĐịa Chỉ: ' + v(x.address) + '\n\nDịch Vụ Đăng Ký: ' + svc + '\n\nSố Điện Thoại: ' + v(x.phone) + '\n\nGhi Chú: ' + note + '\n\nThời Gian Đăng Ký: ' + when + '\n'
+        'Họ và Tên: ' + v(x.name) + '\n\nĐịa Chỉ: ' + v(x.address) + '\n\nDịch Vụ Đăng Ký: ' + svc + '\n\nSố Điện Thoại: ' + (x.phone ? mask(x.phone) + ' (xem đủ số ở Bàn chốt đơn trên Hub)' : '') + '\n\nGhi Chú: ' + note + '\n\nThời Gian Đăng Ký: ' + when + '\n'
     };
   };
   /* Việc gửi email: email giao khách (x.mail) + email báo đăng ký lại (x.mailX[]) */
