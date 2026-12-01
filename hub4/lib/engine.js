@@ -717,7 +717,7 @@
   P.zaloSent = function (id, uid) {
     var x = this.S.cus[id]; if (!x) throw new Error('Không có khách');
     var c = this.S.cfg, day = new Date(this.now()).toDateString(), log = x.callLog || (x.callLog = []);
-    var today = log.filter(function (z) { return new Date(z.t).toDateString() === day; }).length;
+    var today = log.filter(function (z) { return !z.nc && new Date(z.t).toDateString() === day; }).length;
     if (today >= (c.maxCallsPerDay || 2)) throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay');
     var u = c.roster.filter(function (r) { return r.id === uid; })[0];
     log.push({ t: this.now(), by: uid, outcome: 'zalo', ch: 'zalo' });
@@ -902,14 +902,19 @@
     var x = this.S.cus[id]; if (!x) throw new Error('Không có khách');
     var meta = OUTCOMES[o.outcome]; if (!meta) throw new Error('Kết quả không hợp lệ');
     var now = this.now(), day = new Date(now).toDateString(), log = x.callLog || (x.callLog = []);
-    var today = log.filter(function (c) { return new Date(c.t).toDateString() === day; }).length, gap = (this.S.cfg.callGapMin || 0) * 60e3;
-    /* Khách đã tương tác (trả lời Zalo, nghe máy đồng ý, hẹn lại, khiếu nại): ghi kết quả, không chặn spam */
-    var engaged = meta[2] || o.outcome === 'hen_lai' || o.outcome === 'khieu_nai';
-    if (engaged) o = Object.assign({}, o, { force: true });
-    if (today >= (this.S.cfg.maxCallsPerDay || 2) && !o.force) { this.evidence('DW7', 'block_spam', id, { today: today }); throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay. Liên hệ thêm dễ bị tính spam; hẹn sang ngày khác.'); }
-    if (gap && x.lastContact && now - x.lastContact < gap && !o.force) { var at = new Date(x.lastContact + gap); throw new Error('DW7: khách vừa được liên hệ, chờ đến ' + String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0') + ' rồi gọi lại để tránh spam.'); }
-    log.push({ t: now, by: x.sale, outcome: o.outcome, ch: o.channel || 'call' });
-    x.status = o.outcome; x.contacts++; x.lastContact = now;
+    var today = log.filter(function (c) { return !c.nc && new Date(c.t).toDateString() === day; }).length, gap = (this.S.cfg.callGapMin || 0) * 60e3;
+    /* Luật DW7 chống spam (tối đa maxCallsPerDay lần liên hệ/khách/ngày, cách nhau callGapMin phút):
+       - Ghi kết quả trong vòng callGapMin phút sau lần liên hệ trước (gửi Zalo, gọi, Fanpage) là KẾT QUẢ CỦA CHÍNH LẦN ĐÓ:
+         cập nhật kết quả, không tính thêm lần liên hệ, không chặn.
+       - Sai số, thuê bao: không liên lạc được ai, không bao giờ chặn.
+       - Khách đã tương tác (quan tâm, đồng ý, hẹn lại, khiếu nại): luôn ghi được.
+       - Chỉ chặn khi đây là lần liên hệ MỚI (quá callGapMin phút) mà khách đã đủ số lần liên hệ trong ngày. */
+    var engaged = meta[2] || o.outcome === 'hen_lai' || o.outcome === 'khieu_nai' || o.outcome === 'sai_so';
+    var last = log.length ? log[log.length - 1] : null, sameTouch = !!(last && x.lastContact && gap && now - x.lastContact < gap);
+    if (!sameTouch && !engaged && !o.force && today >= (this.S.cfg.maxCallsPerDay || 2)) { this.evidence('DW7', 'block_spam', id, { today: today }); throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay. Liên hệ thêm dễ bị tính spam; hẹn sang ngày khác.'); }
+    if (sameTouch) { last.outcome = o.outcome; last.upd = now; if (o.channel && last.ch === 'zalo' && o.channel !== 'zalo') last.ch2 = o.channel; x.status = o.outcome; }
+    else if (o.outcome === 'sai_so') { log.push({ t: now, by: x.sale, outcome: o.outcome, ch: o.channel || 'call', nc: true }); x.status = o.outcome; } /* sai số: không liên lạc được ai, không tính lần liên hệ */
+    else { log.push({ t: now, by: x.sale, outcome: o.outcome, ch: o.channel || 'call' }); x.status = o.outcome; x.contacts++; x.lastContact = now; }
     if (o.outcome === 'hen_lai' && o.callbackAt) { x.nextCallAt = Date.parse(o.callbackAt) || null; } else if (o.outcome !== 'hen_lai') x.nextCallAt = null;
     x.hist.push({ t: this.now(), who: saleName(this, x.sale), what: meta[0] + (o.note ? ': ' + o.note : '') });
     this.evidence('human', 'call_outcome', id, { outcome: o.outcome, sale: x.sale });
@@ -1367,7 +1372,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, lane: flowOf(x), contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return !c.nc && new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, lane: flowOf(x), contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {
