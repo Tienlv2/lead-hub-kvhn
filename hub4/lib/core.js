@@ -594,6 +594,8 @@
     return /^0\d{9,10}$/.test(d) ? d : null;
   }
   /* ngày đăng ký: số ngày Excel -> dd/MM/yyyy HH:mm; chuỗi giữ nguyên */
+  /* Số HĐ hợp lệ: liền một chuỗi 3–30 ký tự, có cả chữ và số (DAAAR8509, sgafz6133). Chữ gõ vào cột HĐ ("ko có nhu cầu", "CÂN NHẮC") không phải số HĐ. */
+  function isHd(v) { v = String(v == null ? '' : v).trim(); return /^[A-Za-z0-9._\/-]{3,30}$/.test(v) && /\d/.test(v) && (/[A-Za-z]/.test(v) || /^\d{5,}$/.test(v)); } /* mã chỉ có số (≥ 5 chữ số, như order_id) cũng hợp lệ */
   function leadDate(v) {
     var t = s(v); if (!t) return '';
     if (/^\d{4,5}(\.\d+)?$/.test(t)) { var d = new Date(Math.round((parseFloat(t) - 25569) * 864e5)), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + (parseFloat(t) % 1 ? ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) : ''); }
@@ -620,6 +622,6 @@
     compliance: compliance, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
     parseDelimited: parseDelimited, extKeyMap: extKeyMap, EXT_ALIAS: EXT_ALIAS, CHANNELS: CHANNELS, channelKey: channelKey, needKey: needKey, scrubText: scrubText,
     parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy,
-    leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, leadDate: leadDate, leadId: leadId, dayNum: dayNum, dayDiff: dayDiff
+    leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, isHd: isHd, leadDate: leadDate, leadId: leadId, dayNum: dayNum, dayDiff: dayDiff
   };
 });
