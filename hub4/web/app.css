@@ -506,3 +506,44 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
 .ib{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface2)}
 .ib-t{margin:6px 0;font-size:13.5px}.ib-r{background:var(--info-bg);border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
 .pv{display:inline-block;background:var(--gray-bg);border-radius:6px;padding:1px 6px;margin:1px 2px;white-space:nowrap}
+
+/* ---------- Tối ưu mọi thiết bị (01/12) ---------- */
+/* Màn hình rộng: nội dung giãn tới 1680px và căn giữa, không để trống một bên */
+.content{max-width:1680px;margin:0 auto}
+/* Bảng: ô có ô nhập, chọn không bị bóp; ghi chú dài gọn 3 dòng, bấm để xem đủ */
+.tbl-wrap td select,.tbl-wrap td input:not([type=checkbox]):not([type=radio]){min-width:120px}
+td.note{min-width:220px;max-width:420px}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;list-style:none}
+.clamp3::-webkit-details-marker{display:none}
+td.note details[open] .clamp3{display:none}
+.only-sm{display:none}
+/* Thanh chọn khách nhanh ở Bàn chốt đơn (chỉ hiện trên điện thoại, máy tính bảng dọc) */
+.qstrip{display:none}
+@media (max-width:900px){
+  .only-sm{display:inline-flex}
+  .qstrip{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;margin:0 -16px 12px;padding:2px 16px 6px;position:sticky;top:58px;z-index:15;background:var(--bg,var(--surface))}
+  .qs{flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:118px;min-height:56px;padding:7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:left;font-size:12px}
+  .qs[aria-current="true"]{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange-soft)}
+  .qs .sla{font-size:11.5px}
+}
+/* Cảm ứng (điện thoại, máy tính bảng): mọi nút đủ lớn cho ngón tay (≥ 40px) */
+@media (pointer:coarse),(max-width:900px){
+  .btn.sm,a.btn.sm{min-height:40px;padding:6px 12px}
+  .btn,a.btn{min-height:42px}
+  .lnk{min-height:40px;display:inline-flex;align-items:center;padding:4px 8px}
+  .field input,.field select,.inp{min-height:44px;font-size:16px}
+  .tbl-wrap{scroll-snap-type:x proximity}
+  th{position:static}
+}
+/* Điện thoại: thanh trên cùng gọn 1 dòng (tên trang, credit, tài khoản, đếm ngược) */
+@media (max-width:640px){
+  .hide-sm,.top .hide-sm,.top .aipill{display:none!important}
+  .top{flex-wrap:nowrap;gap:6px;padding:8px 12px;min-height:56px}
+  .top h1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top .sp{display:none}
+  .top .chip{font-size:11.5px;padding:3px 7px;white-space:nowrap}
+  .qstrip{top:56px;margin:0 -16px 12px}
+}
+/* Máy tính bảng dọc và điện thoại: chi tiết khách lên trước, hàng đợi đầy đủ xuống dưới (đã có thanh chọn nhanh) */
+@media (max-width:900px){.console{display:flex;flex-direction:column}.console>.qcard{order:2}}
+@media (max-width:640px){.top #cd{display:none}}
