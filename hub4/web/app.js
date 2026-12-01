@@ -577,6 +577,7 @@
   function callersOf(V) { var pm = V.cfg.perms || {}; return V.cfg.roster.filter(function (u) { return u.role !== 'lead' && u.on !== false && (((pm[u.role] || []).indexOf('sell') > -1) || (u.extra || []).indexOf('sell') > -1); }); }
   /* Che số điện thoại trong chữ hiển thị (xem trước khi nạp, ghi chú): 0912345678 → 091****678 */
   function maskPhones(v) { return String(v == null ? '' : v).replace(/(\+?84|0)(\d[\d .-]{7,12}\d)/g, function (m) { var d = m.replace(/\D/g, ''); return d.length >= 9 && d.length <= 12 ? d.slice(0, 3) + '****' + d.slice(-3) : m; }); }
+  function touchDev() { return !!(window.matchMedia && matchMedia('(pointer:coarse)').matches); }
   function copyText(text, okMsg) {
     var fallback = function () {
       var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
@@ -595,11 +596,11 @@
     var flow = c.flow ? chip(c.flow === 'ban_them' ? 'Luồng bán thêm' : 'Luồng bán mới, khôi phục', 'info') + ' ' : '';
     var hints = (c.hints || []).map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('');
     var body = c.msg ? '<div class="script"><div style="white-space:pre-wrap">' + esc(c.msg.text) + '</div></div>' + (c.msg.warn ? '<p class="small" style="margin:6px 0 0">' + chip('DW7: ' + c.msg.warn.join('; '), 'warn') + '</p>' : '') +
-      '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="msgcopy" data-id="' + esc(c.id) + '">Sao chép tin</button>' + (full ? '<a class="btn sm pri" href="https://zalo.me/' + esc(String(c.phone).replace(/\D/g, '')) + '" target="_blank" rel="noopener">Mở Zalo</a>' : '<span class="small muted">Bấm "Hiện số để gọi" để mở Zalo</span>') +
+      '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="msgcopy" data-id="' + esc(c.id) + '">Sao chép tin</button>' + (full ? '<button class="btn sm pri" data-act="zaloopen" data-id="' + esc(c.id) + '">' + (touchDev() ? 'Mở Zalo' : 'Sao chép số cho Zalo PC') + '</button>' : '<span class="small muted">Bấm "Hiện số để gọi" để mở Zalo</span>') +
       (sender ? chip('Đã gửi từ Zalo của ' + H.acc(sender), 'ok') : bb('zs' + c.id, 'Đã gửi Zalo', 'sm', 'data-act="zalosent" data-id="' + esc(c.id) + '"')) + '</div>'
       : '<div class="row">' + bb('pm' + c.id, 'DW3 soạn tin Zalo riêng', 'pri', 'data-act="personal" data-id="' + esc(c.id) + '"') + '<span class="small muted">Khoảng $0,001 mỗi tin</span></div>';
     return '<div class="card"><h3>Tin Zalo riêng (DW3)<span class="sp"></span>' + flow + '</h3>' + (hints ? '<ul class="small" style="margin:0 0 8px;padding-left:18px">' + hints + '</ul>' : '') + body +
-      '<p class="small muted" style="margin:8px 0 0">Sao chép tin, bấm Mở Zalo, dán và gửi từ Zalo của bạn, rồi bấm "Đã gửi Zalo". Khách trả lời thì chính bạn chăm sóc tiếp; dán câu khách hỏi vào ô bên dưới để DW5 gợi ý.</p></div>';
+      '<p class="small muted" style="margin:8px 0 0">' + (touchDev() ? 'Sao chép tin, bấm Mở Zalo, dán và gửi, rồi bấm "Đã gửi Zalo".' : 'Trên máy tính: sao chép tin, bấm "Sao chép số cho Zalo PC", mở app Zalo PC, dán số vào ô Tìm kiếm, dán tin và gửi, rồi bấm "Đã gửi Zalo". Không mở zalo.me trên trình duyệt: Zalo sẽ bắt xác minh chống spam.') + ' Khách trả lời thì chính bạn chăm sóc tiếp; dán câu khách hỏi vào ô bên dưới để DW5 gợi ý. <b>Tránh bị Zalo chặn:</b> gọi điện trước khi nhắn, không nhắn liên tục nhiều khách lạ trong thời gian ngắn (giãn cách vài phút).</p></div>';
   }
   function detail(V, c) {
     var s = c.script, as = UI.assist[c.id];
@@ -1116,6 +1117,10 @@
     if (k === 'deep') { var dn = +a.getAttribute('data-n') || 50; return act('deep', function () { return call('deep', { n: dn }); }, function (r) { return 'DW2 đã phân tích thêm ' + fmt(r.done) + ' khách' + (r.err ? ' (dừng: ' + r.err + ')' : ''); }); }
     if (k === 'personal') return act('pm' + id, function () { return call('personal', { id: id }); }, 'DW3 đã soạn tin Zalo riêng');
     if (k === 'zalosent') return act('zs' + id, function () { return call('zalo-sent', { id: id }); }, 'Đã ghi nhận tin gửi từ Zalo của bạn');
+    /* Zalo: điện thoại mở app Zalo qua zalo.me; máy tính KHÔNG mở zalo.me trên trình duyệt (Zalo bắt xác minh chống spam), chỉ sao chép số để tìm trong Zalo PC */
+    if (k === 'zaloopen') { var cz = V.cus.filter(function (x) { return x.id === id; })[0], ph = cz && String(cz.phone || '').replace(/\D/g, ''); if (!ph || /\*/.test(cz.phone)) return toast('Bấm "Hiện số để gọi" trước', true);
+      if (touchDev()) { window.open('https://zalo.me/' + ph, '_blank', 'noopener'); return; }
+      copyText(ph, 'Đã sao chép số ' + ph.slice(0, 3) + '****' + ph.slice(-3) + '. Mở app Zalo PC, dán vào ô Tìm kiếm, mở khách rồi dán tin.'); return; }
     if (k === 'msgcopy') { var cm = V.cus.filter(function (x) { return x.id === id; })[0]; copyText(cm && cm.msg && cm.msg.text, 'Đã sao chép, dán vào Zalo'); return; }
     if (k === 'ibcopy') { var ib = (V.inbox || []).filter(function (x) { return x.id === id; })[0]; copyText(ib && ib.reply, 'Đã sao chép, dán trên SOP Chat'); return; }
     if (k === 'archdemo') { archDemo(); return; }

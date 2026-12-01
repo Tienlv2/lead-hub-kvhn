@@ -720,6 +720,9 @@
     x.contacts++; x.lastContact = this.now(); x.zaloBy = uid; if (x.status === 'co_sdt') x.status = 'da_gui_tin';
     x.hist.push({ t: this.now(), who: u ? H.acc(u) : 'Sale', what: 'Gửi tin Zalo cá nhân (khách trả lời thì ' + (u ? H.acc(u) : 'người gửi') + ' chăm sóc tiếp)' });
     this.evidence('human', 'zalo_personal', id, { by: uid });
+    /* Zalo cá nhân nhắn nhiều người lạ liên tục sẽ bị bắt xác minh, khóa tạm: nhắc giãn cách */
+    var now = this.now(), recent = Object.values(this.S.cus).reduce(function (n, z) { return n + (z.callLog || []).filter(function (e) { return e.ch === 'zalo' && e.by === uid && now - e.t < 30 * 60e3; }).length; }, 0);
+    if (recent >= (c.zaloWarnPer30 || 5)) this.say('DW7', (u ? H.acc(u) : 'Sale') + ' đã gửi ' + recent + ' tin Zalo cá nhân trong 30 phút: giãn cách vài phút, ưu tiên gọi điện trước để Zalo không bắt xác minh hoặc khóa tài khoản.', { kind: 'warn', to: 'human' });
     this._save(); return x;
   };
   /* ---------- DW6 gửi email giao việc cho nhân viên (chặng "Đã tiếp cận") ----------
