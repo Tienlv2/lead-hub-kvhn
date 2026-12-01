@@ -89,7 +89,7 @@
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 7000, deepBudget: 10, deepPerTick: 40, deepConc: 4, deepTarget: 10.2, kbOn: true, prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 7000, deepBudget: 10, deepPerTick: 40, deepConc: 4, deepTarget: 10.2, kbOn: true, reason: 'sau', prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, extSlots: 2, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -228,9 +228,17 @@
     var i = t.indexOf('{'), j = t.lastIndexOf('}');
     return i > -1 && j > i ? tryJ(t.slice(i, j + 1)) : null;
   }
+  /* Hướng dẫn suy luận từng bước (chế độ suy luận sâu): dựa đúng hồ sơ và kho tri thức, tự kiểm luật trước khi trả kết quả */
+  function reasonGuide(name, hasKb) {
+    return 'CÁCH LÀM (suy luận kỹ trước khi trả lời):\n1. Đọc kỹ hồ sơ hoặc câu của khách: dịch vụ đang dùng, thiết bị, hạ tầng, dấu hiệu nhu cầu hay băn khoăn.\n' +
+      (hasKb ? '2. Đối chiếu từng mục KIẾN THỨC NGHIỆP VỤ: mục nào áp dụng cho khách này, vì sao; mục nào không áp dụng.\n' : '2. Xác định điều khách thật sự cần dựa trên dữ liệu.\n') +
+      '3. Cân nhắc 2–3 cách tiếp cận, chọn cách hợp nhất với khách, giải thích ngắn lý do.\n4. Tự kiểm tra luật bắt buộc: chỉ sản phẩm FPT, tổng đài 1900 6600, không nêu giá, ưu đãi, thời gian cam kết, không thông tin ngoài hồ sơ và kho tri thức.\n' +
+      '5. Sau khi suy luận xong, gọi công cụ ' + name + ' với kết quả cuối cùng. Không trả lời bằng văn bản thường.';
+  }
   P.llm = async function (dw, purpose, messages, tool, maxTokens, cus) {
     var c = this.S.cfg, L = this.S.llm, counted = this.inContest();
-    var estIn = Math.ceil(JSON.stringify(messages).length / 2.2) + 250, estOut = maxTokens || 900;
+    var deepR = c.reason !== 'nhanh'; /* 'sau': cho LLM suy luận trước khi gọi công cụ (góp ý mentor 01/12); 'nhanh': ép gọi công cụ ngay, ít token */
+    var estIn = Math.ceil(JSON.stringify(messages).length / 2.2) + 250 + (deepR ? 900 : 0), estOut = (maxTokens || 900) + (deepR ? 1500 : 0);
     var est = (estIn * c.priceIn + estOut * c.priceOut) / 1e6;
     if (c.kill) { L.blocked++; this.say('DW7', 'Đang bật công tắc dừng: từ chối lượt gọi LLM của ' + dw + ' (' + purpose + ').', { kind: 'bad' }); throw new Error('Đã dừng LLM theo lệnh Chỉ huy'); }
     if (counted && this.creditSpent() + est > c.budget) {
@@ -242,10 +250,13 @@
     var kbUse = this._kbFor(dw, purpose, messages, cus), kbTxt = kbUse.text;
     var self = this, args = null, total = 0, usage = { prompt_tokens: 0, completion_tokens: 0 }, t0 = this.now(), finish = '';
     for (var attempt = 0; attempt < 2 && !args; attempt++) {
-      var base = messages.map(function (m, k) { return k === 0 && m.role === 'system' && H.FACTS && m.content.indexOf('THÔNG TIN CHUẨN') < 0 ? { role: 'system', content: m.content + '\n' + H.FACTS + (kbTxt ? '\n\n' + kbTxt : '') } : m; });
-      var msgs = attempt ? base.concat([{ role: 'user', content: 'Gọi công cụ ' + tool.function.name + ' ngay. Suy nghĩ thật ngắn.' }]) : base;
-      /* Theo BTC: không gửi max_tokens, để LLM của BTC tự quản lý độ dài; maxTokens chỉ dùng để ước tính trần credit */
-      var body = { model: MODEL, messages: msgs, temperature: 0.5, tools: [tool], tool_choice: { type: 'function', function: { name: tool.function.name } } };
+      var reasonTxt = deepR && !attempt ? '\n\n' + reasonGuide(tool.function.name, !!kbTxt) : '';
+      var base = messages.map(function (m, k) { return k === 0 && m.role === 'system' && H.FACTS && m.content.indexOf('THÔNG TIN CHUẨN') < 0 ? { role: 'system', content: m.content + '\n' + H.FACTS + (kbTxt ? '\n\n' + kbTxt : '') + reasonTxt } : m; });
+      var msgs = attempt ? base.concat([{ role: 'user', content: 'Gọi công cụ ' + tool.function.name + ' ngay với kết quả đã suy luận.' }]) : base;
+      /* Theo BTC: không gửi max_tokens, để LLM của BTC tự quản lý độ dài; maxTokens chỉ dùng để ước tính trần credit.
+         Suy luận sâu: lượt đầu để model tự suy nghĩ rồi gọi công cụ (tool_choice auto); không ra kết quả thì lượt 2 ép gọi công cụ. */
+      var force = { type: 'function', function: { name: tool.function.name } };
+      var body = { model: MODEL, messages: msgs, temperature: deepR && !attempt ? 0.6 : 0.5, tools: [tool], tool_choice: deepR && !attempt ? 'auto' : force };
       var res = await this.ad.llm(body), d = res.json || {};
       if (!res.ok) throw new Error('LLM lỗi ' + (res.status || '') + ': ' + String(res.text || (d.error && (d.error.message || d.error)) || '').slice(0, 160));
       var u = d.usage || { prompt_tokens: estIn, completion_tokens: 300 };

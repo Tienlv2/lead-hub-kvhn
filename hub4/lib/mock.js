@@ -17,14 +17,14 @@
     opt = opt || {};
     var R = H.rng(opt.seed || 99), now = opt.now || function () { return Date.now(); };
     var subs = {};
-    function usage(body, outBase) { var pin = Math.ceil(JSON.stringify(body.messages).length / 2.2) + 260; return { prompt_tokens: pin, completion_tokens: Math.round(outBase * (0.8 + R() * 0.5)), total_tokens: 0 }; }
+    function usage(body, outBase) { var pin = Math.ceil(JSON.stringify(body.messages).length / 2.2) + 260; return { prompt_tokens: pin, completion_tokens: Math.round(outBase * (0.8 + R() * 0.5)) + (body.tool_choice === 'auto' ? Math.round(1300 + R() * 700) : 0), total_tokens: 0 }; } /* suy luận sâu: thêm token suy nghĩ (đo thật 01/12: ~1.700 so với ~160) */
     function reply(name, args, body, out) { return { ok: true, status: 200, json: { choices: [{ message: { role: 'assistant', content: '', tool_calls: [{ function: { name: name, arguments: JSON.stringify(args) } }] }, finish_reason: 'tool_calls' }], usage: usage(body, out) } }; }
     return {
       mode: opt.mode || 'demo',
       now: now,
       llm: async function (body) {
         await wait(opt.delay == null ? 350 : opt.delay);
-        var name = body.tool_choice.function.name, u = body.messages[body.messages.length - 1].content;
+        var name = body.tool_choice && body.tool_choice.function ? body.tool_choice.function.name : body.tools[0].function.name, u = body.messages[body.messages.length - 1].content;
         if (name === 'soan_tin') {
           var k = (u.match(/Nghiệp vụ chính: ([^(]+)/) || [])[1] || ''; var key = /Play/.test(k) ? 'FPT_PLAY' : /Camera/.test(k) ? 'CAMERA' : /Wi-Fi/.test(k) ? 'WIFI7' : 'GIU_CHAN';
           return reply(name, { tin_nhan: TXT[key].m, tieu_de: TXT[key].t, bai_fanpage: TXT[key].p }, body, 640);
