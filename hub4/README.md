@@ -72,7 +72,7 @@ hub4/
 ## Điểm kỹ thuật chính
 
 - **Theo lưu ý của BTC:** không gửi `max_tokens` trong lời gọi LLM.
-- **Tiết kiệm credit:** mọi lượt gọi Qwen3.5 đều ép `tool_choice`. Cách này giảm token "suy nghĩ" khoảng 10 lần (đo thực tế: 1.733 xuống 159 token). Nếu kết quả bị cắt, hệ thống tự thử lại 1 lần.
+- **Suy luận LLM (Cài đặt → Chế độ suy luận):** mặc định *Suy luận sâu* theo góp ý mentor 01/12: lượt đầu `tool_choice: auto` + hướng dẫn suy luận từng bước, đối chiếu kho tri thức; không ra kết quả thì lượt 2 ép gọi công cụ. Chế độ *Nhanh* ép `tool_choice` ngay (đo thực tế: 1.733 xuống 159 token).
 - **Trần ngân sách:**
   - DW7 ước tính chi phí trước mỗi lượt gọi và từ chối khi vượt trần (mặc định 12 USD).
   - Cảnh báo khi dùng tới 80% trần.

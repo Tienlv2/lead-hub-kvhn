@@ -338,6 +338,7 @@ const ROUTES = {
   'POST /api/dw': async (req, u, me) => { need(me, 'dw'); const b = await json(req); return E.setDw(b.id, b.on, H.acc(me)); },
   'POST /api/settings': async (req, u, me) => { const b = await json(req); need(me, settingsPerm(b)); b._by = H.acc(me); return E.settings(b); },
   'POST /api/credit/sync': async (req, u, me) => { need(me, 'budget'); const b = await json(req); return E.syncCredit(b, H.acc(me)); },
+  'POST /api/kb': async (req, u, me) => { const b = await json(req); if (!b.test) need(me, 'content'); return E.kbSave(b, H.acc(me)); },
   'POST /api/credit/auto': async (req, u, me) => { need(me, 'budget'); const b = await json(req); if ('url' in b || 'on' in b) E.creditApiCfg(b, H.acc(me)); if ('on' in b && !b.on) return { ok: true, off: true }; return E.creditAuto({ rediscover: !!b.rediscover, force: true }); },
   'POST /api/data/clear': async (req, u, me) => { need(me, 'data'); const r = E.clearRows(H.acc(me)); r.files = wipeRowsFiles(); return r; },
   'POST /api/mail/test': async (req, u, me) => { need(me, 'config'); const b = await json(req); return E.mailTest(b.to, H.acc(me)); },

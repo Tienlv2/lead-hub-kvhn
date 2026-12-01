@@ -39,7 +39,8 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 | Giữ đăng nhập khi F5; dữ liệu ngoài thư mục code; đồng bộ credit; luật chống spam mới | Xong | #37 |
 | Giữ thông tin đội khi cập nhật; tự tìm lại dữ liệu bản cũ; Gmail nhận theo email đăng nhập | Xong | #38 |
 | Bàn chốt: khách chưa liên hệ lên đầu; sửa đồng bộ credit về $0 | Xong | #39 |
-| Credit thật tự đồng bộ qua API cổng BTC (2 phút/lần); tệp BTC không lưu xuống ổ đĩa, nút Xóa tệp dữ liệu; DW2 phân tích sâu chạy tới mục tiêu credit (mục 14, 15) | Chờ gộp | #41 |
+| Credit thật tự đồng bộ qua API cổng BTC (2 phút/lần); tệp BTC không lưu xuống ổ đĩa, nút Xóa tệp dữ liệu; DW2 phân tích sâu chạy tới mục tiêu credit (mục 14, 15) | Xong | #41 |
+| Kho tri thức (Knowledge Base) + chế độ suy luận sâu cho LLM theo góp ý mentor (mục 16) | Chờ gộp (đợi Chỉ huy xong tính năng Zalo/Fanpage) | #42 |
 
 Từ 01/12 Hub chạy thật trên laptop đội (LLM thật, API nghiệp vụ thật). Mọi thay đổi Claude làm đều kiểm thử trên bản sao với dữ liệu giả lập (66 lượt API toàn luồng, 16 trang × 4 cỡ màn hình) trước khi mở PR; Claude không vào Hub có dữ liệu thật.
 
@@ -238,3 +239,18 @@ Chỗ nối 2 bên:
 - **Chưa đo chi phí thật**: giả lập ~$0,00044/khách → cả tệp ~$3. Nếu thật ~$0,001–0,0016/khách thì ~$6,5–10. Có thể không đủ $10 chỉ bằng DW2; phần thiếu bù bằng DW3/DW5 cho khách thật đang gọi. Không thêm lượt gọi vô nghĩa.
 - Tệp BTC không lưu ổ đĩa (mục 14): **khởi động lại Hub thì phải tải file lên lại** thì DW2 mới chạy tiếp (kết quả đã phân tích vẫn giữ trong state).
 - **Bậc 3 chưa chắc có lợi:** E2 = đơn ÷ USD. Với 9 đơn: $2 → E2 4,5 (trần 17,5); $5 → 1,8 (trần 28); $10 → 0,9 (trần 35). Bậc 3 hơn bậc 1 chỉ khi E2 cao nhất các đội < 1,8. Dùng Bảng điểm BTC → So sánh bậc 2 và bậc 3.
+
+## 16. Kho tri thức (Knowledge Base) trong prompt (góp ý mentor 01/12 tối)
+
+- Mentor xem log: prompt ít kiến thức nghiệp vụ (chỉ có vai trò, luật, hồ sơ ẩn danh, tổng đài). Nay mỗi lượt **DW2, DW3, DW5** gọi LLM, Hub chọn tối đa 6 mục (~2.600 ký tự) theo sản phẩm của khách (DW2 phân tích sâu, luật DW2, lead ngoài → Internet), loại kiến thức hợp với việc đang làm (soạn tin: lợi ích, đối tượng; kịch bản: lợi ích, xử lý từ chối, FAQ; trợ lý: FAQ, từ chối, chính sách) và từ khóa trùng câu khách nói; chèn vào lời nhắn hệ thống, bảo AI chỉ dùng thông tin trong kho.
+- Code: `lib/kb.js` (12 mục nạp sẵn, truy xuất, tách tài liệu), `P._kbFor`, `P.kbView`, `P.kbSave` trong engine; `POST /api/kb` (quyền `content`: Chỉ huy, ThuyLt17); trang **Kho tri thức** (sau Nội dung và chiến dịch). Bật/tắt ở Cài đặt vận hành (`cfg.kbOn`, mặc định bật).
+- Minh chứng: log `llm_call` có trường `kb` (mã mục đã dùng); trang Kho tri thức hiện số lượt LLM có dùng kho, lượt dùng từng mục.
+- **12 mục nạp sẵn chỉ từ nguồn đã có** (Guideline, biên bản 30/11, file bộ lọc DW1,2, từ điển BTC, quyết định Chỉ huy). Mục nạp sẵn chỉ tắt được, không xóa.
+- **Còn thiếu (đội bổ sung):** lợi ích sản phẩm, câu hỏi thường gặp, xử lý từ chối cho FPT Play, Camera, Wi-Fi 7, Giữ chân, Internet. Dán từ tài liệu chính thức, ghi nguồn (bắt buộc). Hub tự tách đoạn ≤ 900 ký tự, che SĐT/email, DW7 chặn câu giống lệnh điều khiển AI. Không dán dữ liệu khách.
+- Ô **Thử truy xuất** xem DW5 sẽ nhận mục nào cho một câu hỏi (không gọi LLM).
+- Credit: mỗi lượt thêm ~600–900 token vào (~$0,0001–0,00015), là kiến thức dùng thật, hợp Guideline IV.2.F.
+
+**Suy luận sâu (mentor HungAM 01/12 23:50: "thêm KB… tăng khả năng suy luận… LLM có xu hướng nhả token nhiều hơn"; mentor đã chỉnh phía LLM để suy luận nhiều hơn).**
+- Trước đây Hub ép `tool_choice` theo tên hàm nên model gần như không suy nghĩ (159 thay vì ~1.733 token). Nay mặc định **Suy luận sâu**: lượt đầu `tool_choice: auto`, lời nhắn hệ thống có thêm CÁCH LÀM 5 bước (đọc hồ sơ, đối chiếu từng mục kho tri thức, cân nhắc 2–3 cách, tự kiểm luật, rồi mới gọi công cụ). Không ra kết quả thì lượt 2 ép gọi công cụ như cũ. Đổi ở Cài đặt → Chế độ suy luận LLM.
+- Chi phí giả lập: ~$0,0037/khách phân tích sâu (chế độ nhanh ~$0,00054). Với ~6.400 khách thì đủ vượt $10: DW2 tự dừng ở mục tiêu credit (mục 15), trần 10,5 vẫn chặn cứng. Ở 40 khách/phút, từ $0,3 lên $10 mất khoảng 1–1,5 giờ (đo lại bằng thẻ trên trang Credit).
+- Lượt gọi chậm hơn (model suy nghĩ lâu hơn): nếu tốc độ thấp, tăng số luồng DW2 ở Cài đặt (tối đa 8; server vẫn giữ 55 lượt/phút).

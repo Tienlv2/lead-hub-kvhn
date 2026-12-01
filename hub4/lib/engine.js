@@ -7,9 +7,9 @@
  *            submissions() -> {json}, save(state), load() -> state|null, now() -> ms, mode }
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'));
-  else root.HubEngine = factory(root.HubCore);
-})(typeof self !== 'undefined' ? self : this, function (H) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'), require('./kb.js'));
+  else root.HubEngine = factory(root.HubCore, root.HubKB);
+})(typeof self !== 'undefined' ? self : this, function (H, KB) {
   'use strict';
 
   var MODEL = 'hosted_vllm/Qwen/Qwen3.5-35B-A3B-FP8';
@@ -89,7 +89,7 @@
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 7000, deepBudget: 10, deepPerTick: 40, deepConc: 4, deepTarget: 10.2, prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 7000, deepBudget: 10, deepPerTick: 40, deepConc: 4, deepTarget: 10.2, kbOn: true, reason: 'sau', prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, extSlots: 2, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', sopChannels: null, zaloDailyMax: 40, dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -228,9 +228,17 @@
     var i = t.indexOf('{'), j = t.lastIndexOf('}');
     return i > -1 && j > i ? tryJ(t.slice(i, j + 1)) : null;
   }
+  /* Hướng dẫn suy luận từng bước (chế độ suy luận sâu): dựa đúng hồ sơ và kho tri thức, tự kiểm luật trước khi trả kết quả */
+  function reasonGuide(name, hasKb) {
+    return 'CÁCH LÀM (suy luận kỹ trước khi trả lời):\n1. Đọc kỹ hồ sơ hoặc câu của khách: dịch vụ đang dùng, thiết bị, hạ tầng, dấu hiệu nhu cầu hay băn khoăn.\n' +
+      (hasKb ? '2. Đối chiếu từng mục KIẾN THỨC NGHIỆP VỤ: mục nào áp dụng cho khách này, vì sao; mục nào không áp dụng.\n' : '2. Xác định điều khách thật sự cần dựa trên dữ liệu.\n') +
+      '3. Cân nhắc 2–3 cách tiếp cận, chọn cách hợp nhất với khách, giải thích ngắn lý do.\n4. Tự kiểm tra luật bắt buộc: chỉ sản phẩm FPT, tổng đài 1900 6600, không nêu giá, ưu đãi, thời gian cam kết, không thông tin ngoài hồ sơ và kho tri thức.\n' +
+      '5. Sau khi suy luận xong, gọi công cụ ' + name + ' với kết quả cuối cùng. Không trả lời bằng văn bản thường.';
+  }
   P.llm = async function (dw, purpose, messages, tool, maxTokens, cus) {
     var c = this.S.cfg, L = this.S.llm, counted = this.inContest();
-    var estIn = Math.ceil(JSON.stringify(messages).length / 2.2) + 250, estOut = maxTokens || 900;
+    var deepR = c.reason !== 'nhanh'; /* 'sau': cho LLM suy luận trước khi gọi công cụ (góp ý mentor 01/12); 'nhanh': ép gọi công cụ ngay, ít token */
+    var estIn = Math.ceil(JSON.stringify(messages).length / 2.2) + 250 + (deepR ? 900 : 0), estOut = (maxTokens || 900) + (deepR ? 1500 : 0);
     var est = (estIn * c.priceIn + estOut * c.priceOut) / 1e6;
     if (c.kill) { L.blocked++; this.say('DW7', 'Đang bật công tắc dừng: từ chối lượt gọi LLM của ' + dw + ' (' + purpose + ').', { kind: 'bad' }); throw new Error('Đã dừng LLM theo lệnh Chỉ huy'); }
     if (counted && this.creditSpent() + est > c.budget) {
@@ -238,12 +246,17 @@
       this.evidence('DW7', 'budget_block', cus, { purpose: purpose, est: est }); this._save();
       throw new Error('Chạm trần ngân sách credit');
     }
+    /* Kho tri thức: chèn các mục khớp sản phẩm và câu hỏi vào lời nhắn hệ thống (DW2, DW3, DW5) */
+    var kbUse = this._kbFor(dw, purpose, messages, cus), kbTxt = kbUse.text;
     var self = this, args = null, total = 0, usage = { prompt_tokens: 0, completion_tokens: 0 }, t0 = this.now(), finish = '';
     for (var attempt = 0; attempt < 2 && !args; attempt++) {
-      var base = messages.map(function (m, k) { return k === 0 && m.role === 'system' && H.FACTS && m.content.indexOf('THÔNG TIN CHUẨN') < 0 ? { role: 'system', content: m.content + '\n' + H.FACTS } : m; });
-      var msgs = attempt ? base.concat([{ role: 'user', content: 'Gọi công cụ ' + tool.function.name + ' ngay. Suy nghĩ thật ngắn.' }]) : base;
-      /* Theo BTC: không gửi max_tokens, để LLM của BTC tự quản lý độ dài; maxTokens chỉ dùng để ước tính trần credit */
-      var body = { model: MODEL, messages: msgs, temperature: 0.5, tools: [tool], tool_choice: { type: 'function', function: { name: tool.function.name } } };
+      var reasonTxt = deepR && !attempt ? '\n\n' + reasonGuide(tool.function.name, !!kbTxt) : '';
+      var base = messages.map(function (m, k) { return k === 0 && m.role === 'system' && H.FACTS && m.content.indexOf('THÔNG TIN CHUẨN') < 0 ? { role: 'system', content: m.content + '\n' + H.FACTS + (kbTxt ? '\n\n' + kbTxt : '') + reasonTxt } : m; });
+      var msgs = attempt ? base.concat([{ role: 'user', content: 'Gọi công cụ ' + tool.function.name + ' ngay với kết quả đã suy luận.' }]) : base;
+      /* Theo BTC: không gửi max_tokens, để LLM của BTC tự quản lý độ dài; maxTokens chỉ dùng để ước tính trần credit.
+         Suy luận sâu: lượt đầu để model tự suy nghĩ rồi gọi công cụ (tool_choice auto); không ra kết quả thì lượt 2 ép gọi công cụ. */
+      var force = { type: 'function', function: { name: tool.function.name } };
+      var body = { model: MODEL, messages: msgs, temperature: deepR && !attempt ? 0.6 : 0.5, tools: [tool], tool_choice: deepR && !attempt ? 'auto' : force };
       var res = await this.ad.llm(body), d = res.json || {};
       if (!res.ok) throw new Error('LLM lỗi ' + (res.status || '') + ': ' + String(res.text || (d.error && (d.error.message || d.error)) || '').slice(0, 160));
       var u = d.usage || { prompt_tokens: estIn, completion_tokens: 300 };
@@ -256,7 +269,8 @@
       L.byDw[dw] = L.byDw[dw] || { calls: 0, cost: 0, tok: 0, retry: 0 }; L.byDw[dw].calls++; L.byDw[dw].cost += cost; L.byDw[dw].tok += u.prompt_tokens + u.completion_tokens;
       var ch = d.choices && d.choices[0] || {}, msg = ch.message || {}; finish = ch.finish_reason || '';
       args = parseArgs(msg);
-      this.evidence(dw, 'llm_call', cus, { purpose: purpose + (attempt ? ' (thử lại)' : ''), model: MODEL, in: u.prompt_tokens, out: u.completion_tokens, cost: +cost.toFixed(6), counted: counted, finish: finish, ms: this.now() - t0 });
+      if (kbUse.ids.length) { L.kbCalls = (L.kbCalls || 0) + 1; var ku = this.S.kbUse || (this.S.kbUse = {}); kbUse.ids.forEach(function (i) { ku[i] = (ku[i] || 0) + 1; }); }
+      this.evidence(dw, 'llm_call', cus, { purpose: purpose + (attempt ? ' (thử lại)' : ''), model: MODEL, in: u.prompt_tokens, out: u.completion_tokens, cost: +cost.toFixed(6), counted: counted, finish: finish, ms: this.now() - t0, kb: kbUse.ids });
       if (!args && !attempt) { L.byDw[dw].retry = (L.byDw[dw].retry || 0) + 1; L.retries = (L.retries || 0) + 1; }
     }
     var bs = this.budgetState();
@@ -1433,6 +1447,45 @@
     this.evidence('human', 'credit_sync', null, { cost: cost, calls: calls, hub: this.S.llm.cost, by: by || null }); this._save();
     return this.budgetState();
   };
+  /* ---------- Kho tri thức (Knowledge Base) ---------- */
+  var KB_DW = { DW2: 1, DW3: 1, DW5: 1 };
+  P._kbFor = function (dw, purpose, messages, cus) {
+    if (!KB || this.S.cfg.kbOn === false || !KB_DW[dw]) return { text: '', ids: [] };
+    var prods = [], x = cus && this.S.cus[cus], it = cus && this.byId && this.byId[cus], dp = x && (x.deep || (this.S.deep && this.S.deep[cus]));
+    if (dp) prods.push(dp.p, dp.combo);
+    if (x) prods.push(x.best, x.combo, x.ext || x.lead ? 'INTERNET' : null);
+    if (it) prods.push(it.r.best, it.r.combo);
+    var m = /^(?:soan_tin|soan_lai) (\w+)/.exec(purpose || ''); if (m) prods.unshift(m[1]);
+    prods = prods.filter(function (p, i, a) { return p && a.indexOf(p) === i; });
+    var last = messages[messages.length - 1], q = String(last && last.content || '').slice(0, 800);
+    var items = KB.retrieve(KB.all(this.S), { products: prods, purpose: purpose, query: q, k: 6 });
+    return { text: KB.block(items), ids: items.map(function (z) { return z.id; }) };
+  };
+  P.kbView = function () {
+    if (!KB) return null;
+    var list = KB.all(this.S), use = this.S.kbUse || {}, L = this.S.llm, need = {};
+    ['FPT_PLAY', 'CAMERA', 'WIFI7', 'GIU_CHAN', 'INTERNET'].forEach(function (p) { ['loi_ich', 'faq', 'tu_choi'].forEach(function (t) { if (!list.some(function (x) { return x.on && x.p === p && x.type === t; })) (need[p] = need[p] || []).push(KB.TYPES[t]); }); });
+    return { on: this.S.cfg.kbOn !== false, items: list.map(function (x) { return Object.assign({}, x, { used: use[x.id] || 0 }); }), calls: L.kbCalls || 0, llmCalls: L.calls || 0, need: need, types: KB.TYPES, scopes: KB.SCOPES };
+  };
+  P.kbSave = function (b, by) {
+    if (!KB) throw new Error('Thiếu lib/kb.js');
+    var S = this.S; S.kb = S.kb || []; S.kbOff = S.kbOff || {};
+    if (b.toggle) { var sd = KB.SEED.filter(function (z) { return z.id === b.toggle; })[0]; if (sd) S.kbOff[b.toggle] = !S.kbOff[b.toggle]; else S.kb.forEach(function (z) { if (z.id === b.toggle) z.on = z.on === false; }); this._save(); return this.kbView(); }
+    if (b.del) { if (/^s\d+$/.test(b.del)) throw new Error('Mục nạp sẵn chỉ tắt được, không xóa'); S.kb = S.kb.filter(function (z) { return z.id !== b.del; }); this.evidence('human', 'kb_del', null, { id: b.del, by: by || null }); this._save(); return this.kbView(); }
+    if (b.test) { var it = KB.retrieve(KB.all(S), { products: [b.p].filter(Boolean), purpose: b.purpose || 'goi_y', query: String(b.test).slice(0, 500), k: 6 }); return { items: it, text: KB.block(it) }; }
+    var p = KB.SCOPES[b.p] ? b.p : 'ALL', type = KB.TYPES[b.type] ? b.type : 'faq', src = String(b.src || '').trim().slice(0, 160), title = String(b.title || '').trim().slice(0, 120);
+    var raw = String(b.text || '').replace(/0[35789][\d\s.]{8,11}/g, '[SĐT]').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]');
+    if (!src) throw new Error('Ghi nguồn tài liệu (ví dụ: Tài liệu sản phẩm FPT Play, mentor HungAM 02/12). Kho chỉ nhận kiến thức có nguồn.');
+    if (raw.trim().length < 20) throw new Error('Nội dung quá ngắn');
+    var inj = H.injection(raw); if (inj) throw new Error('Nội dung có câu giống lệnh điều khiển AI ("' + inj + '"): DW7 không nhận');
+    var parts = b.id ? [raw.trim().slice(0, 1500)] : KB.split(raw), added = [], self = this;
+    if (b.id) { var e = S.kb.filter(function (z) { return z.id === b.id; })[0]; if (!e) throw new Error('Không có mục này'); Object.assign(e, { p: p, type: type, title: title || e.title, text: parts[0], src: src, by: by || null, at: this.now() }); added.push(e.id); }
+    else parts.forEach(function (t, i) { var id = 'k' + (S.seq++); S.kb.push({ id: id, p: p, type: type, title: (title || t.split('\n')[0].slice(0, 80)) + (parts.length > 1 ? ' (' + (i + 1) + '/' + parts.length + ')' : ''), text: t, src: src, by: by || null, at: self.now(), on: true }); added.push(id); });
+    this.say('DW5', 'Kho tri thức thêm/cập nhật ' + added.length + ' mục (' + KB.SCOPES[p] + ', ' + KB.TYPES[type] + ', nguồn: ' + src + '). Từ lượt soạn tiếp theo DW2, DW3, DW5 dùng kiến thức này.', { kind: 'ok' });
+    this.evidence('human', 'kb_save', null, { ids: added, p: p, type: type, src: src, by: by || null }); this._save();
+    return Object.assign(this.kbView(), { added: added });
+  };
+
   /* DW7 tự đồng bộ credit thật với cổng BTC qua API (mỗi 2 phút ở server). Không cần nhập tay; ô nhập tay vẫn giữ làm dự phòng. */
   var PORTAL_RE = /^https:\/\/(api\.)?chungket\.aithucchien\.ftel\.info\//;
   P.creditApiCfg = function (b, by) {
@@ -1572,7 +1625,7 @@
     this._campFix();
     var cfg = Object.assign({}, S.cfg);
     return {
-      mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, srcPrev: S.srcPrev || null, data: this.dataView(), summary: sm, top: top,
+      mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, srcPrev: S.srcPrev || null, kb: this.kbView(), data: this.dataView(), summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
       llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, deep: this.deepState(), board: this.leaderboard(), prod: this.productivity(),
       inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME,
