@@ -595,6 +595,15 @@
   }
   function isLeadHeader(h) { return LEAD_ALIAS.phone.indexOf(lkey(h)) > -1; }
   /* chuẩn hóa số di động/cố định VN: +84/84 -> 0, Excel mất số 0 đầu (9 số) -> thêm 0 */
+  /* Tin Zalo gửi chung cho cả chiến dịch: SOP không thay @gender/@name → thay sẵn trước khi gửi.
+     "@gender @name" và "@gender" → "anh/chị"; "@name" đứng riêng → bỏ; dọn khoảng trắng, dấu phẩy thừa. */
+  function zaloText(t) {
+    return String(t || '')
+      .replace(/@gender\s+@name/gi, 'anh/chị').replace(/@name\s+@gender/gi, 'anh/chị')
+      .replace(/@gender/gi, 'anh/chị').replace(/\s*@name\b/gi, '')
+      .replace(/(anh\/chị)(\s+anh\/chị)+/gi, '$1')
+      .replace(/[ \t]+([,.!?])/g, '$1').replace(/,\s*,/g, ',').replace(/[ \t]{2,}/g, ' ').trim();
+  }
   function normPhone(v) {
     var d = s(v).replace(/[^\d+]/g, '').replace(/^\+/, '');
     if (/^84\d{9,10}$/.test(d)) d = '0' + d.slice(2);
@@ -630,6 +639,6 @@
     compliance: compliance, fixHotline: fixHotline, FACTS: FACTS, HOTLINE: HOTLINE, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
     parseDelimited: parseDelimited, extKeyMap: extKeyMap, EXT_ALIAS: EXT_ALIAS, CHANNELS: CHANNELS, channelKey: channelKey, needKey: needKey, scrubText: scrubText,
     parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy,
-    leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, isHd: isHd, leadDate: leadDate, leadId: leadId, dayNum: dayNum, dayDiff: dayDiff
+    leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, zaloText: zaloText, isHd: isHd, leadDate: leadDate, leadId: leadId, dayNum: dayNum, dayDiff: dayDiff
   };
 });
