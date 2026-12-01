@@ -547,3 +547,8 @@ td.note details[open] .clamp3{display:none}
 /* Máy tính bảng dọc và điện thoại: chi tiết khách lên trước, hàng đợi đầy đủ xuống dưới (đã có thanh chọn nhanh) */
 @media (max-width:900px){.console{display:flex;flex-direction:column}.console>.qcard{order:2}}
 @media (max-width:640px){.top #cd{display:none}}
+
+/* Hàng đợi Bàn chốt: tách 2 luồng */
+.qsec{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--ink2);margin:6px 2px 0;padding-top:4px;border-top:1px dashed var(--line)}
+.qsec:first-child{border-top:0;padding-top:0;margin-top:0}
+.qsec .muted{font-weight:500}

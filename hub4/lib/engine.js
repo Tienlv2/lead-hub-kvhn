@@ -37,6 +37,8 @@
     tech: ['sell']
   };
   var LOCKED_DW = ['DW7', 'DW8'];
+  /* Luồng của khách: 'btc' = tệp dữ liệu BTC; 'ngoai' = lead ngoài (Google Sheet, file lead, Ads, website, Fanpage) */
+  function flowOf(x) { return x && (x.ext || x.lead || x.src === 'ext' || x.src === 'fanpage') ? 'ngoai' : 'btc'; }
   /* Pipeline toàn trình: 1 khách, 1 mã, 8 chặng */
   var STAGES = [
     { k: 'picked', name: 'Đã chọn', who: ['DW1', 'DW2'], human: 'ops', desc: 'DW2 chọn theo điểm, DW1 lấy số Cus360' },
@@ -88,7 +90,7 @@
       v: 4,
       cfg: {
         budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 3500, deepBudget: 6, deepPerTick: 20, prices: Object.assign({}, H.DEFAULT_PRICE),
-        waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
+        waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, extSlots: 2, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
         baseline: { analyzeMinPer1000: 90, writeMinPerMsg: 6, scriptMinPerCus: 5, reportMinPerDay: 60, salaryPerHour: 85000, contactPerSaleDay: 50 },
@@ -577,7 +579,7 @@
       if (!busy && last && this.inContest() && hr >= 7 && hr < 19 && this.items.length) {
         var withPhone = last.ids.map(function (id) { return self.S.cus[id]; }).filter(function (x) { return x && x.phone; });
         var doneN = withPhone.filter(function (x) { return OUTCOMES[x.status] || x.blocked || x.signed; }).length;
-        var unassigned = Object.values(this.S.cus).filter(function (x) { return !x.sale && x.phone && !OUTCOMES[x.status] && !x.blocked && !x.signed; }).length;
+        var unassigned = Object.values(this.S.cus).filter(function (x) { return flowOf(x) === 'btc' && !x.sale && x.phone && !OUTCOMES[x.status] && !x.blocked && !x.signed; }).length;
         if (withPhone.length && doneN / withPhone.length >= (c.autoWavePct || 0.7) && unassigned < this.sales().length * (c.batchPerSale || 6)) {
           this.say('DW2', 'Đợt ' + last.id + ' đã xử lý ' + Math.round(doneN / withPhone.length * 100) + '%: tự mở đợt mới theo hạn mức đang cài.', { kind: 'info', to: 'DW1' });
           this.evidence('DW2', 'auto_wave', null, { after: last.id, donePct: +(doneN / withPhone.length).toFixed(2) });
@@ -641,23 +643,45 @@
     opt = opt || {};
     if (this.S.cfg.dwOff && this.S.cfg.dwOff.DW6) { this.say('DW7', 'DW6 đang tạm dừng: Chỉ huy tự giao khách cho sale.', { kind: 'warn' }); return 0; }
     var sales = this.sales(); if (!sales.length) return 0;
-    var cap = Math.max(1, +this.S.cfg.batchPerSale || 6), load = {}; sales.forEach(function (s) { load[s.id] = 0; });
+    /* Hai luồng tách bạch: tệp dữ liệu BTC (thưởng 1,5 điểm/đơn) và lead ngoài (Google Sheet, Ads, website, Fanpage).
+       Mỗi người giữ tối đa batchPerSale khách chưa gọi, trong đó lead ngoài tối đa extSlots chỗ; phần còn lại dành cho tệp BTC.
+       Lead ngoài không bao giờ vượt extSlots (giữ chỗ cho tệp BTC); tệp BTC được dùng cả chỗ lead ngoài khi không còn lead chờ.
+       Ai đang giữ lead ngoài quá hạn mức (bản cũ giao dồn) mà chưa liên hệ thì trả lại hàng chờ khi có khách tệp BTC chờ giao. */
+    var cap = Math.max(1, +this.S.cfg.batchPerSale || 6), ext = Math.min(cap, Math.max(0, this.S.cfg.extSlots == null ? 2 : +this.S.cfg.extSlots));
+    var capOf = { btc: cap - ext, ngoai: ext }, load = {}, lf = { btc: {}, ngoai: {} };
+    sales.forEach(function (s) { load[s.id] = 0; lf.btc[s.id] = 0; lf.ngoai[s.id] = 0; });
     var all = Object.values(this.S.cus);
-    all.forEach(function (x) { if (x.sale && load[x.sale] != null && !OUTCOMES[x.status] && !x.blocked && !x.signed) load[x.sale]++; });
+    all.forEach(function (x) { if (x.sale && load[x.sale] != null && !OUTCOMES[x.status] && !x.blocked && !x.signed) { load[x.sale]++; lf[flowOf(x)][x.sale]++; } });
     var todo = all.filter(function (x) { return !x.sale && x.phone && !x.blocked && !x.signed && !OUTCOMES[x.status] && (!waveId || x.wave === waveId); }).sort(function (a, b) { return b.score - a.score; });
-    var self = this, given = 0, waiting = 0;
-    todo.forEach(function (x) {
-      var pool = sales.filter(function (u) { return u.role !== 'tech' || TECH_PRODUCTS.indexOf(x.best) > -1; });
-      var s = (pool.length ? pool : sales).slice().sort(function (a, b) { return load[a.id] - load[b.id]; })[0];
-      if (load[s.id] >= cap) { waiting++; return; }
-      x.sale = s.id; x.assignedAt = self.now(); x.dueAt = self.now() + self.S.cfg.slaMin * 60e3; load[s.id]++; given++;
-      x.hist.push({ t: self.now(), who: 'DW6', what: 'Giao cho ' + s.name });
-      self._queueMail(x, s);
+    var byFlow = { btc: todo.filter(function (x) { return flowOf(x) === 'btc'; }), ngoai: todo.filter(function (x) { return flowOf(x) === 'ngoai'; }) };
+    var released = 0, selfR = this;
+    if (byFlow.btc.length) sales.forEach(function (u) {
+      var over = lf.ngoai[u.id] - capOf.ngoai; if (over <= 0) return;
+      all.filter(function (x) { return x.sale === u.id && flowOf(x) === 'ngoai' && !x.contacts && !OUTCOMES[x.status] && x.status !== 'da_gui_tin' && !x.zaloBy && !x.blocked && !x.msg && !(x.orders || []).length && !x.signed && !x.script; })
+        .sort(function (a, b) { return (b.assignedAt || 0) - (a.assignedAt || 0); }).slice(0, over).forEach(function (x) {
+          x.hist.push({ t: selfR.now(), who: 'DW6', what: 'Trả lead về hàng chờ (chưa liên hệ) để giữ chỗ cho khách tệp BTC' });
+          x.sale = null; x.assignedAt = null; x.dueAt = null; if (x.mail && x.mail.st !== 'sent') delete x.mail; load[u.id]--; lf.ngoai[u.id]--; released++;
+        });
     });
+    var self = this, given = 0, waiting = 0, gf = { btc: 0, ngoai: 0 }, done = {};
+    var give = function (x, flow, borrow) {
+      var pool = sales.filter(function (u) { return u.role !== 'tech' || TECH_PRODUCTS.indexOf(x.best) > -1; }); if (!pool.length) pool = sales;
+      var ok = pool.filter(function (u) { return load[u.id] < cap && (borrow || lf[flow][u.id] < capOf[flow]); });
+      if (!ok.length) return false;
+      var s = ok.sort(function (a, b) { return load[a.id] - load[b.id]; })[0];
+      x.sale = s.id; x.assignedAt = self.now(); x.dueAt = self.now() + self.S.cfg.slaMin * 60e3; load[s.id]++; lf[flow][s.id]++; given++; gf[flow]++; done[x.id] = 1;
+      x.hist.push({ t: self.now(), who: 'DW6', what: 'Giao cho ' + s.name + (flow === 'btc' ? ' (luồng tệp BTC)' : ' (luồng lead ngoài)') });
+      self._queueMail(x, s); return true;
+    };
+    /* lượt 1: mỗi luồng trong phần chỗ của mình; lượt 2: luồng nào còn khách được dùng chỗ trống của luồng kia đã hết khách */
+    ['btc', 'ngoai'].forEach(function (f) { byFlow[f].forEach(function (x) { give(x, f, false); }); });
+    if (!byFlow.ngoai.some(function (x) { return !done[x.id]; })) byFlow.btc.forEach(function (x) { if (!done[x.id]) give(x, 'btc', true); });
+    if (released) this.say('DW6', 'Trả ' + released + ' lead ngoài chưa liên hệ về hàng chờ để giữ chỗ cho khách tệp BTC (mỗi người tối đa ' + capOf.ngoai + ' lead ngoài).', { kind: 'info' });
+    waiting = todo.length - given + released;
     if (given) this._kickMail();
     if (given) {
-      if (!opt.quiet) this.say('DW6', 'Giao ' + given + ' khách cho ' + sales.length + ' người theo lô ' + cap + ' khách/người, điểm cao gọi trước' + (waiting ? '; ' + waiting + ' khách chờ, ai gọi xong lô sẽ được giao tiếp' : '') + '. Sale nhận mọi nghiệp vụ, kỹ thuật nhận thêm khách Wi-Fi 7 và Camera.', { to: 'human', kind: 'ok' });
-      this.evidence('DW6', 'assign', null, { n: given, waiting: waiting, load: load, refill: !!opt.quiet });
+      if (!opt.quiet) this.say('DW6', 'Giao ' + given + ' khách (tệp BTC ' + gf.btc + ', lead ngoài ' + gf.ngoai + ') cho ' + sales.length + ' người theo lô ' + cap + ' khách/người, điểm cao gọi trước' + (waiting ? '; ' + waiting + ' khách chờ, ai gọi xong lô sẽ được giao tiếp' : '') + '. Sale nhận mọi nghiệp vụ, kỹ thuật nhận thêm khách Wi-Fi 7 và Camera.', { to: 'human', kind: 'ok' });
+      this.evidence('DW6', 'assign', null, { n: given, btc: gf.btc, ngoai: gf.ngoai, waiting: waiting, load: load, refill: !!opt.quiet });
     }
     this._save(); return given;
   };
@@ -1326,7 +1350,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, lane: flowOf(x), contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {
