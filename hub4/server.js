@@ -199,7 +199,7 @@ const ROUTES = {
   'POST /api/logout': async (req, u, me, res) => { const t = cookies(req).tlh4_sid; if (t) SESS.delete(t); if (me) E.logout(me.id); res.setHeader('Set-Cookie', 'tlh4_sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return { ok: true }; },
   'POST /api/password': async (req, u, me) => { const b = await json(req); return E.setPassword(me.id, b.old, b.new); },
   'POST /api/admin/reset-password': async (req, u, me) => { need(me, 'users'); const b = await json(req); for (const [t, s] of SESS) if (s.uid === b.uid) SESS.delete(t); return E.resetPassword(b.uid, H.acc(me)); },
-  'GET /api/view': async (req, u, me) => Object.assign(E.view({ top: +(u.searchParams.get('top') || 0), reveal: me.id, revealAll: me.role === 'lead', feed: +(u.searchParams.get('feed') || 200) }), { me }),
+  'GET /api/view': async (req, u, me) => Object.assign(E.view({ top: +(u.searchParams.get('top') || 0), reveal: me.id, revealAll: false, /* số điện thoại: chỉ người được giao khách mới thấy đủ, kể cả Chỉ huy cũng thấy số đã che */ feed: +(u.searchParams.get('feed') || 200) }), { me }),
   'POST /api/data/upload': async (req, u, me) => {
     const mode = u.searchParams.get('mode'); need(me, mode === 'orders' || mode === 'leads' ? 'sell' : 'data');
     const buf = await readBody(req), name = u.searchParams.get('name') || 'upload.xlsx';
