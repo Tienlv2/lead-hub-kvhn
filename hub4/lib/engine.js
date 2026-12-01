@@ -349,7 +349,7 @@
     if (channel !== 'call') this._dwOn('DW4');
     if (!tpls.length && channel !== 'call') throw new Error('Chưa có mẫu nào được duyệt');
     var c = this.S.cfg, day = new Date(this.now()), self = this, made = 0, failed = 0, sent = 0, live = !!(this.ad.mode && this.ad.mode.biz === 'live');
-    if (channel !== 'call' && live && (!c.sopEmail || !c.zaloPageId)) throw new Error('Chưa khai báo email SOP và page Zalo ở Cài đặt (bấm "Lấy page từ SOP")');
+    if (channel !== 'call' && live && (!c.sopEmail || !c.zaloPageId)) throw new Error(!c.sopEmail ? 'Chưa khai báo email SOP ở Cài đặt → Kênh SOP' : 'Chưa chọn page Zalo ở Cài đặt → Kênh SOP (bấm "Lấy page từ SOP" rồi chọn page, tự lưu)');
     if (channel !== 'call' && live && String(c.zaloPageId) === '362') throw new Error('Zalo page_id 362 là mã giả lập: xóa ô page_id ở Cài đặt rồi bấm "Lấy page từ SOP" khi API nghiệp vụ đang Thật');
     if (channel !== 'call') {
       for (var i = 0; i < tpls.length; i++) {
@@ -388,7 +388,7 @@
     this._dwOn('DW4');
     if (!t || t.status !== 'da_duyet') throw new Error('Mẫu chưa được duyệt');
     var chk = H.compliance(t.post); if (!chk.ok) throw new Error('DW7 chặn bài: ' + chk.issues.map(function (x) { return x.msg; }).join('; '));
-    if (this.ad.mode && this.ad.mode.biz === 'live' && (!this.S.cfg.sopEmail || !this.S.cfg.fbPageId)) throw new Error('Chưa khai báo email SOP và Fanpage ở Cài đặt (bấm "Lấy page từ SOP")');
+    if (this.ad.mode && this.ad.mode.biz === 'live' && (!this.S.cfg.sopEmail || !this.S.cfg.fbPageId)) throw new Error(!this.S.cfg.sopEmail ? 'Chưa khai báo email SOP ở Cài đặt → Kênh SOP' : 'Chưa chọn Fanpage ở Cài đặt → Kênh SOP (bấm "Lấy page từ SOP" rồi chọn page, tự lưu)');
     if (this.ad.mode && this.ad.mode.biz === 'live' && String(this.S.cfg.fbPageId) === '104512345678901') throw new Error('Fanpage page_id 104512345678901 là mã giả lập: xóa ở Cài đặt rồi lấy lại page thật');
     if (this.S.posts.some(function (x) { return x.tpl === t.id && x.ok; })) throw new Error('Mẫu ' + t.id + ' đã đăng Fanpage rồi; không đăng trùng');
     var r = await this.ad.biz('ai_thuc_chien/fb/posts/create', { email: this.S.cfg.sopEmail, pages_id: [String(this.S.cfg.fbPageId)], status: 'visiable', is_allow_message: true, content: t.post });
@@ -413,6 +413,10 @@
     if (!live) { out.note = 'API nghiệp vụ đang GIẢ LẬP: đây là page mẫu, không điền vào cấu hình. Chuyển "Thật", bấm Áp dụng rồi lấy lại.'; this._save(); return out; }
     /* đang thật: thay mã giả lập cũ (nếu từng bị điền) bằng page thật khi chỉ có 1 page */
     var MOCKZ = ['362'], MOCKF = ['104512345678901'];
+    out.zalo = out.zalo.filter(function (x) { return MOCKZ.indexOf(x.id) < 0; }); out.fb = out.fb.filter(function (x) { return MOCKF.indexOf(x.id) < 0; });
+    c.sopPageList = { email: c.sopEmail, zalo: out.zalo, fb: out.fb, at: this.now() }; /* lưu để chọn lại sau khi tải lại trang */
+    if (MOCKZ.indexOf(String(c.zaloPageId)) > -1 && out.zalo.length !== 1) c.zaloPageId = '';
+    if (MOCKF.indexOf(String(c.fbPageId)) > -1 && out.fb.length !== 1) c.fbPageId = '';
     if (out.zalo.length === 1 && (!c.zaloPageId || MOCKZ.indexOf(String(c.zaloPageId)) > -1)) c.zaloPageId = out.zalo[0].id;
     if (out.fb.length === 1 && (!c.fbPageId || MOCKF.indexOf(String(c.fbPageId)) > -1)) c.fbPageId = out.fb[0].id;
     this.evidence('DW4', 'sop_pages', null, { zalo: out.zalo.length, fb: out.fb.length, zaloErr: out.zaloErr, fbErr: out.fbErr });

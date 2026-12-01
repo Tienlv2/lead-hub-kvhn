@@ -1558,7 +1558,7 @@ td.note details[open] .clamp3{display:none}
     if (channel !== 'call') this._dwOn('DW4');
     if (!tpls.length && channel !== 'call') throw new Error('Chưa có mẫu nào được duyệt');
     var c = this.S.cfg, day = new Date(this.now()), self = this, made = 0, failed = 0, sent = 0, live = !!(this.ad.mode && this.ad.mode.biz === 'live');
-    if (channel !== 'call' && live && (!c.sopEmail || !c.zaloPageId)) throw new Error('Chưa khai báo email SOP và page Zalo ở Cài đặt (bấm "Lấy page từ SOP")');
+    if (channel !== 'call' && live && (!c.sopEmail || !c.zaloPageId)) throw new Error(!c.sopEmail ? 'Chưa khai báo email SOP ở Cài đặt → Kênh SOP' : 'Chưa chọn page Zalo ở Cài đặt → Kênh SOP (bấm "Lấy page từ SOP" rồi chọn page, tự lưu)');
     if (channel !== 'call' && live && String(c.zaloPageId) === '362') throw new Error('Zalo page_id 362 là mã giả lập: xóa ô page_id ở Cài đặt rồi bấm "Lấy page từ SOP" khi API nghiệp vụ đang Thật');
     if (channel !== 'call') {
       for (var i = 0; i < tpls.length; i++) {
@@ -1597,7 +1597,7 @@ td.note details[open] .clamp3{display:none}
     this._dwOn('DW4');
     if (!t || t.status !== 'da_duyet') throw new Error('Mẫu chưa được duyệt');
     var chk = H.compliance(t.post); if (!chk.ok) throw new Error('DW7 chặn bài: ' + chk.issues.map(function (x) { return x.msg; }).join('; '));
-    if (this.ad.mode && this.ad.mode.biz === 'live' && (!this.S.cfg.sopEmail || !this.S.cfg.fbPageId)) throw new Error('Chưa khai báo email SOP và Fanpage ở Cài đặt (bấm "Lấy page từ SOP")');
+    if (this.ad.mode && this.ad.mode.biz === 'live' && (!this.S.cfg.sopEmail || !this.S.cfg.fbPageId)) throw new Error(!this.S.cfg.sopEmail ? 'Chưa khai báo email SOP ở Cài đặt → Kênh SOP' : 'Chưa chọn Fanpage ở Cài đặt → Kênh SOP (bấm "Lấy page từ SOP" rồi chọn page, tự lưu)');
     if (this.ad.mode && this.ad.mode.biz === 'live' && String(this.S.cfg.fbPageId) === '104512345678901') throw new Error('Fanpage page_id 104512345678901 là mã giả lập: xóa ở Cài đặt rồi lấy lại page thật');
     if (this.S.posts.some(function (x) { return x.tpl === t.id && x.ok; })) throw new Error('Mẫu ' + t.id + ' đã đăng Fanpage rồi; không đăng trùng');
     var r = await this.ad.biz('ai_thuc_chien/fb/posts/create', { email: this.S.cfg.sopEmail, pages_id: [String(this.S.cfg.fbPageId)], status: 'visiable', is_allow_message: true, content: t.post });
@@ -1622,6 +1622,10 @@ td.note details[open] .clamp3{display:none}
     if (!live) { out.note = 'API nghiệp vụ đang GIẢ LẬP: đây là page mẫu, không điền vào cấu hình. Chuyển "Thật", bấm Áp dụng rồi lấy lại.'; this._save(); return out; }
     /* đang thật: thay mã giả lập cũ (nếu từng bị điền) bằng page thật khi chỉ có 1 page */
     var MOCKZ = ['362'], MOCKF = ['104512345678901'];
+    out.zalo = out.zalo.filter(function (x) { return MOCKZ.indexOf(x.id) < 0; }); out.fb = out.fb.filter(function (x) { return MOCKF.indexOf(x.id) < 0; });
+    c.sopPageList = { email: c.sopEmail, zalo: out.zalo, fb: out.fb, at: this.now() }; /* lưu để chọn lại sau khi tải lại trang */
+    if (MOCKZ.indexOf(String(c.zaloPageId)) > -1 && out.zalo.length !== 1) c.zaloPageId = '';
+    if (MOCKF.indexOf(String(c.fbPageId)) > -1 && out.fb.length !== 1) c.fbPageId = '';
     if (out.zalo.length === 1 && (!c.zaloPageId || MOCKZ.indexOf(String(c.zaloPageId)) > -1)) c.zaloPageId = out.zalo[0].id;
     if (out.fb.length === 1 && (!c.fbPageId || MOCKF.indexOf(String(c.fbPageId)) > -1)) c.fbPageId = out.fb[0].id;
     this.evidence('DW4', 'sop_pages', null, { zalo: out.zalo.length, fb: out.fb.length, zaloErr: out.zaloErr, fbErr: out.fbErr });
@@ -3588,6 +3592,26 @@ td.note details[open] .clamp3{display:none}
   }
   /* Số HĐ hợp lệ: liền một chuỗi, có cả chữ và số (DAAAR8509, sgafz6133). Ghi chú gõ nhầm vào cột HĐ ("ko có nhu cầu", "CÂN NHẮC") thì không phải. */
   function isHd(v) { return H.isHd ? H.isHd(v) : !!v; }
+  /* Kênh SOP: chọn page Zalo, Fanpage từ danh sách SOP trả về; chọn là lưu ngay (không chờ nút Lưu cuối trang) */
+  function sopCard(V, c) {
+    var sp = UI.sopPages || {}, saved = c.sopPageList || { zalo: [], fb: [] };
+    var zl = (sp.zalo && sp.zalo.length ? sp.zalo : saved.zalo) || [], fl = (sp.fb && sp.fb.length ? sp.fb : saved.fb) || [];
+    var sel = function (id, cur, list, kind) {
+      if (!list.length) return '<input id="' + id + '" value="' + esc(cur || '') + '" placeholder="Bấm Lấy page từ SOP" data-act="sopset" data-k="' + id + '">';
+      var has = list.some(function (x) { return String(x.id) === String(cur); });
+      return '<select id="' + id + '" data-act="sopset" data-k="' + id + '"><option value="">-- Chọn ' + kind + ' --</option>' + (cur && !has ? '<option value="' + esc(cur) + '" selected>' + esc(cur) + ' (không có trong danh sách SOP)</option>' : '') +
+        list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (String(x.id) === String(cur) ? ' selected' : '') + '>' + esc(x.name) + ' · ' + esc(x.id) + '</option>'; }).join('') + '</select>';
+    };
+    var st = function (ok, t) { return chip(t, ok ? 'ok' : 'bad'); };
+    var status = '<div class="row" style="margin-top:8px">' + st(!!c.sopEmail, c.sopEmail ? 'Email SOP đã lưu' : 'Chưa có email SOP') + st(!!c.zaloPageId, c.zaloPageId ? 'Zalo đã lưu: ' + c.zaloPageId : 'Chưa chọn page Zalo') + st(!!c.fbPageId, c.fbPageId ? 'Fanpage đã lưu: ' + c.fbPageId : 'Chưa chọn Fanpage') + '</div>';
+    return '<div class="card" style="margin-top:14px" id="sopCard"><h3>Kênh SOP<span class="sp"></span><span class="small muted">Chọn là tự lưu</span></h3><div class="grid g3">' +
+      '<label class="field"><span>Email FTEL đã kết nối SOP</span><input id="sopEmail" type="email" value="' + esc(c.sopEmail) + '" placeholder="ten@fpt.com" data-act="sopset" data-k="sopEmail"></label>' +
+      '<label class="field"><span>Page Zalo (gửi tin, chiến dịch Zalo)</span>' + sel('zaloPageId', c.zaloPageId, zl, 'page Zalo') + '</label>' +
+      '<label class="field"><span>Fanpage (đăng bài, đọc bình luận)</span>' + sel('fbPageId', c.fbPageId, fl, 'Fanpage') + '</label></div>' + status +
+      '<div class="row" style="margin-top:8px">' + bb('soppages', 'Lấy page từ SOP', 'sm', 'data-act="soppages"') + '<span class="small muted">Gọi ai_thuc_chien/pages và fb/pages bằng email ở trên. Có 1 page thì tự chọn; nhiều page thì chọn trong ô, chọn xong tự lưu.' + (saved.at ? ' Lấy lần cuối ' + dmyhms(saved.at) + '.' : '') + '</span></div>' +
+      (sp.note ? '<p class="small" style="margin:6px 0 0;color:var(--bad)"><b>' + esc(sp.note) + '</b></p>' : '') +
+      [sp.zaloErr && 'Zalo lỗi: ' + sp.zaloErr, sp.fbErr && 'Fanpage lỗi: ' + sp.fbErr, sp.zaloHint, sp.fbHint].filter(Boolean).map(function (t) { return '<p class="small" style="margin:6px 0 0;color:var(--bad)">' + esc(t) + '</p>'; }).join('') + '</div>';
+  }
   function arr(x) { return Array.isArray(x) ? x : String(x || '').split(/\n+/).map(function (s) { return s.replace(/^\s*\d+[.)]\s*/, ''); }).filter(Boolean); }
   /* Tin Zalo riêng: DW3 soạn, sale gửi từ Zalo cá nhân của mình (khách trả lời thì đúng người đó chăm sóc) */
   function zaloCard(V, c) {
@@ -3772,7 +3796,7 @@ td.note details[open] .clamp3{display:none}
           '<div class="row" style="margin-top:8px">' + (API.server ? '<label class="field" style="width:220px"><span>Chế độ gửi</span><select id="mMail"><option value="live"' + (m.mail === 'live' ? ' selected' : '') + '>Thật (SMTP Gmail)</option><option value="mock"' + (m.mail !== 'live' ? ' selected' : '') + '>Giả lập (chỉ ghi log)</option></select></label>' + bb('mailmode', 'Áp dụng', 'pri', 'data-act="mailmode" style="align-self:flex-end"') : '') +
           '<label class="field" style="width:300px"><span>Địa chỉ Hub trong email (link Mở Hub)</span><input id="hubUrl" class="inp" inputmode="url" value="' + esc(c.hubUrl || '') + '" placeholder="' + esc(m.hubUrl || 'http://192.168.x.x:8787') + '"></label><label class="field" style="width:260px"><span>Gửi thử tới</span><input id="mailTestTo" type="email" value="' + esc(def) + '"></label>' + bb('mailtest', 'Gửi thử email', 'sm', 'data-act="mailtest" style="align-self:flex-end"') + '</div></div>';
       })() +
-      '<div class="card" style="margin-top:14px"><h3>Kênh SOP</h3><div class="grid g3"><label class="field"><span>Email FTEL đã kết nối SOP</span><input id="sopEmail" type="email" value="' + esc(c.sopEmail) + '" placeholder="ten@fpt.com"></label><label class="field"><span>Zalo page_id (từ ai_thuc_chien/pages)</span><input id="zaloPageId" value="' + esc(c.zaloPageId) + '" list="zaloPages"></label><label class="field"><span>Fanpage page_id</span><input id="fbPageId" list="fbPages" value="' + esc(c.fbPageId) + '"></label></div>' + (function () { var sp = UI.sopPages || { zalo: [], fb: [] }; return '<datalist id="zaloPages">' + sp.zalo.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '</datalist><datalist id="fbPages">' + sp.fb.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '</datalist><div class="row" style="margin-top:8px">' + bb('soppages', 'Lấy page từ SOP', 'sm', 'data-act="soppages"') + '<span class="small muted">Gọi ai_thuc_chien/pages và fb/pages bằng email ở trên; có 1 page thì tự điền, nhiều page thì chọn trong ô.</span></div>' + (sp.note ? '<p class="small" style="margin:6px 0 0;color:var(--bad)"><b>' + esc(sp.note) + '</b></p>' : '') + [sp.zaloErr && 'Zalo lỗi: ' + sp.zaloErr, sp.fbErr && 'Fanpage lỗi: ' + sp.fbErr, sp.zaloHint, sp.fbHint].filter(Boolean).map(function (t) { return '<p class="small" style="margin:6px 0 0;color:var(--bad)">' + esc(t) + '</p>'; }).join('') + (sp.zalo.length || sp.fb.length ? '<p class="small" style="margin:6px 0 0">' + sp.zalo.map(function (x) { return 'Zalo <b>' + esc(x.id) + '</b> ' + esc(x.name); }).concat(sp.fb.map(function (x) { return 'Fanpage <b>' + esc(x.id) + '</b> ' + esc(x.name); })).join(' · ') + '</p>' : ''); })() + '</div>' +
+      sopCard(V, c) +
       '<div class="card" style="margin-top:14px"><h3>Vận hành</h3><div class="grid g3"><label class="field"><span>Gửi số lên BTC khi</span><select id="submitPolicy"><option value="engaged"' + (c.submitPolicy === 'engaged' ? ' selected' : '') + '>Khách quan tâm hoặc đồng ý (giữ tỷ lệ chuyển đổi cao)</option><option value="engaged_callback"' + (c.submitPolicy === 'engaged_callback' ? ' selected' : '') + '>Quan tâm, đồng ý hoặc hẹn gọi lại (thêm lead, vẫn an toàn)</option><option value="all_contacted"' + (c.submitPolicy === 'all_contacted' ? ' selected' : '') + '>Mọi khách nghe máy, trừ khiếu nại (nhiều lead nhất, rủi ro lead giả)</option></select></label><label class="field"><span>SLA gọi sau khi giao (phút)</span><input id="slaMin" type="number" min="5" value="' + c.slaMin + '"></label><label class="field"><span>Liên hệ tối đa/khách/ngày</span><input id="maxPerDay" type="number" min="1" max="2" value="' + c.maxPerDay + '"></label>' +
         '<label class="field"><span>Tự động hóa toàn trình</span><select id="autoFlow"><option value="1"' + (c.autoFlow ? ' selected' : '') + '>Bật: DW tự nối các chặng</option><option value="0"' + (c.autoFlow ? '' : ' selected') + '>Tắt: bấm tay từng chặng</option></select></label><label class="field"><span>Email thông tin khách khi giao</span><select id="mailOn"><option value="1"' + (c.mailOn ? ' selected' : '') + '>Bật: DW6 gửi email cho nhân viên được giao</option><option value="0"' + (c.mailOn ? '' : ' selected') + '>Tắt: chỉ hiện ở Bàn chốt đơn</option></select></label><label class="field"><span>Lô giao mỗi người (khách chưa gọi)</span><input id="batchPerSale" type="number" min="1" max="30" value="' + (c.batchPerSale || 6) + '"></label><label class="field"><span>DW5 soạn sẵn kịch bản (khách/người)</span><input id="scriptAhead" type="number" min="0" max="5" value="' + (c.scriptAhead == null ? 2 : c.scriptAhead) + '"></label>' +
         '<label class="field"><span>DW2 phân tích sâu tự chạy</span><select id="deepOn"><option value="1"' + (c.deepOn ? ' selected' : '') + '>Bật</option><option value="0"' + (c.deepOn ? '' : ' selected') + '>Tắt</option></select></label><label class="field"><span>Phân tích sâu: số khách tối đa</span><input id="deepLimit" type="number" min="0" max="20000" step="100" value="' + (c.deepLimit || 0) + '"></label><label class="field"><span>Phân tích sâu: trần USD riêng</span><input id="deepBudget" type="number" min="0" step="0.5" value="' + (c.deepBudget || 0) + '"></label></div>' +
@@ -4224,6 +4248,12 @@ td.note details[open] .clamp3{display:none}
     if (k === 'dwfilter') { UI.dwFilter = a.value; render(); }
     if (k === 'pf') { UI.pf = UI.pf || {}; UI.pf[a.getAttribute('data-f')] = a.value; UI.dirty = false; render(); }
 
+    if (k === 'sopset') {
+      var key = a.getAttribute('data-k'), val = a.value.trim(), patch = {}; patch[key] = val;
+      var lbl = { sopEmail: 'email SOP', zaloPageId: 'page Zalo', fbPageId: 'Fanpage' }[key] || key;
+      act('sopset', function () { return call('settings', patch); }, function () { UI.dirty = false; return val ? 'Đã lưu ' + lbl + ': ' + val : 'Đã xóa ' + lbl; });
+      return;
+    }
     if (k === 'upload2' && a.files && a.files[0]) {
       var f2 = a.files[0], md = a.getAttribute('data-mode');
       act('upload2', async function () {
