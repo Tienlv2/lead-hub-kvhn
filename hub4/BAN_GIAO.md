@@ -40,7 +40,8 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 | Giữ thông tin đội khi cập nhật; tự tìm lại dữ liệu bản cũ; Gmail nhận theo email đăng nhập | Xong | #38 |
 | Bàn chốt: khách chưa liên hệ lên đầu; sửa đồng bộ credit về $0 | Xong | #39 |
 | Credit thật tự đồng bộ qua API cổng BTC (2 phút/lần); tệp BTC không lưu xuống ổ đĩa, nút Xóa tệp dữ liệu; DW2 phân tích sâu chạy tới mục tiêu credit (mục 14, 15) | Xong | #41 |
-| Kho tri thức (Knowledge Base) + chế độ suy luận sâu cho LLM theo góp ý mentor (mục 16) | Chờ gộp (đợi Chỉ huy xong tính năng Zalo/Fanpage) | #42 |
+| Kho tri thức (Knowledge Base) + chế độ suy luận sâu cho LLM theo góp ý mentor (mục 16) | Xong (ghép với Zalo/Fanpage xoay vòng của ngoctuan01) | #42 |
+| DW2 giai đoạn 2: phân tích lại bằng kho tri thức + suy luận sâu tới mục tiêu credit, chạy đêm không liên hệ khách (mục 17) | Chờ gộp | #43 |
 
 Từ 01/12 Hub chạy thật trên laptop đội (LLM thật, API nghiệp vụ thật). Mọi thay đổi Claude làm đều kiểm thử trên bản sao với dữ liệu giả lập (66 lượt API toàn luồng, 16 trang × 4 cỡ màn hình) trước khi mở PR; Claude không vào Hub có dữ liệu thật.
 
@@ -254,3 +255,11 @@ Chỗ nối 2 bên:
 - Trước đây Hub ép `tool_choice` theo tên hàm nên model gần như không suy nghĩ (159 thay vì ~1.733 token). Nay mặc định **Suy luận sâu**: lượt đầu `tool_choice: auto`, lời nhắn hệ thống có thêm CÁCH LÀM 5 bước (đọc hồ sơ, đối chiếu từng mục kho tri thức, cân nhắc 2–3 cách, tự kiểm luật, rồi mới gọi công cụ). Không ra kết quả thì lượt 2 ép gọi công cụ như cũ. Đổi ở Cài đặt → Chế độ suy luận LLM.
 - Chi phí giả lập: ~$0,0037/khách phân tích sâu (chế độ nhanh ~$0,00054). Với ~6.400 khách thì đủ vượt $10: DW2 tự dừng ở mục tiêu credit (mục 15), trần 10,5 vẫn chặn cứng. Ở 40 khách/phút, từ $0,3 lên $10 mất khoảng 1–1,5 giờ (đo lại bằng thẻ trên trang Credit).
 - Lượt gọi chậm hơn (model suy nghĩ lâu hơn): nếu tốc độ thấp, tăng số luồng DW2 ở Cài đặt (tối đa 8; server vẫn giữ 55 lượt/phút).
+
+## 17. DW2 giai đoạn 2: phân tích lại tới mục tiêu credit (02/12 rạng sáng)
+
+- Laptop 01/12 tối: credit $1,775, DW2 đã phân tích gần hết khách đủ điều kiện bằng bản cũ ($0,00045/khách, chưa có kho tri thức, chưa suy luận) → hết việc trước khi đạt mục tiêu.
+- Nay mỗi bản phân tích ghi phiên bản `v` (2 = có kho tri thức + suy luận sâu). Hết khách mới thì DW2 tự sang **giai đoạn 2**: phân tích lại **1 lần** những khách chỉ có bản cũ và **chưa liên hệ**, điểm cao trước; kết quả mới thay bản cũ (giữ `prev`), log `deep_reanalyze`. Khách đã liên hệ không phân tích lại.
+- Chỉ đọc hồ sơ ẩn danh, không gọi API Zalo, Fanpage, gửi số: chạy đêm không phải spam khách (kiểm thử: 0 lượt gọi API liên hệ).
+- Thẻ trang Credit hiện 2 giai đoạn, chi phí và **số token ra trung bình** của bản mới. Nếu < 400 token/khách khi đã bật suy luận sâu: cổng có thể đang tắt chế độ suy nghĩ → báo mentor.
+- Giả lập: bản mới ~$0,0036/khách (~1.800 token ra). ~6.400 khách → đủ vượt $10; DW2 tự dừng ở mục tiêu, trần 10,5 chặn cứng.
