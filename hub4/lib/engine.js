@@ -153,6 +153,8 @@
       if (fixed) this.say('DW1', 'Rà soát hợp đồng: ' + fixed + ' khách có cột HĐ ghi chữ (không phải số HĐ), đã chuyển thành ghi chú, không tính đơn.', { kind: 'warn' });
     }
     if (this.ad.loadRows) { var rows = await this.ad.loadRows(); if (rows && rows.length) this._index(rows); }
+    /* server không lưu tệp BTC xuống đĩa: sau khởi động lại cần tải file lên lại */
+    if (!this.rows.length && this.S.src && this.ad.loadRows) { this.S.srcPrev = { name: this.S.src.name, rows: this.S.src.rows, at: this.S.src.at, restart: this.now() }; this.S.src = null; }
     return this;
   };
   P._save = function () { if (this.ad.save) this.ad.save(this.S); };
@@ -196,6 +198,7 @@
   P.loadRows = async function (rows, name) {
     this._index(rows);
     var sm = H.summary(this.items);
+    delete this.S.srcPrev;
     this.S.src = { name: name || 'dữ liệu', rows: rows.length, at: this.now(), cols: rows.length ? Object.keys(rows[0]).length : 0, headers: rows.length ? Object.keys(rows[0]).slice(0, 120) : [] };
     this._log({ kind: 'file', name: name || 'dữ liệu', purpose: 'customers', rows: rows.length, ok: true, note: 'Thay toàn bộ tệp khách' });
     this.say('DW1', 'Đã nạp ' + fmt(rows.length) + ' khách từ "' + (name || 'dữ liệu') + '". Loại ' + fmt(sm.excluded) + ' khách CSAT mức 1–2 (BTC không ghi nhận). Còn ' + fmt(sm.eligible) + ' khách đủ điều kiện.', { kind: 'ok' });
@@ -241,7 +244,9 @@
       var res = await this.ad.llm(body), d = res.json || {};
       if (!res.ok) throw new Error('LLM lỗi ' + (res.status || '') + ': ' + String(res.text || (d.error && (d.error.message || d.error)) || '').slice(0, 160));
       var u = d.usage || { prompt_tokens: estIn, completion_tokens: 300 };
-      var cost = (u.prompt_tokens * c.priceIn + u.completion_tokens * c.priceOut) / 1e6;
+      /* chi phí thật nếu cổng BTC trả kèm (header hoặc usage.cost); không có thì tính theo đơn giá */
+      var real = res.cost != null ? +res.cost : u.cost != null ? +u.cost : u.total_cost != null ? +u.total_cost : NaN;
+      var cost = isFinite(real) && real >= 0 && real < 5 ? real : (u.prompt_tokens * c.priceIn + u.completion_tokens * c.priceOut) / 1e6;
       total += cost; usage.prompt_tokens += u.prompt_tokens; usage.completion_tokens += u.completion_tokens;
       L.calls++; L.inTok += u.prompt_tokens; L.outTok += u.completion_tokens;
       if (counted) { L.counted++; L.cost += cost; L.cTok = (L.cTok || 0) + u.prompt_tokens + u.completion_tokens; } else { L.practice++; L.practiceCost += cost; }
@@ -1311,6 +1316,64 @@
     this.evidence('human', 'credit_sync', null, { cost: cost, calls: calls, hub: this.S.llm.cost, by: by || null }); this._save();
     return this.budgetState();
   };
+  /* DW7 tự đồng bộ credit thật với cổng BTC qua API (mỗi 2 phút ở server). Không cần nhập tay; ô nhập tay vẫn giữ làm dự phòng. */
+  var PORTAL_RE = /^https:\/\/(api\.)?chungket\.aithucchien\.ftel\.info\//;
+  P.creditApiCfg = function (b, by) {
+    var ca = this.S.cfg.creditApi || (this.S.cfg.creditApi = {});
+    if ('url' in b) {
+      var u = String(b.url || '').trim();
+      if (u && !PORTAL_RE.test(u)) throw new Error('Chỉ nhận đường dẫn trên cổng BTC (https://api.chungket.aithucchien.ftel.info/... hoặc https://chungket.aithucchien.ftel.info/...): khóa đội không được gửi đi nơi khác');
+      if (u !== (ca.url || '')) { ca.url = u || null; ca.costKey = null; ca.callsKey = null; ca.fails = 0; }
+    }
+    if ('on' in b) ca.off = !b.on;
+    this.evidence('human', 'credit_api_cfg', null, { url: ca.url || null, on: !ca.off, by: by || null }); this._save();
+    return ca;
+  };
+  P.creditAuto = async function (o) {
+    o = o || {}; var c = this.S.cfg, ca = c.creditApi || (c.creditApi = {}), L = this.S.llm, now = this.now();
+    if (!this.ad.usage) return { ok: false, err: 'Không có API thống kê' };
+    if (ca.off && !o.force) return { skip: true };
+    if (!o.force && ca.fails >= 2 && ca.lastTry && now - ca.lastTry < 30 * 60e3) return { skip: true }; /* đang lỗi: thử lại sau 30 phút để không tốn lượt gọi 60/phút */
+    if (this._creditBusy) return { skip: true };
+    this._creditBusy = true; ca.lastTry = now;
+    try {
+      var r = await this.ad.usage({ rediscover: !!o.rediscover, hub: L.cost + (L.practiceCost || 0) });
+      if (r && r.tried) ca.tried = r.tried.slice(0, 40);
+      if (!r || !r.ok) {
+        ca.fails = (ca.fails || 0) + 1; ca.err = (r && (r.err || (r.status ? 'HTTP ' + r.status : ''))) || 'Không đọc được';
+        if (ca.fails === 2 || o.force) this.say('DW7', 'Chưa tự lấy được credit từ cổng BTC: ' + ca.err + '. Credit tính điểm tạm theo lần đồng bộ trước + Hub tự đo.', { kind: 'warn' });
+        this._save(); return { ok: false, err: ca.err, tried: ca.tried || [], spent: this.creditSpent() };
+      }
+      var prev = c.creditSync, cost = Math.round(+r.cost * 1e6) / 1e6, calls = r.calls != null ? Math.round(+r.calls) : null;
+      ca.url = r.url; ca.costKey = r.costKey || null; ca.callsKey = r.callsKey || null; ca.at = now; ca.cost = cost; ca.calls = calls;
+      /* credit trên cổng không bao giờ giảm: số giảm rõ rệt nghĩa là đọc nhầm trường -> không áp, báo người kiểm tra */
+      if (prev && prev.cost > 0 && cost < prev.cost * 0.95 - 0.0005) {
+        ca.fails = (ca.fails || 0) + 1; ca.err = 'Cổng trả $' + cost.toFixed(4) + ' (trường ' + (r.costKey || '?') + '), thấp hơn lần trước $' + Number(prev.cost).toFixed(4) + ': có thể đọc nhầm trường. Kiểm tra đường dẫn ở trang Credit.';
+        if (ca.fails === 1 || o.force) this.say('DW7', ca.err, { kind: 'warn' });
+        this._save(); return { ok: false, err: ca.err, spent: this.creditSpent() };
+      }
+      if (cost === 0 && L.cost > 0.001) { ca.err = 'Cổng trả $0 trong khi Hub đã đo $' + L.cost.toFixed(4) + ': chưa áp'; this._save(); return { ok: false, err: ca.err, spent: this.creditSpent() }; }
+      ca.fails = 0; ca.err = null;
+      var first = !prev || !prev.auto, step = !prev || cost - prev.cost >= 0.05;
+      c.creditSync = { cost: cost, calls: calls || 0, at: now, hubCost: L.cost, hubCalls: L.counted, by: 'DW7 tự động (API cổng BTC)', auto: true };
+      if (first) this.say('DW7', 'Đã kết nối API thống kê của cổng BTC: credit thật $' + cost.toFixed(4) + (calls != null ? ' · ' + fmt(calls) + ' lượt' : '') + '. Từ giờ tự đồng bộ 2 phút/lần, không cần nhập tay.', { kind: 'ok' });
+      else if (step) this.say('DW7', 'Credit thật trên cổng BTC: $' + cost.toFixed(4) + (calls != null ? ' · ' + fmt(calls) + ' lượt' : '') + '.', { kind: 'info' });
+      if (first || step || o.force) this.evidence('DW7', 'credit_auto', null, { cost: cost, calls: calls, hub: L.cost, url: String(r.url || '').replace(/^https?:\/\/[^/]+/, '') });
+      this._save();
+      return { ok: true, cost: cost, calls: calls, url: r.url, spent: this.creditSpent(), tier: this.budgetState().tier };
+    } finally { this._creditBusy = false; }
+  };
+  /* Xóa tệp dữ liệu BTC khỏi Hub (bộ nhớ; server xóa thêm file trên đĩa). Giữ nguyên đợt, khách đã giao, lịch sử liên hệ, credit. */
+  P.clearRows = function (by) {
+    var n = (this.rows || []).length;
+    this.rows = []; this.items = []; this.byId = {}; this._profRows = null; this._profData = null;
+    if (this.S.src) this.S.srcPrev = { name: this.S.src.name, rows: this.S.src.rows, at: this.S.src.at, cleared: this.now() };
+    this.S.src = null;
+    this._log({ kind: 'file', name: 'Xóa tệp dữ liệu BTC', purpose: 'customers', rows: n, ok: true, note: 'Xóa bởi ' + (by || '?') });
+    this.say('DW1', 'Đã xóa tệp dữ liệu BTC (' + fmt(n) + ' khách) khỏi Hub theo lệnh ' + (by || 'quản trị') + '. Đợt, khách đã giao và lịch sử liên hệ giữ nguyên. Tải file lên lại khi cần.', { kind: 'warn' });
+    this.evidence('human', 'clear_data', null, { rows: n, by: by || null }); this._save();
+    return { ok: true, cleared: n };
+  };
   P.kpi = function () {
     var all = Object.values(this.S.cus), k = { picked: all.length, phone: 0, msg: 0, called: 0, engaged: 0, agreed: 0, submitted: 0, leadOk: 0, leadNo: 0, orders: 0, ordersVerified: 0, btcOrder: 0, revenue: 0, revenueEst: 0, revenueWait: 0, paid: 0, complaints: 0 };
     var prices = this.S.cfg.prices;
@@ -1391,7 +1454,7 @@
     }
     var cfg = Object.assign({}, S.cfg);
     return {
-      mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, data: this.dataView(), summary: sm, top: top,
+      mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, srcPrev: S.srcPrev || null, data: this.dataView(), summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
       llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, deep: this.deepState(), board: this.leaderboard(), prod: this.productivity(),
       inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
