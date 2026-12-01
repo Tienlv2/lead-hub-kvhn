@@ -132,6 +132,7 @@
       cf.mig = 'r30';
     }
     /* 01/12: HĐ ghi chữ (không phải số HĐ) đã nạp trước đây -> chuyển thành ghi chú, bỏ trạng thái đã ký nếu không còn HĐ thật */
+    if (this.S.cfg.creditSync && !(this.S.cfg.creditSync.cost > 0) && this.S.llm.cost > 0) delete this.S.cfg.creditSync; /* gỡ lần đồng bộ nhầm $0 (ô trống) */
     if (this.S.cfg.migSell !== 1) { /* 01/12: mọi người (trừ Chỉ huy) có quyền tư vấn để nhận khách, dùng AI cho từng khách */
       var pm = this.S.cfg.perms || (this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS)));
       ['ops', 'cs', 'sale', 'tech'].forEach(function (r) { pm[r] = pm[r] || []; if (pm[r].indexOf('sell') < 0) pm[r].push('sell'); });
@@ -1302,8 +1303,9 @@
   /* Credit tính điểm: theo số Chỉ huy đồng bộ từ cổng BTC (gồm mọi lượt gọi bằng khóa đội) + phần Hub đo thêm từ lúc đồng bộ */
   P.creditSpent = function () { var L = this.S.llm, s = this.S.cfg.creditSync; return s && s.cost != null ? s.cost + Math.max(0, L.cost - (s.hubCost || 0)) : L.cost; };
   P.syncCredit = function (o, by) {
-    var cost = +String(o && o.cost != null ? o.cost : '').replace(',', '.'), calls = Math.round(+(o && o.calls) || 0);
-    if (!(cost >= 0) || cost > 100) throw new Error('Nhập số tiền credit đúng như cổng BTC (ví dụ 0.2094)');
+    var raw = String(o && o.cost != null ? o.cost : '').trim().replace(/[$\s]/g, '').replace(',', '.'), cost = raw === '' ? NaN : +raw, calls = Math.round(+(o && o.calls) || 0);
+    if (!(cost >= 0) || cost > 100) throw new Error('Nhập số tiền ở ô "Chi phí (credit đã dùng)" trên cổng BTC, ví dụ 0.2444');
+    if (cost === 0 && this.S.llm.cost > 0) throw new Error('Cổng BTC không thể là $0 khi Hub đã đo $' + this.S.llm.cost.toFixed(4) + ': kiểm tra lại số trên cổng');
     this.S.cfg.creditSync = { cost: cost, calls: calls, at: this.now(), hubCost: this.S.llm.cost, hubCalls: this.S.llm.counted, by: by || null };
     this.say('DW7', 'Đồng bộ credit theo cổng BTC: $' + cost.toFixed(4) + (calls ? ' · ' + calls + ' lượt' : '') + ' (Hub tự đo $' + this.S.llm.cost.toFixed(4) + ').', { kind: 'info' });
     this.evidence('human', 'credit_sync', null, { cost: cost, calls: calls, hub: this.S.llm.cost, by: by || null }); this._save();
