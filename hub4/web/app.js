@@ -543,7 +543,7 @@
     return head + strip + '<div class="console">' + list + (c ? detail(V, c) : '<div class="empty">Chọn một khách.</div>') + '</div>';
   }
   /* Số HĐ hợp lệ: liền một chuỗi, có cả chữ và số (DAAAR8509, sgafz6133). Ghi chú gõ nhầm vào cột HĐ ("ko có nhu cầu", "CÂN NHẮC") thì không phải. */
-  function isHd(v) { v = String(v || '').trim(); return /^[A-Za-z0-9._\/-]{5,30}$/.test(v) && /[A-Za-z]/.test(v) && /\d/.test(v); }
+  function isHd(v) { return H.isHd ? H.isHd(v) : !!v; }
   function arr(x) { return Array.isArray(x) ? x : String(x || '').split(/\n+/).map(function (s) { return s.replace(/^\s*\d+[.)]\s*/, ''); }).filter(Boolean); }
   /* Tin Zalo riêng: DW3 soạn, sale gửi từ Zalo cá nhân của mình (khách trả lời thì đúng người đó chăm sóc) */
   function zaloCard(V, c) {
@@ -789,7 +789,7 @@
       var rows = list.slice().sort(function (a, b) { return idx[b.stage] - idx[a.stage] || b.score - a.score; }).slice(0, 300);
       body = '<div class="tbl-wrap"><table><thead><tr><th>Mã khách</th><th>Chặng</th><th>Nghiệp vụ</th><th class="num">Điểm</th><th>Người phụ trách (Acc IBB)</th><th>Đơn BTC (số HĐ)</th><th>Cập nhật</th></tr></thead><tbody>' + rows.map(function (c) {
         var u = c.sale && V.cfg.roster.filter(function (r) { return r.id === c.sale; })[0], k = c.contract;
-        return '<tr class="clk" data-act="journey" data-id="' + c.id + '"><td class="mono">' + esc(c.id) + '</td><td>' + chip(ST[idx[c.stage]].name, c.stage === 'closed' ? 'bad' : idx[c.stage] >= 5 ? 'ok' : idx[c.stage] >= 3 ? 'info' : 'gray') + '</td><td>' + pchip(c.best) + (c.combo ? ' ' + pchip(c.combo) : '') + '</td><td class="num">' + c.score + '</td><td>' + (k && k.ibb ? '<b>' + esc(k.ibb) + '</b>' + (u ? '<br><span class="small muted">Hub: ' + esc(H.acc(u)) + '</span>' : '') : u ? esc(H.acc(u)) : '<span class="muted">Chưa giao</span>') + '</td><td>' + (k ? (isHd(k.id) ? '<span class="mono">' + esc(k.id) + '</span>' : chip('Không phải số HĐ', 'warn') + '<br><span class="small muted">' + esc(k.id) + '</span>') : c.btcOrder ? esc(V.orderStep[c.btcOrder] || c.btcOrder) : '') + '</td><td class="small muted nowrap">' + ago(c.lastAt) + '</td></tr>';
+        return '<tr class="clk" data-act="journey" data-id="' + c.id + '"><td class="mono">' + esc(c.id) + '</td><td>' + chip(ST[idx[c.stage]].name, c.stage === 'closed' ? 'bad' : idx[c.stage] >= 5 ? 'ok' : idx[c.stage] >= 3 ? 'info' : 'gray') + '</td><td>' + pchip(c.best) + (c.combo ? ' ' + pchip(c.combo) : '') + '</td><td class="num">' + c.score + '</td><td>' + ((k && k.ibb) || c.ibb ? '<b>' + esc((k && k.ibb) || c.ibb) + '</b>' + (u ? '<br><span class="small muted">Hub: ' + esc(H.acc(u)) + '</span>' : '') : u ? esc(H.acc(u)) : '<span class="muted">Chưa giao</span>') + '</td><td>' + (k ? (isHd(k.id) ? '<span class="mono">' + esc(k.id) + '</span>' : chip('Không phải số HĐ', 'warn') + '<br><span class="small muted">' + esc(k.id) + '</span>') : c.btcOrder ? esc(V.orderStep[c.btcOrder] || c.btcOrder) : c.hdNote ? '<span class="small muted">Ghi chú: ' + esc(c.hdNote) + '</span>' : '') + '</td><td class="small muted nowrap">' + ago(c.lastAt) + '</td></tr>';
       }).join('') + '</tbody></table></div>' + (list.length > 300 ? '<p class="small muted">Hiện 300/' + fmt(list.length) + ' khách. Dùng bộ lọc để thu hẹp.</p>' : '');
     }
     return head + '<div class="card" style="margin-bottom:14px">' + bar + '<p class="small muted" style="margin:6px 0 0">Số khách đã đi tới ít nhất từng chặng (không tính khách đã đóng) và tỷ lệ chuyển từ chặng trước.</p></div>' + filt + body;

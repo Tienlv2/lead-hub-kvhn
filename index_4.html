@@ -1173,6 +1173,8 @@ td.note details[open] .clamp3{display:none}
     return /^0\d{9,10}$/.test(d) ? d : null;
   }
   /* ngày đăng ký: số ngày Excel -> dd/MM/yyyy HH:mm; chuỗi giữ nguyên */
+  /* Số HĐ hợp lệ: liền một chuỗi 3–30 ký tự, có cả chữ và số (DAAAR8509, sgafz6133). Chữ gõ vào cột HĐ ("ko có nhu cầu", "CÂN NHẮC") không phải số HĐ. */
+  function isHd(v) { v = String(v == null ? '' : v).trim(); return /^[A-Za-z0-9._\/-]{3,30}$/.test(v) && /\d/.test(v) && (/[A-Za-z]/.test(v) || /^\d{5,}$/.test(v)); } /* mã chỉ có số (≥ 5 chữ số, như order_id) cũng hợp lệ */
   function leadDate(v) {
     var t = s(v); if (!t) return '';
     if (/^\d{4,5}(\.\d+)?$/.test(t)) { var d = new Date(Math.round((parseFloat(t) - 25569) * 864e5)), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + (parseFloat(t) % 1 ? ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) : ''); }
@@ -1199,7 +1201,7 @@ td.note details[open] .clamp3{display:none}
     compliance: compliance, injection: injection, acc: acc, profile: profile, btcScore: btcScore, synth: synth, rng: rng, promptProfile: promptProfile,
     parseDelimited: parseDelimited, extKeyMap: extKeyMap, EXT_ALIAS: EXT_ALIAS, CHANNELS: CHANNELS, channelKey: channelKey, needKey: needKey, scrubText: scrubText,
     parseDelimited: parseDelimited, colCheck: colCheck, FIELD_INFO: FIELD_INFO, ORDER_ALIAS: ORDER_ALIAS, orderKeyMap: orderKeyMap, productKey: productKey, truthy: truthy,
-    leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, leadDate: leadDate, leadId: leadId, dayNum: dayNum, dayDiff: dayDiff
+    leadKeyMap: leadKeyMap, isLeadHeader: isLeadHeader, normPhone: normPhone, isHd: isHd, leadDate: leadDate, leadId: leadId, dayNum: dayNum, dayDiff: dayDiff
   };
 });
 
@@ -1331,6 +1333,21 @@ td.note details[open] .clamp3{display:none}
       if (cf.priceIn === 3 && cf.priceOut === 24) { cf.priceIn = base.priceIn; cf.priceOut = base.priceOut; }
       if (cf.waveSize === 150) { cf.waveSize = base.waveSize; cf.quota = JSON.parse(JSON.stringify(base.quota)); }
       cf.mig = 'r30';
+    }
+    /* 01/12: HĐ ghi chữ (không phải số HĐ) đã nạp trước đây -> chuyển thành ghi chú, bỏ trạng thái đã ký nếu không còn HĐ thật */
+    if (this.S.cfg.migHd !== 1) {
+      var fixed = 0, self0 = this;
+      Object.values(this.S.cus || {}).forEach(function (x) {
+        if (!x.contracts || !x.contracts.length) return;
+        var bad = x.contracts.filter(function (k) { return !H.isHd(k.id); }); if (!bad.length) return;
+        x.contracts = x.contracts.filter(function (k) { return H.isHd(k.id); });
+        x.hdNote = String(bad[bad.length - 1].id).slice(0, 200); fixed++; if (!x.ibb && bad[bad.length - 1].ibb) x.ibb = bad[bad.length - 1].ibb;
+        x.hist.push({ t: self0.now(), who: 'DW1', what: 'Rà soát: cột HĐ ghi "' + x.hdNote + '" không phải số HĐ, không tính đơn' });
+        if (!x.contracts.length) { delete x.contracts; x.signed = false; delete x.signedAt; }
+      });
+      this.S.cfg.migHd = 1;
+      if (fixed) this._save();
+      if (fixed) this.say('DW1', 'Rà soát hợp đồng: ' + fixed + ' khách có cột HĐ ghi chữ (không phải số HĐ), đã chuyển thành ghi chú, không tính đơn.', { kind: 'warn' });
     }
     if (this.ad.loadRows) { var rows = await this.ad.loadRows(); if (rows && rows.length) this._index(rows); }
     return this;
@@ -2317,7 +2334,7 @@ td.note details[open] .clamp3{display:none}
     });
     if (c.bad) notes.unshift(c.bad + ' dòng thiếu hoặc sai số điện thoại');
     /* Ghi chú ở Lịch sử nạp: chi tiết phần cập nhật trước, lỗi sau */
-    var det = [c.signed && c.signed + ' HD mới ký', c.activated && c.activated + ' HD mới active', c.rereg && c.rereg + ' đăng ký lại', c.hdSkip && c.hdSkip + ' dòng có Ngày active nhưng trống HD'].filter(Boolean);
+    var det = [c.signed && c.signed + ' HD mới ký', c.activated && c.activated + ' HD mới active', c.rereg && c.rereg + ' đăng ký lại', c.hdSkip && c.hdSkip + ' dòng có Ngày active nhưng trống HD', c.hdNote && c.hdNote + ' dòng cột HĐ ghi chữ, không phải số HĐ (không tính đơn)'].filter(Boolean);
     notes = det.concat(notes);
     var parts = [fmt(c.added) + ' lead mới']; if (c.upd) parts.push('cập nhật ' + fmt(c.upd) + ' dòng');
     if (c.rereg) parts.push(fmt(c.rereg) + ' lượt đăng ký lại (giữ nguyên khách, báo người phụ trách)');
@@ -2326,6 +2343,7 @@ td.note details[open] .clamp3{display:none}
     if (c.signed) parts.push(fmt(c.signed) + ' hợp đồng mới ký');
     if (c.activated) parts.push(fmt(c.activated) + ' hợp đồng mới active');
     if (c.hdSkip) parts.push('bỏ qua ' + fmt(c.hdSkip) + ' dòng có Ngày active nhưng trống HD đã ký');
+    if (c.hdNote) parts.push(fmt(c.hdNote) + ' dòng cột HĐ ghi chữ (không phải số HĐ, không tính đơn)');
     this.say('DW1', 'Kéo "' + src + '": ' + parts.join(', ') + '.', { kind: c.added || c.rereg || c.signed || c.activated ? 'ok' : 'info', to: 'DW6' });
     this.evidence('DW1', 'import_leads', null, { rows: rows.length, added: c.added, rereg: c.rereg, old: c.old, bad: c.bad, signed: c.signed, activated: c.activated });
     if (c.added) await this.assign(null);
@@ -2336,8 +2354,14 @@ td.note details[open] .clamp3{display:none}
      không gửi số BTC. Có HD đã ký -> chặng "Có đơn SOP/AM"; có thêm Ngày active -> "Lắp đặt, kích hoạt".
      Ngày active mà trống HD đã ký: bỏ qua. Thời gian = số ngày lịch Ngày ký (Ngày active) - Date của cùng dòng. */
   P._applyContract = function (x, r, g, c) {
-    var hd = g(r, 'contract'), act = g(r, 'activeDate');
-    if (!hd) { if (act) c.hdSkip++; return false; }
+    var hd = g(r, 'contract'), act = g(r, 'activeDate'), ibb0 = g(r, 'ibb').slice(0, 80);
+    var ibbChg = false; if (ibb0 && x.ibb !== ibb0) { x.ibb = ibb0; ibbChg = true; } /* Acc IBB người phụ trách trong file (kể cả khi chưa có HĐ) */
+    if (!hd) { if (act) c.hdSkip++; return ibbChg; }
+    if (!H.isHd(hd)) { /* chữ gõ vào cột HĐ: lưu thành ghi chú, không tính là đã ký HĐ */
+      var nt = hd.slice(0, 200); c.hdNote = (c.hdNote || 0) + 1;
+      if (x.hdNote !== nt) { x.hdNote = nt; x.hist.push({ t: this.now(), who: 'DW1', what: 'Cột HĐ ghi "' + nt + '": không phải số HĐ, không tính đơn' }); return true; }
+      return ibbChg;
+    }
     var now = this.now(), date = g(r, 'date'), sign = g(r, 'signDate');
     var row = { id: hd.slice(0, 80), service: g(r, 'service').slice(0, 200), ibb: g(r, 'ibb').slice(0, 80), regDate: H.leadDate(date),
       signDate: H.leadDate(sign), activeDate: H.leadDate(act), signDays: H.dayDiff(sign, date), activeDays: act ? H.dayDiff(act, date) : null };
@@ -2481,7 +2505,7 @@ td.note details[open] .clamp3{display:none}
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {
@@ -3538,7 +3562,7 @@ td.note details[open] .clamp3{display:none}
     return head + strip + '<div class="console">' + list + (c ? detail(V, c) : '<div class="empty">Chọn một khách.</div>') + '</div>';
   }
   /* Số HĐ hợp lệ: liền một chuỗi, có cả chữ và số (DAAAR8509, sgafz6133). Ghi chú gõ nhầm vào cột HĐ ("ko có nhu cầu", "CÂN NHẮC") thì không phải. */
-  function isHd(v) { v = String(v || '').trim(); return /^[A-Za-z0-9._\/-]{5,30}$/.test(v) && /[A-Za-z]/.test(v) && /\d/.test(v); }
+  function isHd(v) { return H.isHd ? H.isHd(v) : !!v; }
   function arr(x) { return Array.isArray(x) ? x : String(x || '').split(/\n+/).map(function (s) { return s.replace(/^\s*\d+[.)]\s*/, ''); }).filter(Boolean); }
   /* Tin Zalo riêng: DW3 soạn, sale gửi từ Zalo cá nhân của mình (khách trả lời thì đúng người đó chăm sóc) */
   function zaloCard(V, c) {
@@ -3784,7 +3808,7 @@ td.note details[open] .clamp3{display:none}
       var rows = list.slice().sort(function (a, b) { return idx[b.stage] - idx[a.stage] || b.score - a.score; }).slice(0, 300);
       body = '<div class="tbl-wrap"><table><thead><tr><th>Mã khách</th><th>Chặng</th><th>Nghiệp vụ</th><th class="num">Điểm</th><th>Người phụ trách (Acc IBB)</th><th>Đơn BTC (số HĐ)</th><th>Cập nhật</th></tr></thead><tbody>' + rows.map(function (c) {
         var u = c.sale && V.cfg.roster.filter(function (r) { return r.id === c.sale; })[0], k = c.contract;
-        return '<tr class="clk" data-act="journey" data-id="' + c.id + '"><td class="mono">' + esc(c.id) + '</td><td>' + chip(ST[idx[c.stage]].name, c.stage === 'closed' ? 'bad' : idx[c.stage] >= 5 ? 'ok' : idx[c.stage] >= 3 ? 'info' : 'gray') + '</td><td>' + pchip(c.best) + (c.combo ? ' ' + pchip(c.combo) : '') + '</td><td class="num">' + c.score + '</td><td>' + (k && k.ibb ? '<b>' + esc(k.ibb) + '</b>' + (u ? '<br><span class="small muted">Hub: ' + esc(H.acc(u)) + '</span>' : '') : u ? esc(H.acc(u)) : '<span class="muted">Chưa giao</span>') + '</td><td>' + (k ? (isHd(k.id) ? '<span class="mono">' + esc(k.id) + '</span>' : chip('Không phải số HĐ', 'warn') + '<br><span class="small muted">' + esc(k.id) + '</span>') : c.btcOrder ? esc(V.orderStep[c.btcOrder] || c.btcOrder) : '') + '</td><td class="small muted nowrap">' + ago(c.lastAt) + '</td></tr>';
+        return '<tr class="clk" data-act="journey" data-id="' + c.id + '"><td class="mono">' + esc(c.id) + '</td><td>' + chip(ST[idx[c.stage]].name, c.stage === 'closed' ? 'bad' : idx[c.stage] >= 5 ? 'ok' : idx[c.stage] >= 3 ? 'info' : 'gray') + '</td><td>' + pchip(c.best) + (c.combo ? ' ' + pchip(c.combo) : '') + '</td><td class="num">' + c.score + '</td><td>' + ((k && k.ibb) || c.ibb ? '<b>' + esc((k && k.ibb) || c.ibb) + '</b>' + (u ? '<br><span class="small muted">Hub: ' + esc(H.acc(u)) + '</span>' : '') : u ? esc(H.acc(u)) : '<span class="muted">Chưa giao</span>') + '</td><td>' + (k ? (isHd(k.id) ? '<span class="mono">' + esc(k.id) + '</span>' : chip('Không phải số HĐ', 'warn') + '<br><span class="small muted">' + esc(k.id) + '</span>') : c.btcOrder ? esc(V.orderStep[c.btcOrder] || c.btcOrder) : c.hdNote ? '<span class="small muted">Ghi chú: ' + esc(c.hdNote) + '</span>' : '') + '</td><td class="small muted nowrap">' + ago(c.lastAt) + '</td></tr>';
       }).join('') + '</tbody></table></div>' + (list.length > 300 ? '<p class="small muted">Hiện 300/' + fmt(list.length) + ' khách. Dùng bộ lọc để thu hẹp.</p>' : '');
     }
     return head + '<div class="card" style="margin-bottom:14px">' + bar + '<p class="small muted" style="margin:6px 0 0">Số khách đã đi tới ít nhất từng chặng (không tính khách đã đóng) và tỷ lệ chuyển từ chặng trước.</p></div>' + filt + body;

@@ -125,6 +125,21 @@
       if (cf.waveSize === 150) { cf.waveSize = base.waveSize; cf.quota = JSON.parse(JSON.stringify(base.quota)); }
       cf.mig = 'r30';
     }
+    /* 01/12: HĐ ghi chữ (không phải số HĐ) đã nạp trước đây -> chuyển thành ghi chú, bỏ trạng thái đã ký nếu không còn HĐ thật */
+    if (this.S.cfg.migHd !== 1) {
+      var fixed = 0, self0 = this;
+      Object.values(this.S.cus || {}).forEach(function (x) {
+        if (!x.contracts || !x.contracts.length) return;
+        var bad = x.contracts.filter(function (k) { return !H.isHd(k.id); }); if (!bad.length) return;
+        x.contracts = x.contracts.filter(function (k) { return H.isHd(k.id); });
+        x.hdNote = String(bad[bad.length - 1].id).slice(0, 200); fixed++; if (!x.ibb && bad[bad.length - 1].ibb) x.ibb = bad[bad.length - 1].ibb;
+        x.hist.push({ t: self0.now(), who: 'DW1', what: 'Rà soát: cột HĐ ghi "' + x.hdNote + '" không phải số HĐ, không tính đơn' });
+        if (!x.contracts.length) { delete x.contracts; x.signed = false; delete x.signedAt; }
+      });
+      this.S.cfg.migHd = 1;
+      if (fixed) this._save();
+      if (fixed) this.say('DW1', 'Rà soát hợp đồng: ' + fixed + ' khách có cột HĐ ghi chữ (không phải số HĐ), đã chuyển thành ghi chú, không tính đơn.', { kind: 'warn' });
+    }
     if (this.ad.loadRows) { var rows = await this.ad.loadRows(); if (rows && rows.length) this._index(rows); }
     return this;
   };
@@ -1110,7 +1125,7 @@
     });
     if (c.bad) notes.unshift(c.bad + ' dòng thiếu hoặc sai số điện thoại');
     /* Ghi chú ở Lịch sử nạp: chi tiết phần cập nhật trước, lỗi sau */
-    var det = [c.signed && c.signed + ' HD mới ký', c.activated && c.activated + ' HD mới active', c.rereg && c.rereg + ' đăng ký lại', c.hdSkip && c.hdSkip + ' dòng có Ngày active nhưng trống HD'].filter(Boolean);
+    var det = [c.signed && c.signed + ' HD mới ký', c.activated && c.activated + ' HD mới active', c.rereg && c.rereg + ' đăng ký lại', c.hdSkip && c.hdSkip + ' dòng có Ngày active nhưng trống HD', c.hdNote && c.hdNote + ' dòng cột HĐ ghi chữ, không phải số HĐ (không tính đơn)'].filter(Boolean);
     notes = det.concat(notes);
     var parts = [fmt(c.added) + ' lead mới']; if (c.upd) parts.push('cập nhật ' + fmt(c.upd) + ' dòng');
     if (c.rereg) parts.push(fmt(c.rereg) + ' lượt đăng ký lại (giữ nguyên khách, báo người phụ trách)');
@@ -1119,6 +1134,7 @@
     if (c.signed) parts.push(fmt(c.signed) + ' hợp đồng mới ký');
     if (c.activated) parts.push(fmt(c.activated) + ' hợp đồng mới active');
     if (c.hdSkip) parts.push('bỏ qua ' + fmt(c.hdSkip) + ' dòng có Ngày active nhưng trống HD đã ký');
+    if (c.hdNote) parts.push(fmt(c.hdNote) + ' dòng cột HĐ ghi chữ (không phải số HĐ, không tính đơn)');
     this.say('DW1', 'Kéo "' + src + '": ' + parts.join(', ') + '.', { kind: c.added || c.rereg || c.signed || c.activated ? 'ok' : 'info', to: 'DW6' });
     this.evidence('DW1', 'import_leads', null, { rows: rows.length, added: c.added, rereg: c.rereg, old: c.old, bad: c.bad, signed: c.signed, activated: c.activated });
     if (c.added) await this.assign(null);
@@ -1129,8 +1145,14 @@
      không gửi số BTC. Có HD đã ký -> chặng "Có đơn SOP/AM"; có thêm Ngày active -> "Lắp đặt, kích hoạt".
      Ngày active mà trống HD đã ký: bỏ qua. Thời gian = số ngày lịch Ngày ký (Ngày active) - Date của cùng dòng. */
   P._applyContract = function (x, r, g, c) {
-    var hd = g(r, 'contract'), act = g(r, 'activeDate');
-    if (!hd) { if (act) c.hdSkip++; return false; }
+    var hd = g(r, 'contract'), act = g(r, 'activeDate'), ibb0 = g(r, 'ibb').slice(0, 80);
+    var ibbChg = false; if (ibb0 && x.ibb !== ibb0) { x.ibb = ibb0; ibbChg = true; } /* Acc IBB người phụ trách trong file (kể cả khi chưa có HĐ) */
+    if (!hd) { if (act) c.hdSkip++; return ibbChg; }
+    if (!H.isHd(hd)) { /* chữ gõ vào cột HĐ: lưu thành ghi chú, không tính là đã ký HĐ */
+      var nt = hd.slice(0, 200); c.hdNote = (c.hdNote || 0) + 1;
+      if (x.hdNote !== nt) { x.hdNote = nt; x.hist.push({ t: this.now(), who: 'DW1', what: 'Cột HĐ ghi "' + nt + '": không phải số HĐ, không tính đơn' }); return true; }
+      return ibbChg;
+    }
     var now = this.now(), date = g(r, 'date'), sign = g(r, 'signDate');
     var row = { id: hd.slice(0, 80), service: g(r, 'service').slice(0, 200), ibb: g(r, 'ibb').slice(0, 80), regDate: H.leadDate(date),
       signDate: H.leadDate(sign), activeDate: H.leadDate(act), signDays: H.dayDiff(sign, date), activeDays: act ? H.dayDiff(act, date) : null };
@@ -1274,7 +1296,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, hdNote: x.hdNote || null, ibb: x.ibb || null, contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {
