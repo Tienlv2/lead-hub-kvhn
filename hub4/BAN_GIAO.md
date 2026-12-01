@@ -1,4 +1,4 @@
-# Bàn giao: Thăng Long Hub v4 (cập nhật sau PR #24, main = `d7033cb`)
+# Bàn giao: Thăng Long Hub v4 (cập nhật 01/12 tối, sau PR #39)
 
 File này để một phiên Claude mới (hoặc thành viên đội) nắm đủ bối cảnh và làm tiếp. **Không chứa** khóa API, mật khẩu, link tải dữ liệu hay dữ liệu khách. Mọi thứ đó chỉ nằm trên laptop đội.
 
@@ -15,7 +15,7 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 
 ## 2. Trạng thái hệ thống (cập nhật 01/12)
 
-Đã gộp: PR #10 → #17 (phiên trước), #18 bàn giao, #19, #20, #22, #23, #24, #25 tài liệu, #26 DW2 phân tích sâu, #28 sửa lỗi. PR #27 (rút gọn dữ liệu làm mới khi có nhiều lead ngoài) đã đóng, không gộp.
+Đã gộp: PR #10 → #17 (phiên trước), #18 bàn giao, #19, #20, #22, #23, #24, #25 tài liệu, #26 DW2 phân tích sâu, #28 → #39 (chi tiết mục 13). PR #27 (rút gọn dữ liệu làm mới khi có nhiều lead ngoài) đã đóng, không gộp.
 
 | Hạng mục | Trạng thái | PR |
 |---|---|---|
@@ -29,8 +29,18 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 | Bản mentor: email giao việc, kéo file lead từ Google Drive, hợp đồng; DW8 tra lại đơn (mục 11) | Xong | #24 |
 | DW2 phân tích sâu từng khách (mục 12) | Xong, mặc định tắt; đo chi phí thật trước khi bật | #26 |
 | Sửa lỗi DW5/DW3 `this._prof is not a function`, ghi kết quả sau Zalo, mã đơn có chữ | Xong | #28 |
+| Giao diện mọi thiết bị (PC, máy tính bảng, điện thoại) | Xong | #30 |
+| Pipeline: cột Acc IBB, số HĐ; ô HĐ ghi chữ không tính đơn | Xong | #31 |
+| Chỉ tính kết quả từ 06:00 30/11 | Xong | #32 |
+| Kênh SOP: chọn page là lưu ngay | Xong | #33 |
+| Sao chép chạy qua http://IP; quyền tư vấn cho mọi người trừ Chỉ huy | Xong | #34 |
+| Tách 2 luồng giao khách (tệp BTC / lead ngoài); ẩn SĐT; Zalo PC | Xong | #35 |
+| Tổng đài chuẩn 1900 6600; lý do lỗi Fanpage, đăng lại | Xong | #36 (trong #37) |
+| Giữ đăng nhập khi F5; dữ liệu ngoài thư mục code; đồng bộ credit; luật chống spam mới | Xong | #37 |
+| Giữ thông tin đội khi cập nhật; tự tìm lại dữ liệu bản cũ; Gmail nhận theo email đăng nhập | Xong | #38 |
+| Bàn chốt: khách chưa liên hệ lên đầu; sửa đồng bộ credit về $0 | Xong | #39 |
 
-Tất cả phần mới (#19 → #24) **mới kiểm thử với dữ liệu, LLM, API và email giả lập**; chưa chạy với LLM, API BTC, SMTP thật.
+Từ 01/12 Hub chạy thật trên laptop đội (LLM thật, API nghiệp vụ thật). Mọi thay đổi Claude làm đều kiểm thử trên bản sao với dữ liệu giả lập (66 lượt API toàn luồng, 16 trang × 4 cỡ màn hình) trước khi mở PR; Claude không vào Hub có dữ liệu thật.
 
 Lỗi lớn đã sửa (để không lặp lại):
 - `act()` vẽ lại trang trước khi đọc form (PR #14). `GET team/submissions` chỉ cho `page_size` ≤ 100 (PR #13). Business API luôn HTTP 200: đọc `status` trong body (PR #13, #16).
@@ -55,7 +65,7 @@ Lỗi lớn đã sửa (để không lặp lại):
 ## 4. Việc còn chờ
 
 **Trên laptop (đội làm):**
-1. **Cập nhật laptop lên `d7033cb`** (quy trình ở mục 6). Kiểm tra: credit trên Hub gần bằng cổng BTC; ghi số khách đủ điều kiện mới vào mục 3; tải thử 1 file lead ngoài.
+1. **Cập nhật laptop lên main mới nhất (sau PR #39)** (quy trình ở mục 6). Sau đó: Credit → **Đồng bộ credit với cổng BTC** (nhập ô "Chi phí (credit đã dùng)" và "Lượt gọi" trên cổng); ghi số khách đủ điều kiện mới vào mục 3.
 2. **Một Hub chung cho cả đội:** chỉ laptop có dữ liệu chạy `start-windows`; các máy khác **không chạy Hub riêng** (có `.env` chứa khóa là có thể gửi trùng lead, tiêu credit). `.env` đặt `HOST=0.0.0.0` và **bắt buộc** `ACCESS_PIN`; thành viên mở `http://<IP laptop>:8787`, không gõ `localhost`. Laptop cắm sạc, tắt chế độ ngủ.
 3. **Tài khoản 8 người:** Chỉ huy đặt mật khẩu ban đầu ở Quản trị, mỗi người đổi ngay. Điền **Gmail nhận** của từng người ở Quản trị → Đội.
 4. **Zalo OA, Fanpage:** đội tự kết nối tài khoản Zalo, Zalo OA, Facebook trên SOP (BTC không gán). Xong thì Cài đặt → **Lấy page từ SOP**. Chưa có OA thì DW6 chỉ giao gọi điện; sale gửi tin Zalo riêng từ Zalo cá nhân.
@@ -173,3 +183,33 @@ Chỗ nối 2 bên:
   - đưa vào hồ sơ khi DW3, DW5 soạn tin, kịch bản.
 - Kiểm soát ở Cài đặt vận hành: **tự chạy (mặc định Tắt)**, số khách tối đa (3.500), trần USD riêng ($6). Tự chạy 20 khách mỗi phút, chỉ trong giờ thi, 7:00–21:00. Nút chạy tay "DW2 phân tích 50 khách tiếp theo" ở trang Dữ liệu (cần quyền nạp dữ liệu).
 - Mục đích: việc AI thật giúp chọn khách tốt hơn, đồng thời đưa credit lên bậc một cách hợp lệ. Chi phí thật mỗi khách cần đo trên cổng BTC sau lượt chạy đầu (giả lập ~$0,0004/khách).
+
+## 13. Việc làm chiều tối 01/12 (PR #29 → #39)
+
+**Lỗi đội báo và cách đã sửa**
+- **Nạp tệp BTC >20k nhưng Bàn chốt toàn lead Google Sheet** (PR #35): lead ngoài điểm 95 chiếm hết lô. Nay mỗi người tối đa `extSlots` = 2 lead ngoài, 4 chỗ còn lại dành tệp BTC; lead ngoài chưa liên hệ đang giữ quá hạn mức được trả về hàng chờ; DW2 tự mở đợt chỉ đếm khách tệp BTC. Hàng đợi chia mục Tệp BTC / Lead ngoài.
+- **Thứ tự hàng đợi** (PR #39): chưa liên hệ (quá hạn trước) → hẹn gọi lại đã đến giờ → đã nhắn Zalo chờ trả lời → không nghe máy → hẹn gọi lại chưa tới giờ.
+- **F5 văng tài khoản** (PR #37): PIN chỉ cần lúc đăng nhập; phiên lưu ra `sessions.json` (băm), khởi động lại không văng.
+- **Cập nhật là mất credit, khách, đội** (PR #37, #38): dữ liệu nằm cố định ở `%USERPROFILE%\ThangLongHub-data` (Mac `~/ThangLongHub-data`, đổi bằng `DATA_DIR`); lần đầu tự chuyển `hub4\data` cũ; nếu thư mục cố định còn trống thì tự tìm `hub4\data` của bản giải nén cạnh đó; `.env` có bản sao, start-windows tự lấy lại. Đổi phiên bản đội (`ROSTER_VER`) giữ nguyên email, Gmail nhận, mã NV, Zalo.
+- **Credit Hub lệch cổng BTC** (PR #37, #39): cổng tính mọi lượt gọi bằng khóa đội. Trang Credit có **Đồng bộ credit với cổng BTC**; credit tính điểm = số cổng + phần Hub đo thêm. Ô trống hoặc 0 bị từ chối. Mốc gần nhất trên cổng (16:53 01/12): **873 lượt, $0,2444**.
+- **Luật chống spam** (PR #37): Guideline chỉ ghi "Spam số điện thoại khách hàng, khách hàng phản ánh khiếu nại" (trừ 1 điểm/lỗi, lead và đơn của khách đó không tính); **không có con số**. Đội giữ **2 lần liên hệ/khách/ngày, cách 60 phút** (Chỉ huy chốt 01/12). Ghi kết quả trong 60 phút sau lần liên hệ = kết quả của chính lần đó; sai số không tính lần liên hệ; hẹn lại, quan tâm, đồng ý, khiếu nại luôn ghi được; khách đã từ chối, khiếu nại, sai số không cho nhắn Zalo tiếp; khách đã từ chối chỉ ghi lại được khi khách quan tâm lại.
+- **Sao chép tin Zalo không chạy** (PR #34): Hub mở qua `http://IP` nên `navigator.clipboard` bị tắt; dùng `execCommand('copy')`, cuối cùng hộp thoại sao chép tay.
+- **Zalo PC bắt "Kiểm tra bảo mật"** (PR #35): máy tính không mở `zalo.me` nữa, nút "Sao chép số cho Zalo PC"; điện thoại vẫn mở app Zalo; DW7 nhắc khi một người gửi ≥ 5 tin Zalo trong 30 phút.
+- **DW5 nêu sai tổng đài 1000, hứa xử lý 24h** (PR #36): mọi lượt LLM kèm THÔNG TIN CHUẨN (tổng đài FPT Telecom **1900 6600**, không nêu số, ứng dụng, link khác, không hứa thời gian, giá, ưu đãi); số sai tự sửa, DW7 chặn khi duyệt.
+- **Kênh SOP không lưu** (PR #33): SOP trả 4 page Zalo, 2 Fanpage nên không tự điền; nay chọn trong danh sách là lưu ngay, danh sách page lưu ở `cfg.sopPageList`.
+- **Pipeline** (PR #31): cột Người phụ trách (Acc IBB), cột Đơn BTC (số HĐ). Ô HĐ ghi chữ ("ko có nhu cầu", "CÂN NHẮC") không tính đơn, lưu thành ghi chú (Chỉ huy chọn phương án A).
+- **Chỉ tính kết quả từ 06:00 30/11** (PR #32): liên hệ, kết quả, số gửi, đơn trước giờ mở tách thành "chạy thử", không cộng.
+- **Ẩn SĐT** (PR #35): email lead ngoài che số; chỉ người được giao thấy đủ số (Chỉ huy cũng thấy số che); xem trước khi nạp, Lịch sử nạp che số.
+- **Quyền tư vấn** (PR #34): mọi người trừ TienLv2 nhận khách (DW6 giao cho người có quyền `sell`); mỗi người chỉ thao tác khách của mình, trừ Chỉ huy và DVKH.
+- **Giao diện** (PR #30): nút ≥ 40px trên cảm ứng, bảng không bóp cột, thanh chọn khách vuốt ngang ở Bàn chốt trên điện thoại.
+
+**Còn chờ**
+- **Fanpage đăng lỗi**: sau PR #36 thẻ mẫu hiện lý do và `tracing_id`. Cần ảnh dòng lỗi để xác định do cấu hình trang trên SOP hay dữ liệu gửi lên. Fanpage đang chọn: 20027 (Tổng Đài Lắp Đặt Mạng FPT Toàn Quốc), email SOP của QuyenNt79.
+- Tên ứng dụng chăm sóc khách chính thức (DW5 từng nêu "MyFPT"): chưa có nguồn, AI được dặn không nêu tên ứng dụng.
+- Credit mới $0,24: bậc 1 cần $2. Nguồn tiêu credit bằng việc thật: DW5 kịch bản, DW3 tin Zalo riêng, trợ lý trả lời cho mọi khách được giao (đã chạy lại sau PR #28), DW2 phân tích sâu (bật ở Cài đặt sau khi đo chi phí 50 khách).
+
+**An toàn**
+- Mật khẩu cổng BTC đã lộ trong hội thoại và nhóm chat chiều 01/12: **đổi mật khẩu cổng**, xóa tin chứa mật khẩu. Không dán mật khẩu, khóa vào chat hay repo.
+
+**Tài liệu cho đội** (Google Drive, thư mục "Chung kết AI Thực chiến – Giao việc Đội Hà Nội"): "1. Tóm tắt nhiệm vụ", "2. Checklist chi tiết". Phân công TienLv2 đề xuất giao bớt (chưa cập nhật vào Drive vì chưa bật connector Google Docs): QuyenNt79 theo dõi credit và Bảng điểm 12h/17h/21h; HangNtt22 nhập Dashboard, xuất số 09:30 03/12; CuongDh14 làm slide; VanTh2 đề xuất hạn mức đợt; ThangCv so sánh tỷ lệ chốt có/không DW2. TienLv2 giữ: duyệt hạn mức, quyết bậc credit tối 02/12, trình bày, nộp bài.
+
