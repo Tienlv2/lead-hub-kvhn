@@ -138,3 +138,13 @@ Chỗ nối 2 bên:
 - **Kéo file từ Drive và tải file Excel tay đều dùng được** (Excel là dự phòng). File trên Drive chỉ mở chia sẻ khi cần kéo, xóa sau 03/12.
 
 **Hợp đồng, đơn hàng vào Pipeline:** sale nhập mã đơn ở Bàn chốt đơn thì DW6 tra API BTC. **DW8 tự tra lại 30 phút/lần** các đơn chưa xác minh, chưa hoàn tất, ghi nguyên văn trạng thái BTC trả về; không tự suy ra "đã lên tiền". **Khi DW6 không xác minh được đơn, hoặc API không có dữ liệu:** giữ nguyên luồng của mentor. 4 cột hợp đồng trong file lead (khớp theo SĐT, áp dụng cho mọi khách, kể cả khách tệp BTC) quyết định chặng "Có đơn" hoặc "Lắp đặt", và được ưu tiên trước kết quả tra API (hàm `stageOf`).
+
+## 12. DW2 phân tích sâu từng khách (LLM)
+
+- LLM đọc hồ sơ ẩn danh (không họ tên, SĐT, giới tính, tuổi) của khách đủ điều kiện, điểm cao trước. Trả về: sản phẩm nên chào, sản phẩm kèm, mức độ (cao / trung bình / thấp), lý do, câu mở lời (DW7 kiểm), lưu ý.
+- Kết quả dùng để:
+  - xếp thứ tự chọn đợt: cao +12, thấp −12, không đổi điểm luật;
+  - hiện cho sale ở Bàn chốt đơn;
+  - đưa vào hồ sơ khi DW3, DW5 soạn tin, kịch bản.
+- Kiểm soát ở Cài đặt vận hành: **tự chạy (mặc định Tắt)**, số khách tối đa (3.500), trần USD riêng ($6). Tự chạy 20 khách mỗi phút, chỉ trong giờ thi, 7:00–21:00. Nút chạy tay "DW2 phân tích 50 khách tiếp theo" ở trang Dữ liệu (cần quyền nạp dữ liệu).
+- Mục đích: việc AI thật giúp chọn khách tốt hơn, đồng thời đưa credit lên bậc một cách hợp lệ. Chi phí thật mỗi khách cần đo trên cổng BTC sau lượt chạy đầu (giả lập ~$0,0004/khách).

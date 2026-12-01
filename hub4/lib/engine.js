@@ -87,7 +87,7 @@
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 3500, deepBudget: 6, deepPerTick: 20, prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -235,7 +235,7 @@
     this._dwOn('DW2'); this._dwOn('DW1');
     if (!this.items.length) throw new Error('Chưa nạp dữ liệu khách hàng');
     var skip = {}; Object.keys(this.S.cus).forEach(function (k) { skip[k] = 1; });
-    var w = H.pickWave(this.items, { size: o.size || this.S.cfg.waveSize, quota: o.quota || this.S.cfg.quota, skip: skip, products: o.products });
+    var w = H.pickWave(this.items, { size: o.size || this.S.cfg.waveSize, quota: o.quota || this.S.cfg.quota, skip: skip, products: o.products, boost: this._deepBoost() });
     if (!w.picked.length) throw new Error('Không còn khách đủ điều kiện ngoài các đợt trước');
     var wave = { id: this._id('W'), t: this.now(), size: w.picked.length, byProduct: w.byProduct, status: 'lay_lien_he', ids: w.picked.map(function (x) { return x.c.id; }), contacts: 0, noContact: 0 };
     this.S.waves.push(wave);
@@ -248,6 +248,7 @@
       batch.forEach(function (id) {
         var it = this.byId[id], ct = found[id] || {};
         this.S.cus[id] = {
+          deep: (this.S.deep && this.S.deep[id]) || null,
           id: id, wave: wave.id, best: it.r.best, combo: it.r.combo, score: it.r.top, why: (it.r.why[it.r.best] || []).slice(0, 4),
           phone: ct.phone || null, name: ct.name || null, gender: ct.gender || null, address: ct.address || null, status: ct.phone ? 'co_sdt' : 'thieu_sdt', c360: ct.info || null,
           sale: null, hist: [{ t: this.now(), who: 'DW1', what: ct.phone ? 'Có số liên hệ từ Cus360' : 'Cus360 không trả số' }], sub: null, orders: [], contacts: 0
@@ -523,6 +524,8 @@
         this.S.lastAutoSync = now;
         try { await this.sync(); did.sync = true; this.evidence('DW8', 'auto_sync', null, {}); } catch (e) { this.say('DW8', 'Tự đồng bộ BTC lỗi: ' + e.message, { kind: 'warn' }); }
       }
+      // DW2 phân tích sâu (bật ở Cài đặt): trong giờ thi, 7:00–21:00, còn trong giới hạn số khách và trần USD riêng
+      if (c.deepOn && this.inContest() && work && !(c.dwOff && c.dwOff.DW2)) { try { var dr = await this.deepAnalyze(c.deepPerTick || 20); did.deep = dr.done; } catch (e) { did.deep = 0; } }
       // DW8 tra lại đơn chưa xác minh, cập nhật trạng thái đơn
       if (!this.S.lastOrderCheck || now - this.S.lastOrderCheck >= (c.orderRecheckMin || 30) * 60e3) { this.S.lastOrderCheck = now; try { did.orders = await this.recheckOrders(20); } catch (e) { this.say('DW8', 'Tra lại đơn lỗi: ' + e.message, { kind: 'warn' }); } }
       // DW5 soạn trước kịch bản cho khách sắp gọi (trong giờ thi, giờ làm việc, chưa chạm mức cảnh báo credit)
@@ -559,6 +562,51 @@
       }
     } finally { this._ticking = false; this._save(); }
     return did;
+  };
+  /* ---------- DW2 phân tích sâu từng khách (LLM) ----------
+     AI đọc hồ sơ ẩn danh (không họ tên, SĐT, giới tính, tuổi) của khách đủ điều kiện, đề xuất sản phẩm, mức độ phù hợp,
+     lý do, câu mở lời, lưu ý. Kết quả dùng để: xếp thứ tự chọn đợt (boost), hiện cho sale, đưa vào kịch bản và tin riêng.
+     Kiểm soát: bật tắt, số khách tối đa, trần USD riêng cho việc này (Cài đặt). */
+  var TOOL_DEEP = { type: 'function', function: { name: 'phan_tich_sau', description: 'Phân tích 1 khách để chọn sản phẩm và cách tiếp cận', parameters: { type: 'object', properties: {
+    san_pham: { type: 'string', enum: H.PRODUCT_KEYS }, kem_theo: { type: 'string', enum: H.PRODUCT_KEYS.concat(['KHONG']) },
+    muc_do: { type: 'string', enum: ['cao', 'trung_binh', 'thap'] }, ly_do: { type: 'string', description: 'Dưới 25 từ, dựa đúng hồ sơ' },
+    mo_loi: { type: 'string', description: 'Câu mở lời cho sale, dưới 30 từ, không nêu giá, ưu đãi, con số' }, luu_y: { type: 'string', description: 'Rủi ro hoặc điều cần tránh, dưới 20 từ; không có thì để trống' } }, required: ['san_pham', 'muc_do', 'ly_do', 'mo_loi'] } } };
+  var DEEP_BOOST = { cao: 12, trung_binh: 0, thap: -12 };
+  P._deepBoost = function () { var d = this.S.deep || {}, b = {}; Object.keys(d).forEach(function (k) { b[k] = DEEP_BOOST[d[k].lvl] || 0; }); return b; };
+  P.deepState = function () {
+    var d = this.S.deep || {}, ids = Object.keys(d), lvl = { cao: 0, trung_binh: 0, thap: 0 }, agree = 0, self = this;
+    ids.forEach(function (k) { lvl[d[k].lvl] = (lvl[d[k].lvl] || 0) + 1; var it = self.byId[k]; if (it && it.r.best === d[k].p) agree++; });
+    var pool = this.items.filter(function (it) { return !it.r.excluded && it.r.best; }).length;
+    return { done: ids.length, pool: pool, cost: +(this.S.deepCost || 0).toFixed(4), lvl: lvl, agree: agree, on: !!this.S.cfg.deepOn, limit: this.S.cfg.deepLimit, budget: this.S.cfg.deepBudget };
+  };
+  P.deepAnalyze = async function (n) {
+    var c = this.S.cfg, self = this; this._dwOn('DW2');
+    this.S.deep = this.S.deep || {}; this.S.deepCost = this.S.deepCost || 0;
+    var b = this.budgetState(); if (b.kill || b.hard) throw new Error('LLM đang dừng hoặc đã chạm trần credit');
+    if (Object.keys(this.S.deep).length >= (c.deepLimit || 0)) throw new Error('Đã phân tích đủ ' + c.deepLimit + ' khách (giới hạn ở Cài đặt)');
+    if (this.S.deepCost >= (c.deepBudget || 0)) throw new Error('Đã chạm trần ' + c.deepBudget + ' USD cho phân tích sâu (Cài đặt)');
+    /* chưa liên hệ, điểm cao trước; khách đã chọn vào đợt nhưng chưa gọi vẫn được phân tích */
+    var todo = this.items.filter(function (it) { var x = self.S.cus[it.c.id]; return !it.r.excluded && it.r.best && !self.S.deep[it.c.id] && !(x && (x.contacts || OUTCOMES[x.status])); })
+      .sort(function (a, b2) { return b2.r.top - a.r.top; }).slice(0, Math.min(n || 20, (c.deepLimit || 0) - Object.keys(this.S.deep).length));
+    var done = 0, err = null;
+    for (var i = 0; i < todo.length; i++) {
+      if (this.S.deepCost >= (c.deepBudget || 0)) break;
+      var it = todo[i], prof = H.promptProfile(it.c, it.r);
+      var msgs = [{ role: 'system', content: 'Bạn là DW Phân tích số của FPT Telecom Hà Nội. Đọc hồ sơ ẩn danh của 1 khách, chọn đúng 1 sản phẩm FPT nên chào trước, sản phẩm kèm theo nếu hợp, mức độ phù hợp, lý do dựa đúng dữ liệu, một câu mở lời tự nhiên cho sale và lưu ý cần tránh. Không bịa thông tin ngoài hồ sơ, không nêu giá, ưu đãi, con số cam kết, không nhắc nhà mạng khác.' }, { role: 'user', content: 'Hồ sơ khách (ẩn danh):\n' + prof }];
+      try {
+        var r = await this.llm('DW2', 'phan_tich_sau', msgs, TOOL_DEEP, 600, it.c.id), a = r.args || {};
+        var open = String(a.mo_loi || '').slice(0, 220), chk = H.compliance(open);
+        var rec = { p: H.PRODUCTS[a.san_pham] ? a.san_pham : it.r.best, combo: H.PRODUCTS[a.kem_theo] ? a.kem_theo : null, lvl: DEEP_BOOST[a.muc_do] != null ? a.muc_do : 'trung_binh',
+          why: String(a.ly_do || '').slice(0, 200), open: chk.ok && !chk.issues.some(function (z) { return z.code === 'promo'; }) ? open : '', risk: String(a.luu_y || '').slice(0, 160), at: this.now(), cost: +r.cost.toFixed(6) };
+        if (!rec.open && open) this.S.viol.push({ t: this.now(), src: 'DW2', cus: it.c.id, issues: chk.issues, prevented: true });
+        this.S.deep[it.c.id] = rec; this.S.deepCost += r.cost; done++;
+        var x = this.S.cus[it.c.id]; if (x) { x.deep = rec; x.hist.push({ t: this.now(), who: 'DW2', what: 'Phân tích sâu: ' + H.PRODUCTS[rec.p].short + ', mức ' + rec.lvl.replace('_', ' ') }); }
+        this.evidence('DW2', 'deep_analyze', it.c.id, { product: rec.p, level: rec.lvl, cost: rec.cost });
+      } catch (e) { err = e.message; break; }
+    }
+    if (done) this.say('DW2', 'Phân tích sâu thêm ' + done + ' khách bằng LLM (tổng ' + Object.keys(this.S.deep).length + ', ' + (this.S.deepCost).toFixed(3) + ' USD). Kết quả dùng để xếp thứ tự chọn đợt và hiện cho sale.', { kind: 'info' });
+    if (err && !done) throw new Error(err);
+    this._save(); return { done: done, err: err, state: this.deepState() };
   };
   P.sales = function () { return this.S.cfg.roster.filter(function (u) { return (u.role === 'sale' || u.role === 'tech') && u.on !== false; }); };
   /* DW6 giao theo lô: mỗi người giữ tối đa batchPerSale khách chưa gọi; gọi xong thì tự được giao thêm.
@@ -972,7 +1020,8 @@
   };
   /* Hồ sơ ẩn danh cho LLM với mọi loại khách: tệp BTC, lead ngoài, Fanpage */
   P._prof = function (x) {
-    var it = this.byId[x.id]; if (it) return H.promptProfile(it.c, it.r);
+    var it = this.byId[x.id], dp = x.deep || (this.S.deep && this.S.deep[x.id]);
+    if (it) return H.promptProfile(it.c, it.r) + (dp ? '\nDW2 phân tích sâu: nên chào ' + H.PRODUCTS[dp.p].name + (dp.combo ? ' kèm ' + H.PRODUCTS[dp.combo].name : '') + ' (mức ' + dp.lvl.replace('_', ' ') + '); ' + dp.why : '');
     var p = [];
     if (x.ext) { p.push('Nguồn: khách tự để lại thông tin qua ' + H.CHANNELS[x.ext.channel] + (x.ext.campaign ? ' (chiến dịch ' + H.scrubText(x.ext.campaign) + ')' : '')); p.push('Luồng: bán mới'); var nd = H.scrubText(x.ext.need); if (nd && !H.injection(nd)) p.push('Khách ghi nhu cầu: ' + nd); }
     else if (x.lead) { /* lead mới (bản mentor): chỉ gửi nhu cầu khách ghi, không gửi tên, số, địa chỉ */ p.push('Khách mới tự đăng ký' + (x.utm && x.utm.utmSource ? ' qua ' + x.utm.utmSource : '') + '. Nhu cầu khách ghi: ' + (x.service || 'chưa ghi')); }
@@ -1220,7 +1269,7 @@
     opt = opt || {};
     var S = this.S, self = this, sm = this.items.length ? H.summary(this.items) : null;
     var cus = Object.values(S.cus).map(function (x) {
-      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
+      return { id: x.id, wave: x.wave, best: x.best, combo: x.combo, score: x.score, why: x.why, phone: x.phone ? (opt.revealAll || (opt.reveal && opt.reveal === x.sale) ? x.phone : mask(x.phone)) : null, hasPhone: !!x.phone, status: x.status, sale: x.sale, assignedAt: x.assignedAt, dueAt: x.dueAt, sub: x.sub ? { status: x.sub.status, ok: x.sub.ok } : null, orders: x.orders, hist: x.hist.slice(-40), stage: stageOf(x), btcOrder: x.btcOrder || null, lastAt: x.hist.length ? x.hist[x.hist.length - 1].t : null, script: x.script || null, contacts: x.contacts, blocked: !!x.blocked, msg: x.msg || null, deep: x.deep || (S.deep && S.deep[x.id]) || null, zaloBy: x.zaloBy || null, handover: x.handover || null, ext: x.ext || null, src: x.src || null, flow: x.ext || x.lead ? 'ban_moi' : self.byId && self.byId[x.id] ? self.byId[x.id].c.flow : null, hints: self.byId && self.byId[x.id] ? self.byId[x.id].r.hints : [], c360: x.c360 || null, nextCallAt: x.nextCallAt || null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length, lead: !!x.lead, service: x.service || null, regDate: x.regDate || null, regs: (x.regs || []).length, importedAt: x.importedAt || null, signed: !!x.signed, contract: (function () { var L = x.contracts || []; if (!L.length) return null; var k = L.filter(function (z) { return z.activeDate; }).slice(-1)[0] || L[L.length - 1]; return { id: k.id, service: k.service, ibb: k.ibb, signDate: k.signDate, activeDate: k.activeDate, signDays: k.signDays, activeDays: k.activeDays, n: L.length }; })(), mail: x.mail ? { st: x.mail.st, to: x.mail.to, at: x.mail.at || null, err: x.mail.err || null, tries: x.mail.tries } : null, callsToday: (x.callLog || []).filter(function (c) { return new Date(c.t).toDateString() === new Date(self.now()).toDateString(); }).length };
     });
     var top = [];
     if (this.items.length && opt.top) {
@@ -1231,7 +1280,7 @@
     return {
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, data: this.dataView(), summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
-      llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, board: this.leaderboard(), prod: this.productivity(),
+      llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, deep: this.deepState(), board: this.leaderboard(), prod: this.productivity(),
       inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME
     };
   };

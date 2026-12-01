@@ -48,6 +48,11 @@
           if (/bực|khiếu nại|tổng đài|không ai|chán|tệ/.test(q)) { it = 'khieu_nai'; hand = true; tl = 'Dạ em rất xin lỗi vì trải nghiệm chưa tốt. Em chuyển ngay bộ phận chăm sóc khách hàng và kỹ thuật xử lý dứt điểm cho anh/chị trong hôm nay ạ.'; }
           return reply(name, { tra_loi: tl, y_dinh: it, chuyen_nguoi: hand, ly_do: hand ? 'Khách bức xúc về chất lượng dịch vụ' : '' }, body, 260);
         }
+        if (name === 'phan_tich_sau') {
+          var pv = u.toLowerCase(), sp2 = /nghiệp vụ đề xuất: fpt play/.test(pv) ? 'FPT_PLAY' : /nghiệp vụ đề xuất: fpt camera/.test(pv) ? 'CAMERA' : /nghiệp vụ đề xuất: giữ chân/.test(pv) ? 'GIU_CHAN' : 'WIFI7';
+          var lv = /dự báo rời mạng: cao|xgspon\): sẵn sàng|quan tâm thể thao/.test(pv) ? 'cao' : /đời cũ|wi-fi 4/.test(pv) ? 'trung_binh' : 'thap';
+          return reply(name, { san_pham: sp2, kem_theo: /chưa dùng/.test(pv) && sp2 !== 'FPT_PLAY' ? 'FPT_PLAY' : 'KHONG', muc_do: lv, ly_do: 'Theo hồ sơ: ' + (pv.match(/lý do: ([^\n]{0,80})/) || ['', 'tín hiệu phù hợp'])[1], mo_loi: 'Dạ em chào anh/chị, em gọi từ FPT Telecom để hỗ trợ nâng cao trải nghiệm dịch vụ nhà mình ạ.', luu_y: '' }, body, 160);
+        }
         if (name === 'phan_loai') {
           var tq = (u.split('<loi_khach>')[1] || '').toLowerCase(), sp = /camera/.test(tq) ? 'CAMERA' : /tivi|truyền hình|phim|bóng/.test(tq) ? 'FPT_PLAY' : /chậm|yếu|lag|giật/.test(tq) ? 'WIFI7' : /nhà mới|chuyển nhà|lắp/.test(tq) ? 'INTERNET' : 'KHONG_RO';
           return reply(name, { san_pham: sp, ly_do: 'Theo nội dung khách ghi' }, body, 60);
