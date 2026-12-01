@@ -223,6 +223,7 @@ const ROUTES = {
   'POST /api/script': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.script(b.id); },
   'POST /api/lead/add': async (req, u, me) => { need(me, 'sell'); const b = await json(req); return E.ingest([b.row || {}], 'leads', 'Nhập tay · ' + H.acc(me), { kind: 'manual' }); },
   'POST /api/settings/spend': async (req, u, me) => { need(me, 'config'); const b = await json(req); const sp = {}; Object.keys(b.spend || {}).forEach(k => { if (H.CHANNELS[k]) sp[k] = Math.max(0, +b.spend[k] || 0); }); return E.settings({ adSpend: sp, _by: H.acc(me) }); },
+  'POST /api/deep': async (req, u, me) => { need(me, 'data'); const b = await json(req); return E.deepAnalyze(Math.max(1, Math.min(200, +b.n || 20))); },
   'POST /api/personal': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.personal(b.id); },
   'POST /api/zalo-sent': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.zaloSent(b.id, me.id); },
   'POST /api/report': async (req, u, me) => { need(me, 'sell'); const b = await json(req); ownCustomer(me, b.id); return E.reportWrong(b.id, b.what, b.note, H.acc(me)); },

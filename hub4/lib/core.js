@@ -241,7 +241,8 @@
     var size = o.size || 150, quota = o.quota || {}, used = {}, picked = [];
     var pool = items.filter(function (it) {
       return !it.r.excluded && it.r.best && !(o.skip && o.skip[it.c.id]) && (!o.products || o.products.indexOf(it.r.best) > -1);
-    }).sort(function (a, b) { return b.r.top - a.r.top; });
+    }).sort(function (a, b) { var bo = o.boost || {}; return (b.r.top + (bo[b.c.id] || 0)) - (a.r.top + (bo[a.c.id] || 0)); });
+    /* o.boost: điểm cộng, trừ từ DW2 phân tích sâu (AI), chỉ đổi thứ tự chọn, không đổi điểm luật */
     for (var i = 0; i < pool.length && picked.length < size; i++) {
       var k = pool[i].r.best;
       if (quota[k] != null && (used[k] || 0) >= quota[k]) continue;
