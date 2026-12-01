@@ -203,7 +203,7 @@
 
   /* ---------- DW7 Kiểm soát: trần credit + gọi LLM ---------- */
   P.budgetState = function () {
-    var L = this.S.llm, c = this.S.cfg, spent = L.cost;
+    var L = this.S.llm, c = this.S.cfg, spent = this.creditSpent();
     return { spent: spent, budget: c.budget, pct: c.budget ? spent / c.budget : 0, kill: c.kill, soft: spent >= c.budget * c.softPct, hard: spent >= c.budget, tier: spent >= 10 ? 3 : spent >= 5 ? 2 : spent >= 2 ? 1 : 0, counted: this.inContest() };
   };
   /* Đọc tham số công cụ từ phản hồi LLM: tool_calls (chuỗi hoặc object), hoặc JSON trong content có thẻ <think>, ```json */
@@ -222,7 +222,7 @@
     var estIn = Math.ceil(JSON.stringify(messages).length / 2.2) + 250, estOut = maxTokens || 900;
     var est = (estIn * c.priceIn + estOut * c.priceOut) / 1e6;
     if (c.kill) { L.blocked++; this.say('DW7', 'Đang bật công tắc dừng: từ chối lượt gọi LLM của ' + dw + ' (' + purpose + ').', { kind: 'bad' }); throw new Error('Đã dừng LLM theo lệnh Chỉ huy'); }
-    if (counted && L.cost + est > c.budget) {
+    if (counted && this.creditSpent() + est > c.budget) {
       L.blocked++; this.say('DW7', 'Chạm trần ngân sách ' + c.budget + ' USD: tự ngắt lượt gọi của ' + dw + '. Chỉ huy nâng trần nếu cần.', { kind: 'bad' });
       this.evidence('DW7', 'budget_block', cus, { purpose: purpose, est: est }); this._save();
       throw new Error('Chạm trần ngân sách credit');
@@ -1286,6 +1286,16 @@
     var pre = { called: log.some(function (c) { return !inW(c.t) && OUTCOMES[c.outcome]; }), sub: !!(x.sub && x.sub.ok && !inW(x.sub.t)), orders: (x.orders || []).length - orders.length };
     return { msg: lw.length > 0 || (x.status === 'da_gui_tin' && inW(x.lastContact)), called: !!last, last: last, sub: sub, orders: orders, btcOrder: btcOrder, pre: pre };
   };
+  /* Credit tính điểm: theo số Chỉ huy đồng bộ từ cổng BTC (gồm mọi lượt gọi bằng khóa đội) + phần Hub đo thêm từ lúc đồng bộ */
+  P.creditSpent = function () { var L = this.S.llm, s = this.S.cfg.creditSync; return s && s.cost != null ? s.cost + Math.max(0, L.cost - (s.hubCost || 0)) : L.cost; };
+  P.syncCredit = function (o, by) {
+    var cost = +String(o && o.cost != null ? o.cost : '').replace(',', '.'), calls = Math.round(+(o && o.calls) || 0);
+    if (!(cost >= 0) || cost > 100) throw new Error('Nhập số tiền credit đúng như cổng BTC (ví dụ 0.2094)');
+    this.S.cfg.creditSync = { cost: cost, calls: calls, at: this.now(), hubCost: this.S.llm.cost, hubCalls: this.S.llm.counted, by: by || null };
+    this.say('DW7', 'Đồng bộ credit theo cổng BTC: $' + cost.toFixed(4) + (calls ? ' · ' + calls + ' lượt' : '') + ' (Hub tự đo $' + this.S.llm.cost.toFixed(4) + ').', { kind: 'info' });
+    this.evidence('human', 'credit_sync', null, { cost: cost, calls: calls, hub: this.S.llm.cost, by: by || null }); this._save();
+    return this.budgetState();
+  };
   P.kpi = function () {
     var all = Object.values(this.S.cus), k = { picked: all.length, phone: 0, msg: 0, called: 0, engaged: 0, agreed: 0, submitted: 0, leadOk: 0, leadNo: 0, orders: 0, ordersVerified: 0, btcOrder: 0, revenue: 0, revenueEst: 0, revenueWait: 0, paid: 0, complaints: 0 };
     var prices = this.S.cfg.prices;
@@ -1305,8 +1315,8 @@
       m.orders.forEach(function (o) { k.orders++; if (o.verified) k.ordersVerified++; if (fromBtc) k.btcOrder++; var v = o.value || prices[o.product] || 0; k.revenueEst += v; if (o.paid) { k.paid++; k.revenue += v; } else k.revenueWait += v; });
     });
     k.lead = k.leadOk || Math.max(0, k.submitted - k.leadNo);
-    var L = this.S.llm; k.credit = L.cost; k.cr = k.lead ? k.orders / k.lead : 0;
-    k.costPerLead = k.lead ? L.cost / k.lead : 0; k.costPerOrder = k.orders ? L.cost / k.orders : 0;
+    var L = this.S.llm, spent = this.creditSpent(); k.credit = spent; k.cr = k.lead ? k.orders / k.lead : 0;
+    k.costPerLead = k.lead ? spent / k.lead : 0; k.costPerOrder = k.orders ? spent / k.orders : 0;
     k.violations = 0; k.prevented = this.S.viol.length;
     return k;
   };

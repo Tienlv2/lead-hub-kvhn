@@ -93,7 +93,7 @@ Lỗi lớn đã sửa (để không lặp lại):
   - Server: chép `hub4` sang thư mục tạm (đừng chạy trên `hub4/data` thật), tạo `data/state.json` có mật khẩu thử, đặt `contestStart` trước giờ hiện tại, chạy `LLM_MODE=mock BIZ_MODE=mock PORT=8790 node server.js`; thử đăng nhập, phân quyền 403, tạo đợt → DW3 tự soạn → duyệt → DW6 giao lô, gọi, gửi số, lead ngoài, file lead mentor, email giả lập.
   - Engine: dùng `lib/mock.js` với đồng hồ giả (giờ Việt Nam) để thử `autoTick`, giao lô, tin riêng, bộ lọc, lead ngoài, hợp đồng.
   - Gọi API thật trong container cần `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`.
-- Cập nhật laptop: đóng cửa sổ đen → Code → Download ZIP → giải nén thư mục mới → chép `hub4\data` và `hub4\.env` sang → `start-windows`.
+- Cập nhật laptop: đóng cửa sổ đen → Code → Download ZIP → giải nén thư mục mới → `start-windows`. Từ bản 01/12 (PR #37) dữ liệu Hub (state, file khách, minh chứng, phiên đăng nhập, bản sao `.env`) nằm cố định ở `%USERPROFILE%\ThangLongHub-data` (Mac: `~/ThangLongHub-data`), **không cần chép `hub4\data`, `.env` nữa**; lần đầu chạy bản này Hub tự chuyển `hub4\data` cũ sang. Credit lệch cổng BTC thì Chỉ huy nhập số trên cổng ở trang Credit → Đồng bộ.
 
 ## 7. Đội và vai trò (tên tài khoản)
 
