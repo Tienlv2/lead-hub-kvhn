@@ -846,6 +846,9 @@
     var meta = OUTCOMES[o.outcome]; if (!meta) throw new Error('Kết quả không hợp lệ');
     var now = this.now(), day = new Date(now).toDateString(), log = x.callLog || (x.callLog = []);
     var today = log.filter(function (c) { return new Date(c.t).toDateString() === day; }).length, gap = (this.S.cfg.callGapMin || 0) * 60e3;
+    /* Khách đã tương tác (trả lời Zalo, nghe máy đồng ý, hẹn lại, khiếu nại): ghi kết quả, không chặn spam */
+    var engaged = meta[2] || o.outcome === 'hen_lai' || o.outcome === 'khieu_nai';
+    if (engaged) o = Object.assign({}, o, { force: true });
     if (today >= (this.S.cfg.maxCallsPerDay || 2) && !o.force) { this.evidence('DW7', 'block_spam', id, { today: today }); throw new Error('DW7 chặn: khách đã được liên hệ ' + today + ' lần hôm nay. Liên hệ thêm dễ bị tính spam; hẹn sang ngày khác.'); }
     if (gap && x.lastContact && now - x.lastContact < gap && !o.force) { var at = new Date(x.lastContact + gap); throw new Error('DW7: khách vừa được liên hệ, chờ đến ' + String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0') + ' rồi gọi lại để tránh spam.'); }
     log.push({ t: now, by: x.sale, outcome: o.outcome, ch: o.channel || 'call' });
@@ -869,7 +872,9 @@
   };
   P.order = async function (id, o) {
     var x = this.S.cus[id]; if (!x) throw new Error('Không có khách');
-    var key = o.regId ? { reg_id: parseInt(o.regId, 10) } : { order_id: parseInt(o.orderId, 10) };
+    var num = function (v) { var d = String(v == null ? '' : v).replace(/\D/g, ''); return d ? parseInt(d, 10) : NaN; };
+    var key = o.regId ? { reg_id: num(o.regId) } : { order_id: num(o.orderId) };
+    if (isNaN(key.reg_id === undefined ? key.order_id : key.reg_id)) throw new Error('Mã đơn hoặc mã đăng ký phải có chữ số (ví dụ 123456)');
     var r = await this.ad.biz('ai_thuc_chien/saleplatform/order-detail', key);
     var a = r.json && r.json.set_attributes || {}, ok = r.ok && (a.Code === 200 || a.code === 200);
     var value = num(findKey(a, /(total|amount|value|price|tong|gia)/i));
@@ -1189,10 +1194,10 @@
     this._save(); return { asked: miss.length, found: found };
   };
   P.dataView = function () {
-    if (this.rows && this.rows.length && this._profRows !== this.rows) { this._profRows = this.rows; try { this._prof = H.profile(this.rows, new Date(this.now()).toISOString().slice(0, 10)); } catch (e) { this._prof = null; } }
+    if (this.rows && this.rows.length && this._profRows !== this.rows) { this._profRows = this.rows; try { this._profData = H.profile(this.rows, new Date(this.now()).toISOString().slice(0, 10)); } catch (e) { this._profData = null; } }
     var cus = Object.values(this.S.cus), c360 = { asked: cus.length, phone: 0, info: 0, missing: 0 };
     cus.forEach(function (x) { if (x.phone) c360.phone++; else if (x.status === 'thieu_sdt') c360.missing++; if (x.c360) c360.info++; });
-    return { profile: this._prof || null, sources: (this.S.sources || []).map(function (x) { return Object.assign({}, x, { kindName: SRC_KIND[x.kind], purposeName: SRC_PURPOSE[x.purpose], schedName: SCHED[x.sched] }); }), ingest: (this.S.ingest || []).slice(0, 30), cols: H.colCheck((this.S.src && this.S.src.headers) || []), c360: c360, kinds: SRC_KIND, purposes: SRC_PURPOSE, scheds: SCHED, orderCols: H.ORDER_ALIAS };
+    return { profile: this._profData || null, sources: (this.S.sources || []).map(function (x) { return Object.assign({}, x, { kindName: SRC_KIND[x.kind], purposeName: SRC_PURPOSE[x.purpose], schedName: SCHED[x.sched] }); }), ingest: (this.S.ingest || []).slice(0, 30), cols: H.colCheck((this.S.src && this.S.src.headers) || []), c360: c360, kinds: SRC_KIND, purposes: SRC_PURPOSE, scheds: SCHED, orderCols: H.ORDER_ALIAS };
   };
   function pickArray(json, path) {
     var v = json; if (path) String(path).split('.').forEach(function (k) { if (v != null) v = v[k]; });
