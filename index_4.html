@@ -519,6 +519,47 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
 .ib-t{margin:6px 0;font-size:13.5px}.ib-r{background:var(--info-bg);border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
 .pv{display:inline-block;background:var(--gray-bg);border-radius:6px;padding:1px 6px;margin:1px 2px;white-space:nowrap}
 
+/* ---------- Tối ưu mọi thiết bị (01/12) ---------- */
+/* Màn hình rộng: nội dung giãn tới 1680px và căn giữa, không để trống một bên */
+.content{max-width:1680px;margin:0 auto}
+/* Bảng: ô có ô nhập, chọn không bị bóp; ghi chú dài gọn 3 dòng, bấm để xem đủ */
+.tbl-wrap td select,.tbl-wrap td input:not([type=checkbox]):not([type=radio]){min-width:120px}
+td.note{min-width:220px;max-width:420px}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;list-style:none}
+.clamp3::-webkit-details-marker{display:none}
+td.note details[open] .clamp3{display:none}
+.only-sm{display:none}
+/* Thanh chọn khách nhanh ở Bàn chốt đơn (chỉ hiện trên điện thoại, máy tính bảng dọc) */
+.qstrip{display:none}
+@media (max-width:900px){
+  .only-sm{display:inline-flex}
+  .qstrip{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;margin:0 -16px 12px;padding:2px 16px 6px;position:sticky;top:58px;z-index:15;background:var(--bg,var(--surface))}
+  .qs{flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:118px;min-height:56px;padding:7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:left;font-size:12px}
+  .qs[aria-current="true"]{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange-soft)}
+  .qs .sla{font-size:11.5px}
+}
+/* Cảm ứng (điện thoại, máy tính bảng): mọi nút đủ lớn cho ngón tay (≥ 40px) */
+@media (pointer:coarse),(max-width:900px){
+  .btn.sm,a.btn.sm{min-height:40px;padding:6px 12px}
+  .btn,a.btn{min-height:42px}
+  .lnk{min-height:40px;display:inline-flex;align-items:center;padding:4px 8px}
+  .field input,.field select,.inp{min-height:44px;font-size:16px}
+  .tbl-wrap{scroll-snap-type:x proximity}
+  th{position:static}
+}
+/* Điện thoại: thanh trên cùng gọn 1 dòng (tên trang, credit, tài khoản, đếm ngược) */
+@media (max-width:640px){
+  .hide-sm,.top .hide-sm,.top .aipill{display:none!important}
+  .top{flex-wrap:nowrap;gap:6px;padding:8px 12px;min-height:56px}
+  .top h1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top .sp{display:none}
+  .top .chip{font-size:11.5px;padding:3px 7px;white-space:nowrap}
+  .qstrip{top:56px;margin:0 -16px 12px}
+}
+/* Máy tính bảng dọc và điện thoại: chi tiết khách lên trước, hàng đợi đầy đủ xuống dưới (đã có thanh chọn nhanh) */
+@media (max-width:900px){.console{display:flex;flex-direction:column}.console>.qcard{order:2}}
+@media (max-width:640px){.top #cd{display:none}}
+
 </style>
 </head>
 <body>
@@ -3374,9 +3415,9 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
       '<div class="row" style="margin-top:8px"><button class="btn" data-act="mprev">Xem trước</button>' + ((canD || canS) ? bb('ming', 'Nạp', 'pri', 'data-act="ming"') : '') +
       (sv ? '<label class="btn sm" style="cursor:pointer">Tải file khách bổ sung (giữ dữ liệu cũ)<input type="file" accept=".xlsx,.csv" data-act="upload2" data-mode="append" class="sr"></label><label class="btn sm" style="cursor:pointer">Tải file đơn hàng<input type="file" accept=".xlsx,.csv" data-act="upload2" data-mode="orders" class="sr"></label>' : '') + '</div></div>';
     var LOGK = { file: 'File', gsheet: 'Google Sheet', csv: 'CSV online', api: 'API ngoài', manual: 'Nhập tay' }, LOGP = { customers: 'Khách', orders: 'Đơn hàng', leads: 'Lead ngoài' };
-    var log = '<div class="card"><h3>Lịch sử nạp</h3>' + ((D.ingest || []).length ? '<div class="tbl-wrap"><table><thead><tr><th>Lúc</th><th>Nguồn</th><th>Loại</th><th class="num">Dòng</th><th class="num">Thêm</th><th class="num">Cập nhật</th><th>Ghi chú</th></tr></thead><tbody>' + D.ingest.map(function (e) { return '<tr><td class="small nowrap">' + dmyhms(e.t) + '</td><td><b>' + esc(e.name) + '</b><br><span class="small muted">' + esc(LOGK[e.kind] || e.kind) + '</span></td><td>' + chip(LOGP[e.purpose] || e.purpose, 'gray') + '</td><td class="num">' + fmt(e.rows) + '</td><td class="num">' + (e.ok ? fmt(e.added == null ? e.rows : e.added) : chip('Lỗi', 'bad')) + '</td><td class="num">' + (e.ok && e.updated ? fmt(e.updated) : '<span class="muted">0</span>') + '</td><td class="small">' + esc(e.note || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:14px">Chưa có lượt nạp nào.</div>') + '</div>';
+    var log = '<div class="card"><h3>Lịch sử nạp</h3>' + ((D.ingest || []).length ? '<div class="tbl-wrap"><table><thead><tr><th>Lúc</th><th>Nguồn</th><th>Loại</th><th class="num">Dòng</th><th class="num">Thêm</th><th class="num">Cập nhật</th><th>Ghi chú</th></tr></thead><tbody>' + D.ingest.map(function (e) { return '<tr><td class="small nowrap">' + dmyhms(e.t) + '</td><td><b>' + esc(e.name) + '</b><br><span class="small muted">' + esc(LOGK[e.kind] || e.kind) + '</span></td><td>' + chip(LOGP[e.purpose] || e.purpose, 'gray') + '</td><td class="num">' + fmt(e.rows) + '</td><td class="num">' + (e.ok ? fmt(e.added == null ? e.rows : e.added) : chip('Lỗi', 'bad')) + '</td><td class="num">' + (e.ok && e.updated ? fmt(e.updated) : '<span class="muted">0</span>') + '</td><td class="small note">' + (e.note && e.note.length > 140 ? '<details><summary class="clamp3">' + esc(e.note) + '</summary>' + esc(e.note) + '</details>' : esc(e.note || '')) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:14px">Chưa có lượt nạp nào.</div>') + '</div>';
     return '<div class="page-h"><div><h2>Nguồn dữ liệu và đấu nối (DW1)</h2><p>Một nơi quản lý mọi nguồn vào hệ thống: file BTC, Google Sheet online, nhập tay, Cus360 và API ngoài. Mỗi lượt nạp đều ghi log minh chứng.</p></div></div>' +
-      flow + '<div class="grid g2" style="margin-top:14px">' + c360 + colCard + '</div>' + profCard(V) + extLeadCard(V) + channelCard(V) + '<div style="margin-top:14px">' + online + '</div><div class="grid g2" style="margin-top:14px">' + manual + log + '</div>';
+      flow + '<div class="grid g2" style="margin-top:14px">' + c360 + colCard + '</div>' + profCard(V) + extLeadCard(V) + channelCard(V) + '<div style="margin-top:14px">' + online + '</div><div class="grid g-log" style="margin-top:14px">' + manual + log + '</div>';
   }
   /* Hồ sơ dịch vụ theo từ điển BTC (CURR_*, PAST_*, trạng thái hợp đồng) và 2 luồng theo bộ lọc DW1,2 */
   function svcProfile(V) {
@@ -3493,7 +3534,8 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     };
     var list = '<div class="card qcard"><h3>Hàng đợi<span class="sp"></span><span class="small muted">' + open.length + ' chờ · ' + done.length + ' xong</span></h3><div class="queue">' + open.map(q).join('') + (done.length ? '<div class="small muted" style="margin:8px 2px 2px">Đã xử lý</div>' + done.map(q).join('') : '') + '</div></div>';
     var c = mine.filter(function (x) { return x.id === UI.cur; })[0];
-    return head + '<div class="console">' + list + (c ? detail(V, c) : '<div class="empty">Chọn một khách.</div>') + '</div>';
+    var strip = open.length > 1 ? '<div class="qstrip" role="tablist" aria-label="Chọn khách nhanh">' + open.map(function (o) { var due = o.dueAt ? o.dueAt - Date.now() : null, late = due != null && due < 0; return '<button class="qs" role="tab" data-act="cur" data-id="' + o.id + '"' + (o.id === UI.cur ? ' aria-current="true"' : '') + '><b class="mono">' + esc(o.id.slice(-6)) + '</b><span>' + pchip(o.best) + '</span><span class="sla' + (late ? ' late' : '') + '">' + (due == null ? o.score + ' điểm' : late ? 'Quá ' + Math.round(-due / 60e3) + 'p' : 'Còn ' + Math.round(due / 60e3) + 'p') + '</span></button>'; }).join('') + '</div>' : '';
+    return head + strip + '<div class="console">' + list + (c ? detail(V, c) : '<div class="empty">Chọn một khách.</div>') + '</div>';
   }
   function arr(x) { return Array.isArray(x) ? x : String(x || '').split(/\n+/).map(function (s) { return s.replace(/^\s*\d+[.)]\s*/, ''); }).filter(Boolean); }
   /* Tin Zalo riêng: DW3 soạn, sale gửi từ Zalo cá nhân của mình (khách trả lời thì đúng người đó chăm sóc) */
@@ -3516,12 +3558,12 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     var phone = c.hasPhone ? (UI.reveal && c.phone.indexOf('*') < 0 ? '<a class="btn pri" href="tel:' + esc(c.phone) + '">Gọi ' + esc(c.phone) + '</a>' : '<span class="mono">' + esc(String(c.phone).replace(/^(\d{3})\d+(\d{3})$/, '$1****$2')) + '</span> <button class="btn sm" data-act="reveal">Hiện số để gọi</button>') : chip('Không có số liên hệ', 'bad');
     var orders = c.orders.length ? '<ul class="small" style="margin:6px 0 0;padding-left:18px">' + c.orders.map(function (o) { return '<li style="margin-bottom:4px">Đơn ' + esc(o.id) + ' · ' + chip(o.channel === 'AM' ? 'AM' : 'SOP', 'info') + ' ' + (o.verified ? chip('Đã xác minh', 'ok') : chip('Chưa xác minh, DW8 tra lại 30 phút/lần', 'warn')) + (o.st ? ' ' + chip('BTC: ' + o.st, 'info') : '') + (o.saleCode ? ' · Mã NV ' + esc(o.saleCode) : '') + (o.value ? ' · ' + vnd(o.value) : '') + ' ' + (o.paid ? chip('Đã lên tiền', 'ok') : chip('Chờ lên tiền', 'gray')) + ' ' + bb('pd' + c.id, o.paid ? 'Bỏ ghi nhận' : 'Đánh dấu đã lên tiền', 'sm' + (o.paid ? '' : ' pri'), 'data-act="paid" data-id="' + c.id + '" data-o="' + esc(o.id) + '" data-v="' + (o.paid ? 0 : 1) + '"') + '</li>'; }).join('') + '</ul><p class="small muted" style="margin:6px 0 0">Doanh thu chỉ ghi nhận khi đơn đã lên tiền.</p>' : '';
     return '<div class="grid" style="gap:14px"><div class="card"><h3><span class="mono">' + esc(c.id) + '</span> ' + pchip(c.best) + (c.combo ? ' + ' + pchip(c.combo) : '') + (c.lead ? ' ' + chip('Lead mới' + (c.regs > 1 ? ' · đăng ký ' + c.regs + ' lần' : ''), 'info') + (c.service ? ' <span class="small">' + esc(c.service) + '</span>' : '') : '') + '<span class="sp"></span>' + chip(c.score + ' điểm', 'orange') + (c.sub ? ' ' + chip('Lead BTC: ' + leadSt(c.sub.status), c.sub.ok ? 'info' : 'bad') : '') + '</h3>' +
-      '<div class="row" style="margin-bottom:10px">' + phone + (c.callsToday ? chip('Đã liên hệ ' + c.callsToday + ' lần hôm nay', c.callsToday >= (V.cfg.maxCallsPerDay || 2) ? 'bad' : 'warn') : '') + (c.nextCallAt ? chip('Hẹn gọi lại ' + hhmm(c.nextCallAt) + ' ' + new Date(c.nextCallAt).toLocaleDateString('vi-VN'), 'info') : '') + '</div><p class="small" style="margin:0 0 10px"><b>Vì sao DW2 chọn:</b> ' + esc((c.why || []).join(' · ')) + '</p>' + (c.c360 ? '<p class="small" style="margin:0 0 10px"><b>Cus360:</b> ' + Object.keys(c.c360).slice(0, 8).map(function (k2) { return '<span class="kv">' + esc(k2.replace(/_/g, ' ')) + ': <b>' + esc(c.c360[k2]) + '</b></span>'; }).join(' ') + '</p>' : '') + script + '</div>' +
+      '<div class="row" style="margin-bottom:10px">' + phone + '<button class="btn sm only-sm" data-act="jump" data-to="ketqua">Ghi kết quả ↓</button>' + (c.callsToday ? chip('Đã liên hệ ' + c.callsToday + ' lần hôm nay', c.callsToday >= (V.cfg.maxCallsPerDay || 2) ? 'bad' : 'warn') : '') + (c.nextCallAt ? chip('Hẹn gọi lại ' + hhmm(c.nextCallAt) + ' ' + new Date(c.nextCallAt).toLocaleDateString('vi-VN'), 'info') : '') + '</div><p class="small" style="margin:0 0 10px"><b>Vì sao DW2 chọn:</b> ' + esc((c.why || []).join(' · ')) + '</p>' + (c.c360 ? '<p class="small" style="margin:0 0 10px"><b>Cus360:</b> ' + Object.keys(c.c360).slice(0, 8).map(function (k2) { return '<span class="kv">' + esc(k2.replace(/_/g, ' ')) + ': <b>' + esc(c.c360[k2]) + '</b></span>'; }).join(' ') + '</p>' : '') + script + '</div>' +
       (c.deep ? '<div class="card"><h3>DW2 phân tích sâu<span class="sp"></span>' + pchip(c.deep.p) + (c.deep.combo ? ' + ' + pchip(c.deep.combo) : '') + ' ' + chip('Mức ' + String(c.deep.lvl).replace('_', ' '), c.deep.lvl === 'cao' ? 'ok' : c.deep.lvl === 'thap' ? 'gray' : 'info') + '</h3><p class="small" style="margin:0 0 6px"><b>Lý do:</b> ' + esc(c.deep.why) + '</p>' + (c.deep.open ? '<p class="small" style="margin:0 0 6px"><b>Gợi ý mở lời:</b> ' + esc(c.deep.open) + '</p>' : '') + (c.deep.risk ? '<p class="small" style="margin:0"><b>Lưu ý:</b> ' + esc(c.deep.risk) + '</p>' : '') + '</div>' : '') +
       zaloCard(V, c) +
       '<div class="card"><h3>DW5 gợi ý khi khách hỏi</h3><div class="row"><label class="sr" for="asq">Khách vừa nói</label><input id="asq" class="inp" style="flex:1;min-width:200px" placeholder="Ví dụ: giá bao nhiêu em? / bên khác rẻ hơn / mạng nhà chị hay rớt" value="' + esc(as && as.q || '') + '">' + bb('as' + c.id, 'Gợi ý', 'pri', 'data-act="assist" data-id="' + c.id + '"') + '</div>' +
       (as && as.a ? '<div class="script" style="margin-top:10px"><div><h5>Nên nói</h5>' + esc(as.a.tra_loi) + '</div><div class="row small">' + chip('Ý định: ' + as.a.y_dinh, 'info') + (as.a.chuyen_nguoi ? chip('Chuyển người: ' + (as.a.ly_do || ''), 'bad') : chip('Sale tiếp tục xử lý', 'ok')) + (as.a.warn ? chip('DW7: ' + as.a.warn.join('; '), 'warn') : '') + '<span class="sp"></span>' + bb('ra' + c.id, '⚑ Báo sai gợi ý', 'sm danger', 'data-act="report" data-id="' + c.id + '" data-w="assist"') + '</div></div>' : '') + '</div>' +
-      '<div class="card"><h3>Kết quả cuộc gọi</h3><div class="outs">' + outs + '</div><label class="field" style="max-width:280px;margin-top:8px"><span>Hẹn gọi lại lúc (khi chọn Hẹn gọi lại)</span><input id="cbAt" type="datetime-local" class="inp"></label><p class="small muted" style="margin:6px 0 0">DW7 chống spam: cách nhau tối thiểu ' + (V.cfg.callGapMin || 60) + ' phút, tối đa ' + (V.cfg.maxCallsPerDay || 2) + ' lần liên hệ mỗi khách mỗi ngày.</p><p class="small muted" style="margin:8px 0 0">Quan tâm hoặc Đồng ý: DW6 tự gửi số lên hệ thống BTC để xác thực lead. Sale lên đơn qua SOP (App) hoặc AM (Affiliate marketing), rồi nhập mã đơn để DW6 xác minh. Khiếu nại: dừng mọi liên hệ bán hàng, chuyển DVKH.</p>' +
+      '<div class="card" id="ketqua"><h3>Kết quả cuộc gọi</h3><div class="outs">' + outs + '</div><label class="field" style="max-width:280px;margin-top:8px"><span>Hẹn gọi lại lúc (khi chọn Hẹn gọi lại)</span><input id="cbAt" type="datetime-local" class="inp"></label><p class="small muted" style="margin:6px 0 0">DW7 chống spam: cách nhau tối thiểu ' + (V.cfg.callGapMin || 60) + ' phút, tối đa ' + (V.cfg.maxCallsPerDay || 2) + ' lần liên hệ mỗi khách mỗi ngày.</p><p class="small muted" style="margin:8px 0 0">Quan tâm hoặc Đồng ý: DW6 tự gửi số lên hệ thống BTC để xác thực lead. Sale lên đơn qua SOP (App) hoặc AM (Affiliate marketing), rồi nhập mã đơn để DW6 xác minh. Khiếu nại: dừng mọi liên hệ bán hàng, chuyển DVKH.</p>' +
       '<div class="row" style="margin-top:12px"><label class="field" style="flex:1;min-width:160px"><span>Mã đơn đã lên qua SOP (App) hoặc AM (order_id hoặc reg_id)</span><input id="ordId" class="inp" inputmode="numeric" placeholder="Ví dụ 1074409967"></label><label class="field" style="width:190px"><span>Kênh lên đơn</span><select id="ordCh" class="inp"><option value="SOP">SOP (App)</option><option value="AM">AM (Affiliate marketing)</option></select></label><label class="field" style="width:130px"><span>Loại mã</span><select id="ordKind" class="inp"><option value="orderId">order_id</option><option value="regId">reg_id</option></select></label>' + bb('od' + c.id, 'DW6 xác minh đơn', '', 'data-act="order" data-id="' + c.id + '" style="align-self:flex-end"') + '</div>' + orders + '</div>' +
       '<div class="card"><h3>Lịch sử</h3><ul class="tl">' + c.hist.slice().reverse().map(function (h) { return '<li><span>' + hhmm(h.t) + '</span><div><b>' + esc(h.who) + ':</b> ' + esc(h.what) + '</div></li>'; }).join('') + '</ul></div></div>';
   }
@@ -4059,7 +4101,8 @@ textarea.inp{width:100%;resize:vertical;min-height:110px;font-size:12.5px}
     if (k === 'approve') { var tx = $('#tx_' + id); return act('ap' + id, function () { return call('approve', { tpl: id, text: tx ? tx.value : null, by: H.acc(actor(V)) }); }, 'Đã duyệt mẫu ' + id); }
     if (k === 'fbpost') return act('fb' + id, function () { return call('fbpost', { tpl: id }); }, 'Đã gửi bài Fanpage');
     if (k === 'launch') { var ch = a.getAttribute('data-ch'); return act(ch === 'call' ? 'launch2' : 'launch', function () { return call('launch', { wave: id, channel: ch }); }, function (r) { return ch === 'call' ? 'Đã giao khách cho sale' : 'Tạo được ' + r.campaigns + ' chiến dịch, ' + r.sent + ' khách sẽ nhận tin' + (r.failed ? ' · ' + r.failed + ' lỗi, xem bảng Chiến dịch Zalo' : ''); }); }
-    if (k === 'cur') { UI.cur = id; UI.reveal = false; render(); if (innerWidth < 900) { var d = $('.console > .grid'); if (d) d.scrollIntoView({ behavior: 'smooth' }); } return; }
+    if (k === 'cur') { UI.cur = id; UI.reveal = false; render(); if (innerWidth < 900) { var d = $('.console > .grid'); if (d) d.scrollIntoView({ behavior: 'smooth' }); var qa = $('.qs[aria-current="true"]'); if (qa) qa.scrollIntoView({ inline: 'center', block: 'nearest' }); } return; }
+    if (k === 'jump') { var to = document.getElementById(a.getAttribute('data-to')); if (to) to.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (k === 'reveal') { UI.reveal = true; refresh(true); return; }
     if (k === 'c360') return act('c360', function () { return call('data/cus360', {}); }, function (r) { return 'Cus360 trả thêm ' + r.found + '/' + r.asked + ' số'; });
     if (k === 'srcrun') return act('sr' + id, function () { return call('data/source', { run: id }); }, function (r) { return 'Đã nạp ' + fmt(r.added) + ' dòng' + (r.updated ? ', cập nhật ' + fmt(r.updated) : '') + (r.skipped ? ', bỏ qua ' + fmt(r.skipped) : ''); });
