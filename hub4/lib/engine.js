@@ -229,7 +229,8 @@
     }
     var self = this, args = null, total = 0, usage = { prompt_tokens: 0, completion_tokens: 0 }, t0 = this.now(), finish = '';
     for (var attempt = 0; attempt < 2 && !args; attempt++) {
-      var msgs = attempt ? messages.concat([{ role: 'user', content: 'Gọi công cụ ' + tool.function.name + ' ngay. Suy nghĩ thật ngắn.' }]) : messages;
+      var base = messages.map(function (m, k) { return k === 0 && m.role === 'system' && H.FACTS && m.content.indexOf('THÔNG TIN CHUẨN') < 0 ? { role: 'system', content: m.content + '\n' + H.FACTS } : m; });
+      var msgs = attempt ? base.concat([{ role: 'user', content: 'Gọi công cụ ' + tool.function.name + ' ngay. Suy nghĩ thật ngắn.' }]) : base;
       /* Theo BTC: không gửi max_tokens, để LLM của BTC tự quản lý độ dài; maxTokens chỉ dùng để ước tính trần credit */
       var body = { model: MODEL, messages: msgs, temperature: 0.5, tools: [tool], tool_choice: { type: 'function', function: { name: tool.function.name } } };
       var res = await this.ad.llm(body), d = res.json || {};
@@ -248,6 +249,9 @@
     var bs = this.budgetState();
     if (counted && bs.soft && !this._softWarned) { this._softWarned = true; this.say('DW7', 'Đã dùng ' + Math.round(bs.pct * 100) + '% ngân sách credit. Ưu tiên gọi LLM cho khách điểm cao.', { kind: 'warn', to: 'DW6' }); }
     if (!args) throw new Error('LLM không trả về đúng định dạng');
+    var fixed = 0, walk = function (v) { if (typeof v === 'string') { var f = H.fixHotline(v); if (f !== v) fixed++; return f; } if (Array.isArray(v)) return v.map(walk); if (v && typeof v === 'object') { Object.keys(v).forEach(function (k) { v[k] = walk(v[k]); }); return v; } return v; };
+    args = walk(args);
+    if (fixed) { this.say('DW7', dw + ' nêu sai số tổng đài: đã sửa thành ' + H.HOTLINE + '.', { kind: 'warn' }); this.evidence('DW7', 'fix_hotline', cus, { dw: dw, n: fixed }); }
     return { args: args, cost: total, usage: usage };
   };
 
