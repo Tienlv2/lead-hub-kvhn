@@ -22,13 +22,21 @@ fs.mkdirSync(DATA, { recursive: true });
 (function migrateData() {
   try {
     if (path.resolve(LEGACY) === DATA) return;
-    const ls = path.join(LEGACY, 'state.json'), ds = path.join(DATA, 'state.json');
-    if (!fs.existsSync(ls)) return;
-    const newer = !fs.existsSync(ds) || fs.statSync(ls).mtimeMs > fs.statSync(ds).mtimeMs + 1000;
-    if (!newer) return;
+    const ds = path.join(DATA, 'state.json');
+    const info = f => { try { const s = JSON.parse(fs.readFileSync(f, 'utf8')); return { n: Object.keys(s.cus || {}).length, cost: (s.llm && s.llm.cost) || 0, src: !!s.src, t: fs.statSync(f).mtimeMs }; } catch (e) { return null; } };
+    const cur = fs.existsSync(ds) ? info(ds) : null, empty = !cur || (!cur.n && !cur.cost && !cur.src);
+    /* Ứng viên: hub4/data của bản này, và hub4/data của các bản giải nén cạnh đó (cùng thư mục cha, sâu 2 cấp) */
+    const cands = [LEGACY];
+    [path.resolve(DIR, '..', '..'), path.resolve(DIR, '..', '..', '..')].forEach(up => { try { fs.readdirSync(up).forEach(a => { const p1 = path.join(up, a); cands.push(path.join(p1, 'hub4', 'data')); try { if (fs.statSync(p1).isDirectory()) fs.readdirSync(p1).forEach(b => cands.push(path.join(p1, b, 'hub4', 'data'))); } catch (e) {} }); } catch (e) {} });
+    let best = null;
+    [...new Set(cands.map(c => path.resolve(c)))].forEach(c => { if (c === DATA) return; const f = path.join(c, 'state.json'); if (!fs.existsSync(f)) return; const i = info(f); if (!i || (!i.n && !i.cost && !i.src)) return; if (!best || i.t > best.i.t) best = { dir: c, i: i }; });
+    if (!best) return;
+    const LEG = best.dir, ls = path.join(LEG, 'state.json');
+    const newer = empty || fs.statSync(ls).mtimeMs > fs.statSync(ds).mtimeMs + 1000;
+    if (!newer || (LEG !== path.resolve(LEGACY) && !empty)) return;
     if (fs.existsSync(ds)) fs.copyFileSync(ds, path.join(DATA, 'state.bak-' + Date.now() + '.json'));
-    ['state.json', 'rows.json', 'evidence.jsonl', 'sessions.json'].forEach(f => { const a = path.join(LEGACY, f); if (fs.existsSync(a)) fs.copyFileSync(a, path.join(DATA, f)); });
-    console.log('Đã chuyển dữ liệu từ ' + LEGACY + ' sang ' + DATA + ' (thư mục dữ liệu cố định, cập nhật bản mới không mất).');
+    ['state.json', 'rows.json', 'evidence.jsonl', 'sessions.json'].forEach(f => { const a = path.join(LEG, f); if (fs.existsSync(a)) fs.copyFileSync(a, path.join(DATA, f)); });
+    console.log('Đã chuyển dữ liệu từ ' + LEG + ' (' + best.i.n + ' khách, credit $' + best.i.cost.toFixed(4) + ') sang ' + DATA + ' (thư mục dữ liệu cố định, cập nhật bản mới không mất).');
   } catch (e) { console.log('Không chuyển được dữ liệu cũ: ' + e.message); }
 })();
 

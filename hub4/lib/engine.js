@@ -118,7 +118,11 @@
     var base = defaults(this.ad.now()).cfg;
     if (!this.S.cfg.perms) this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS));
     if (!this.S.cfg.dwOff) this.S.cfg.dwOff = {};
-    if (this.S.cfg.rosterVer !== ROSTER_VER) { this.S.cfg.roster = ROSTER.map(function (u) { return Object.assign({}, u); }); if ((this.S.cfg.rosterVer || 0) < 7) this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS)); this.S.cfg.rosterVer = ROSTER_VER; }
+    if (this.S.cfg.rosterVer !== ROSTER_VER) {
+      /* Nâng phiên bản đội: lấy khung mới nhưng GIỮ thông tin đã điền (email, Gmail nhận, mã NV, Zalo, bật/tắt, quyền thêm) */
+      var KEEP = ['name', 'email', 'notifyEmail', 'saleCode', 'zalo', 'on', 'extra', 'role', 'title'], oldR = {};
+      (this.S.cfg.roster || []).forEach(function (u) { oldR[u.id] = u; });
+      this.S.cfg.roster = ROSTER.map(function (d) { var u = Object.assign({}, d), o = oldR[d.id]; if (o) KEEP.forEach(function (k) { if (o[k] != null && o[k] !== '') u[k] = o[k]; }); return u; }); if ((this.S.cfg.rosterVer || 0) < 7) this.S.cfg.perms = JSON.parse(JSON.stringify(ROLE_PERMS)); this.S.cfg.rosterVer = ROSTER_VER; }
     Object.keys(base).forEach(function (k) { if (this.S.cfg[k] == null) this.S.cfg[k] = base[k]; }, this);
     /* 30/11: đơn giá LLM theo BTC (0,1624 / 1,8 USD mỗi 1 triệu token) và đợt thử nghiệm 200 khách theo biên bản họp */
     if (this.S.cfg.mig !== 'r30') {
