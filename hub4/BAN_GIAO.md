@@ -42,7 +42,9 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 | Credit thật tự đồng bộ qua API cổng BTC (2 phút/lần); tệp BTC không lưu xuống ổ đĩa, nút Xóa tệp dữ liệu; DW2 phân tích sâu chạy tới mục tiêu credit (mục 14, 15) | Xong | #41 |
 | Kho tri thức (Knowledge Base) + chế độ suy luận sâu cho LLM theo góp ý mentor (mục 16) | Xong (ghép với Zalo/Fanpage xoay vòng của ngoctuan01) | #42 |
 | DW2 giai đoạn 2: phân tích lại bằng kho tri thức + suy luận sâu tới mục tiêu credit, chạy đêm không liên hệ khách (mục 17) | Xong | #43 |
-| Sửa lệch credit: giá mới của cổng, đồng bộ API bền hơn (mục 18) | Chờ gộp | #44 |
+| Sửa lệch credit: giá mới của cổng, đồng bộ API bền hơn (mục 18) | Xong | #44 |
+| Giữ khóa khi cập nhật (.env mới trống thì lấy lại từ bản sao) | Xong | #45 |
+| Chẩn đoán 401: khóa đúng nhưng API thống kê không nhận khóa; cắt dấu cách thừa trong .env (mục 19) | Chờ gộp | #46 |
 
 Từ 01/12 Hub chạy thật trên laptop đội (LLM thật, API nghiệp vụ thật). Mọi thay đổi Claude làm đều kiểm thử trên bản sao với dữ liệu giả lập (66 lượt API toàn luồng, 16 trang × 4 cỡ màn hình) trước khi mở PR; Claude không vào Hub có dữ liệu thật.
 
@@ -272,3 +274,21 @@ Chỗ nối 2 bên:
 - **Nguyên nhân 2: tự đồng bộ hỏng sau 22:13.** Hub đã dò ra `/api/team/llm`, trường `usage.cost_usd` ($1,7695, 7.427 lượt), sau đó lỗi mỗi lần và tự dò lại ~20 đường dẫn (dễ chạm giới hạn 60/phút khi DW2 chạy 40/phút). Nay: đã có đường dẫn thì không tự dò lại; đọc bản `?page=1&page_size=1` (nhẹ) và bản đầy đủ, lấy số lớn hơn; 429/lỗi máy chủ/mất kết nối thì chờ rồi thử lại; bản đầy đủ chậm quá 45 giây thì tạm chỉ dùng bản rút gọn; báo đúng mã lỗi (429, 401/403, 404, mất kết nối); lỗi thì 5 phút thử lại (trước là 30).
 - Mọi yêu cầu dùng khóa đội có thêm trần chung 58/phút; LLM gặp 429 thì chờ rồi thử lại (tối đa 2 lần), không báo lỗi cho DW.
 - Khi tự đồng bộ chạy lại, credit Hub = số cổng + phần Hub đo thêm (theo giá mới), hết lệch.
+
+## 19. Lỗi 401 khi lấy credit (02/12 07:20–07:45) — ghi chú xử lý
+
+**Diễn biến**
+- 07:24: sau khi cập nhật bản #44, trang Credit báo "Cổng từ chối khóa (HTTP 401)". Bản trước che lỗi này thành "Chưa tìm thấy API".
+- 07:31: kiểm tra `hub4\.env` của bản giải nén mới: **`BTC_API_KEY=` trống**, `BIZ_MODE=mock`. Nguyên nhân: file `.env` mới (tạo từ mẫu) đã **chép đè bản sao có khóa** trong `%USERPROFILE%\ThangLongHub-data\.env` lúc khởi động. Đã sửa ở #45 (ô trống lấy lại từ bản sao, lưu `.env.bak`; thiếu khóa thì chạy giả lập và báo đỏ).
+- 07:40: đã dán khóa, **AI gọi thật được** (DW2 giai đoạn 2: 2.854 khách, $0,00251/khách, 1.261 token ra/khách → suy luận sâu hoạt động), nhưng `/api/team/llm` vẫn trả **401**. Kết luận: **API thống kê của cổng không nhận khóa API** (chỉ nhận đăng nhập web). Lúc 22:13 01/12 còn nhận được, nghĩa là cổng đã đổi cách xác thực.
+
+**Cách làm từ giờ (không cần API thống kê)**
+- Trang Credit → **Nhập tay**: nhập "Chi phí (credit đã dùng)" và "Lượt gọi" trên cổng (Kết quả & gửi số → Sử dụng LLM). Từ lần nhập, Hub cộng phần tự đo theo **giá cổng 0,112 / 0,8** (công thức khớp từng dòng trên cổng), nên lệch rất ít. Nhập lại 2–3 lần/ngày (ví dụ 12h, 17h, 21h, và 09:30 03/12 trước khi chốt).
+- #46: khi 401 mà AI vẫn gọi được, Hub báo đúng nguyên nhân, mở sẵn ô Nhập tay, 60 phút mới thử lại (không báo lỗi liên tục). Cắt dấu cách thừa và chữ "Bearer " nếu dán nhầm vào `BTC_API_KEY`.
+- Muốn tự động: lấy token đăng nhập web (DevTools → Network → yêu cầu `/api/team/llm` → Request Headers → Authorization) dán vào `BTC_PORTAL_TOKEN`; token hết hạn sau vài giờ nên không khuyến nghị.
+
+**An toàn**
+- Ảnh chụp `.env` 07:31 làm lộ `SMTP_PASS` (App Password Gmail của webmaster.net.vn@gmail.com): **thu hồi và tạo mật khẩu ứng dụng mới**.
+- `BIZ_MODE` trong `.env` mới đang `mock`: đổi `live` để Zalo, Fanpage, gửi số chạy thật sau khi khởi động lại.
+- Mục tiêu DW2 đang đặt 20, trần 20: với ~9 đơn, E2 = đơn ÷ USD giảm mạnh. Chỉ huy cân nhắc đặt lại 10,2 / 10,5 (Bảng điểm BTC → So sánh bậc 2 và bậc 3).
+- Claude không vào được máy laptop (chưa chia sẻ thư mục qua Remote Control); mọi thao tác trên laptop do đội làm theo ghi chú này.
