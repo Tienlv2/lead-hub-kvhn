@@ -81,12 +81,16 @@ function limiter(perMin) {
   };
 }
 const limLLM = limiter(55), limBiz = limiter(55);
+/* Trần chung cho mọi yêu cầu dùng khóa đội (LLM + nghiệp vụ + thống kê): phòng khi cổng tính 60/phút trên cả khóa */
+const limKey = limiter(58);
 
-async function call(method, url, body, lim, timeoutMs) {
-  await lim();
+async function call(method, url, body, lim, timeoutMs, retry) {
+  await lim(); await limKey();
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), timeoutMs || 120000);
   try {
     const r = await fetch(url, { method, signal: ctl.signal, headers: { Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    /* 429: cổng giới hạn lượt gọi -> chờ rồi thử lại (tối đa 2 lần), không báo lỗi cho DW */
+    if (r.status === 429 && (retry || 0) < 2) { clearTimeout(to); const ra = +r.headers.get('retry-after'); await new Promise(ok => setTimeout(ok, (ra > 0 && ra < 60 ? ra : 6 + 6 * (retry || 0)) * 1000)); return call(method, url, body, lim, timeoutMs, (retry || 0) + 1); }
     const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch (e) {}
     /* chi phí thật của lượt gọi nếu cổng trả kèm (header kiểu LiteLLM hoặc usage.cost) */
     const hc = r.headers.get('x-litellm-response-cost') || r.headers.get('x-response-cost'), cost = hc != null && hc !== '' && isFinite(+hc) ? +hc : null;
@@ -135,27 +139,53 @@ function pickUsage(j) {
   return { cost: c.v, costKey: c.key, calls: k ? k.v : null, callsKey: k ? k.key : null };
 }
 function getPath(j, p) { return String(p || '').split('.').reduce((o, k) => o == null ? o : o[k], j); }
-async function usageGet(url) {
+async function usageGet(url, tries) {
   const tok = ENV.BTC_PORTAL_TOKEN || '';
-  await limBiz();
-  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
+  await limBiz(); await limKey();
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 45000);
+  let res;
   try {
     const r = await fetch(url, { headers: { Authorization: 'Bearer ' + (tok || CFG.key), Accept: 'application/json' }, signal: ctl.signal });
     const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch (e) {}
-    return { ok: r.ok && json && !(json.status && +json.status >= 400), status: json && json.status ? +json.status : r.status, json };
-  } catch (e) { return { ok: false, status: 0, json: null, err: e.name === 'AbortError' ? 'Hết thời gian chờ' : e.message }; }
+    const st = json && typeof json.status === 'number' ? json.status : r.status;
+    res = { ok: r.ok && !!json && !(typeof json.status === 'number' && json.status >= 400), status: st, json };
+  } catch (e) { res = { ok: false, status: 0, json: null, err: e.name === 'AbortError' ? 'Hết thời gian chờ (45 giây)' : e.message }; }
   finally { clearTimeout(to); }
+  /* 429, lỗi máy chủ, mất kết nối: thử lại 1 lần sau vài giây */
+  if (!res.ok && (res.status === 429 || res.status >= 500 || res.status === 0) && !(tries > 0)) { await new Promise(ok => setTimeout(ok, 5000)); return usageGet(url, 1); }
+  return res;
 }
+function usageErr(r) {
+  const s = r.status;
+  return s === 429 ? 'Cổng báo gọi quá nhiều (HTTP 429), sẽ thử lại sau' : s === 401 || s === 403 ? 'Cổng từ chối khóa (HTTP ' + s + '): kiểm tra BTC_API_KEY' : s === 404 ? 'Đường dẫn không còn (HTTP 404): bấm Dò lại API' :
+    s === 0 ? 'Không kết nối được cổng: ' + (r.err || 'mất mạng') : r.err || ('HTTP ' + s);
+}
+let usageSlowUntil = 0;
 /* trả { ok, cost, calls, url, costKey, callsKey, tried } — không trả nội dung khác của cổng */
 async function liveUsage(opt) {
   if (!CFG.key && !ENV.BTC_PORTAL_TOKEN) return { ok: false, err: 'Chưa có BTC_API_KEY trong .env' };
   const ca = (E.S && E.S.cfg.creditApi) || {}, fixed = ENV.BTC_USAGE_URL || ca.url;
+  const withPage = u => u + (u.indexOf('?') < 0 ? '?page=1&page_size=1' : '');
   const read = async (url, keys) => {
-    const r = await usageGet(url); if (!r.ok) return { ok: false, url, status: r.status, err: r.err };
-    if (keys && keys.costKey) { const v = +getPath(r.json, keys.costKey); if (isFinite(v) && v >= 0) { const cl = keys.callsKey ? +getPath(r.json, keys.callsKey) : NaN; return { ok: true, url, status: r.status, cost: v, calls: isFinite(cl) ? cl : null, costKey: keys.costKey, callsKey: keys.callsKey || null }; } }
-    const p = pickUsage(r.json); return p ? Object.assign({ ok: true, url, status: r.status }, p) : { ok: false, url, status: r.status, err: 'Có phản hồi nhưng không thấy số chi phí' };
+    /* đọc bản rút gọn (page_size=1, nhẹ khi bảng lượt gọi dài) và bản đầy đủ; lấy số lớn hơn (tổng không bao giờ nhỏ hơn 1 trang) */
+    const got = [];
+    for (const u of [withPage(url), url]) {
+      if (got.length && u === got[0].u) continue;
+      if (u === url && got.some(g => g.ok) && usageSlowUntil > Date.now()) continue; /* bản đầy đủ vừa quá chậm: tạm dùng bản rút gọn */
+      const r = await usageGet(u, got.some(g => g.ok) ? 1 : 0); /* bản rút gọn đã có số: không thử lại bản đầy đủ */
+      if (!r.ok) { if (u === url && r.status === 0 && got.some(g => g.ok)) usageSlowUntil = Date.now() + 30 * 60e3; got.push({ u, fail: r }); continue; }
+      let v = NaN, cl = NaN, ck = keys && keys.costKey, lk = keys && keys.callsKey;
+      if (ck) { v = +getPath(r.json, ck); cl = lk ? +getPath(r.json, lk) : NaN; }
+      if (!(isFinite(v) && v >= 0)) { const p = pickUsage(r.json); if (p) { v = p.cost; cl = p.calls; ck = p.costKey; lk = p.callsKey; } }
+      got.push(isFinite(v) && v >= 0 ? { u, ok: true, cost: v, calls: isFinite(cl) ? cl : null, costKey: ck, callsKey: lk || null, status: r.status } : { u, fail: { status: r.status, err: 'Có phản hồi nhưng không thấy số chi phí' } });
+    }
+    const ok = got.filter(g => g.ok).sort((a, b) => b.cost - a.cost)[0];
+    if (ok) return { ok: true, url, status: ok.status, cost: ok.cost, calls: ok.calls, costKey: ok.costKey, callsKey: ok.callsKey };
+    const f = got.map(g => g.fail).sort((a, b) => (a.status === 404) - (b.status === 404))[0] || {};
+    return { ok: false, url, status: f.status, err: usageErr(f) };
   };
-  if (fixed && !(opt && opt.rediscover)) { const r = await read(fixed, ca.url === fixed ? ca : (ENV.BTC_USAGE_COST_KEY ? { costKey: ENV.BTC_USAGE_COST_KEY, callsKey: ENV.BTC_USAGE_CALLS_KEY } : null)); if (r.ok || ENV.BTC_USAGE_URL) return r; }
+  /* Đã tìm được đường dẫn: chỉ đọc lại đường dẫn đó, lỗi thì báo đúng lỗi, KHÔNG tự dò lại (dò tốn ~20 lượt gọi, dễ chạm giới hạn) */
+  if (fixed && !(opt && opt.rediscover)) return read(fixed, ca.url === fixed ? ca : (ENV.BTC_USAGE_COST_KEY ? { costKey: ENV.BTC_USAGE_COST_KEY, callsKey: ENV.BTC_USAGE_CALLS_KEY } : null));
   const tried = [];
   for (const url of usageCandidates()) { const r = await read(url); tried.push({ path: url.replace(/^https?:\/\/[^/]+/, ''), status: r.status || 0, hit: !!r.ok }); if (r.ok) return Object.assign(r, { tried }); }
   return { ok: false, err: 'Chưa tìm thấy API thống kê credit trên cổng', tried };

@@ -41,7 +41,8 @@ Cách dùng với phiên Claude mới: chọn repo `tienlv2/lead-hub-kvhn` và m
 | Bàn chốt: khách chưa liên hệ lên đầu; sửa đồng bộ credit về $0 | Xong | #39 |
 | Credit thật tự đồng bộ qua API cổng BTC (2 phút/lần); tệp BTC không lưu xuống ổ đĩa, nút Xóa tệp dữ liệu; DW2 phân tích sâu chạy tới mục tiêu credit (mục 14, 15) | Xong | #41 |
 | Kho tri thức (Knowledge Base) + chế độ suy luận sâu cho LLM theo góp ý mentor (mục 16) | Xong (ghép với Zalo/Fanpage xoay vòng của ngoctuan01) | #42 |
-| DW2 giai đoạn 2: phân tích lại bằng kho tri thức + suy luận sâu tới mục tiêu credit, chạy đêm không liên hệ khách (mục 17) | Chờ gộp | #43 |
+| DW2 giai đoạn 2: phân tích lại bằng kho tri thức + suy luận sâu tới mục tiêu credit, chạy đêm không liên hệ khách (mục 17) | Xong | #43 |
+| Sửa lệch credit: giá mới của cổng, đồng bộ API bền hơn (mục 18) | Chờ gộp | #44 |
 
 Từ 01/12 Hub chạy thật trên laptop đội (LLM thật, API nghiệp vụ thật). Mọi thay đổi Claude làm đều kiểm thử trên bản sao với dữ liệu giả lập (66 lượt API toàn luồng, 16 trang × 4 cỡ màn hình) trước khi mở PR; Claude không vào Hub có dữ liệu thật.
 
@@ -263,3 +264,11 @@ Chỗ nối 2 bên:
 - Chỉ đọc hồ sơ ẩn danh, không gọi API Zalo, Fanpage, gửi số: chạy đêm không phải spam khách (kiểm thử: 0 lượt gọi API liên hệ).
 - Thẻ trang Credit hiện 2 giai đoạn, chi phí và **số token ra trung bình** của bản mới. Nếu < 400 token/khách khi đã bật suy luận sâu: cổng có thể đang tắt chế độ suy nghĩ → báo mentor.
 - Giả lập: bản mới ~$0,0036/khách (~1.800 token ra). ~6.400 khách → đủ vượt $10; DW2 tự dừng ở mục tiêu, trần 10,5 chặn cứng.
+
+## 18. Credit Hub lệch cổng (02/12 sáng)
+
+- 07:12 02/12: cổng **$5,15** (10.336 lượt, 10.193.223 token vào, 5.014.535 token ra); Hub báo **$12,00** (đã chạm trần cũ, Chỉ huy nâng trần 20). DW2 tưởng đã đạt mục tiêu 10,2 nên dừng.
+- **Nguyên nhân 1: cổng hạ giá.** Tính ngược từ bảng Sử dụng LLM: **~$0,112 vào / $0,80 ra** cho 1 triệu token (khớp đúng $5,15). Hub vẫn dùng $0,1624 / $1,8 nên tính gấp ~2 lần. Đã đổi mặc định và tự chuyển máy đang dùng giá cũ.
+- **Nguyên nhân 2: tự đồng bộ hỏng sau 22:13.** Hub đã dò ra `/api/team/llm`, trường `usage.cost_usd` ($1,7695, 7.427 lượt), sau đó lỗi mỗi lần và tự dò lại ~20 đường dẫn (dễ chạm giới hạn 60/phút khi DW2 chạy 40/phút). Nay: đã có đường dẫn thì không tự dò lại; đọc bản `?page=1&page_size=1` (nhẹ) và bản đầy đủ, lấy số lớn hơn; 429/lỗi máy chủ/mất kết nối thì chờ rồi thử lại; bản đầy đủ chậm quá 45 giây thì tạm chỉ dùng bản rút gọn; báo đúng mã lỗi (429, 401/403, 404, mất kết nối); lỗi thì 5 phút thử lại (trước là 30).
+- Mọi yêu cầu dùng khóa đội có thêm trần chung 58/phút; LLM gặp 429 thì chờ rồi thử lại (tối đa 2 lần), không báo lỗi cho DW.
+- Khi tự đồng bộ chạy lại, credit Hub = số cổng + phần Hub đo thêm (theo giá mới), hết lệch.
