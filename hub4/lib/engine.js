@@ -89,7 +89,7 @@
     return {
       v: 4,
       cfg: {
-        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.1624, priceOut: 1.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 7000, deepBudget: 10, deepPerTick: 40, deepConc: 4, deepTarget: 10.2, kbOn: true, reason: 'sau', prices: Object.assign({}, H.DEFAULT_PRICE),
+        budget: 10.5, softPct: 0.8, kill: false, priceIn: 0.112, priceOut: 0.8, filters: { biz: true, payStop: true, drop: true }, personalAhead: 10, adSpend: {}, hubUrl: '', orderRecheckMin: 30, deepOn: false, deepLimit: 7000, deepBudget: 10, deepPerTick: 40, deepConc: 4, deepTarget: 10.2, kbOn: true, reason: 'sau', prices: Object.assign({}, H.DEFAULT_PRICE),
         waveSize: 200, quota: { FPT_PLAY: 65, CAMERA: 35, WIFI7: 65, GIU_CHAN: 35 }, submitPolicy: 'engaged', slaMin: 15, autoFlow: true, mailOn: true, batchPerSale: 6, extSlots: 2, scriptAhead: 2, autoSyncMin: 15, autoWavePct: 0.7,
         sopEmail: '', zaloPageId: '', fbPageId: '', sopChannels: null, zaloDailyMax: 40, dwOff: {}, perms: JSON.parse(JSON.stringify(ROLE_PERMS)), roster: ROSTER.map(function (u) { return Object.assign({}, u); }), rosterVer: ROSTER_VER, maxPerDay: 1, callGapMin: 60, maxCallsPerDay: 2,
         contestStart: '2026-11-30T06:00:00+07:00', contestEnd: '2026-12-03T10:00:00+07:00',
@@ -133,6 +133,8 @@
     }
     /* 01/12: HĐ ghi chữ (không phải số HĐ) đã nạp trước đây -> chuyển thành ghi chú, bỏ trạng thái đã ký nếu không còn HĐ thật */
     if (this.S.cfg.creditSync && !(this.S.cfg.creditSync.cost > 0) && this.S.llm.cost > 0) delete this.S.cfg.creditSync; /* gỡ lần đồng bộ nhầm $0 (ô trống) */
+    /* 02/12: cổng BTC hạ giá còn ~0,112 / 0,8 USD cho 1 triệu token (tính ngược từ bảng Sử dụng LLM, khớp tổng $5,15) */
+    if (this.S.cfg.migPrice2 !== 1) { var cp = this.S.cfg; if (+cp.priceIn === 0.1624 && +cp.priceOut === 1.8) { cp.priceIn = 0.112; cp.priceOut = 0.8; } cp.migPrice2 = 1; }
     if (this.S.cfg.migDeep !== 1) { /* 02/12: DW2 phân tích sâu toàn bộ khách đủ điều kiện, chạy song song, dừng ở mục tiêu credit */
       var cd = this.S.cfg; if (cd.deepLimit === 3500) cd.deepLimit = 7000; if (cd.deepBudget === 6) cd.deepBudget = 10; if (cd.deepPerTick === 20) cd.deepPerTick = 40; cd.migDeep = 1;
     }
@@ -1522,7 +1524,7 @@
     o = o || {}; var c = this.S.cfg, ca = c.creditApi || (c.creditApi = {}), L = this.S.llm, now = this.now();
     if (!this.ad.usage) return { ok: false, err: 'Không có API thống kê' };
     if (ca.off && !o.force) return { skip: true };
-    if (!o.force && ca.fails >= 2 && ca.lastTry && now - ca.lastTry < 30 * 60e3) return { skip: true }; /* đang lỗi: thử lại sau 30 phút để không tốn lượt gọi 60/phút */
+    if (!o.force && ca.fails >= 2 && ca.lastTry && now - ca.lastTry < (ca.url ? 5 : 30) * 60e3) return { skip: true }; /* đang lỗi: thử lại sau 30 phút để không tốn lượt gọi 60/phút */
     if (this._creditBusy) return { skip: true };
     this._creditBusy = true; ca.lastTry = now;
     try {
