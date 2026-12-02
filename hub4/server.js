@@ -283,7 +283,7 @@ function wipeRowsFiles() { let n = 0; [ROWS_F, path.join(LEGACY, 'rows.json')].f
 if (wipeRowsFiles()) console.log('Đã xóa rows.json (tệp dữ liệu BTC) khỏi ổ đĩa: từ bản này tệp BTC chỉ giữ trong bộ nhớ.');
 
 /* ---------- HTTP ---------- */
-const STATIC = { '/': path.join(DIR, '..', 'index_4.html'), '/index_4.html': path.join(DIR, '..', 'index_4.html'), '/index_3.2.html': path.join(DIR, '..', 'index_3.2.html') };
+const STATIC = { '/': path.join(DIR, '..', 'index_4.html'), '/index_4.html': path.join(DIR, '..', 'index_4.html'), '/index_3.2.html': path.join(DIR, '..', 'index_3.2.html'), '/hanh_trinh_4.html': path.join(DIR, '..', 'hanh_trinh_4.html') };
 function send(res, code, obj, type) {
   const body = typeof obj === 'string' || Buffer.isBuffer(obj) ? obj : JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
