@@ -2,491 +2,293 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Demo toàn trình · Thăng Long Hub · Đội Hà Nội · Chung kết AI Thực chiến 2026</title>
-<meta name="description" content="Thăng Long Hub: đội ngũ Digital Worker của Đội Hà Nội, từ bài toán, đội ngũ, vận hành toàn trình đến kết quả, kiểm soát rủi ro và nhân rộng.">
-<meta name="theme-color" content="#060B18">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thăng Long Hub · Hệ thống trong 3 phút</title>
+<meta name="description" content="Thăng Long Hub: đội ngũ 8 Digital Worker và 8 người vận hành toàn trình, tự chạy trong 3 phút.">
+<meta name="theme-color" content="#050A16">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#060B18;--bg2:#0A1326;--card:#0E1A33;--card2:#13223F;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
-  --ink:#EAF0FA;--ink2:#BCC8DC;--mut:#8294B0;
-  --o:#F37021;--ot:#FDBA74;--os:rgba(243,112,33,.14);
-  --v:#8B5CF6;--vt:#DDD6FE;--vs:rgba(139,92,246,.16);
-  --t:#2DD4BF;--tt:#99F6E4;--ts:rgba(45,212,191,.13);
-  --b:#38BDF8;--bt:#BAE6FD;--bs:rgba(56,189,248,.14);
-  --r:#FB7185;--rs:rgba(251,113,133,.14);--g:#FCD34D;--gs:rgba(252,211,77,.14);--gr:#86EFAC;--grs:rgba(134,239,172,.13);
-  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;--rail:252px;
-  color-scheme:dark}
+/* Một sân khấu 1280×720 tự co giãn theo màn hình; 7 cảnh tự chạy ~3 phút, mỗi cảnh một câu chú thích. */
+:root{--bg:#050A16;--ink:#EEF3FB;--mut:#8EA0BD;--o:#F37021;--v:#8B5CF6;--t:#2DD4BF;--b:#38BDF8;--r:#FB7185;--g:#FCD34D;--gr:#4ADE80;--mono:'JetBrains Mono',ui-monospace,monospace}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;
-  background-image:radial-gradient(900px 520px at 100% -5%,rgba(139,92,246,.16),transparent 60%),radial-gradient(800px 480px at 0% 100%,rgba(45,212,191,.08),transparent 60%)}
-button{font:inherit;color:inherit}a{color:var(--bt)}
-:focus-visible{outline:2px solid var(--o);outline-offset:2px;border-radius:8px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html,body{margin:0;height:100%;background:#02050C;color:var(--ink);font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+.vp{position:fixed;inset:0;overflow:hidden}
+.stage{width:1280px;height:720px;position:absolute;left:50%;top:50%;overflow:hidden;transform-origin:center;border-radius:14px;flex:none;
+  background:radial-gradient(900px 500px at 85% 0%,rgba(139,92,246,.20),transparent 60%),radial-gradient(800px 500px at 0% 100%,rgba(45,212,191,.12),transparent 60%),var(--bg)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:40px 40px}
+.brand{position:absolute;left:36px;top:26px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;z-index:5}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--o);display:grid;place-items:center;font:700 11px var(--mono);font-style:normal}
+.brand span{color:var(--mut);font-weight:600;font-size:13px}
+.scn{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+.scn.on{opacity:1}
+.cap{position:absolute;left:0;right:0;bottom:64px;text-align:center;font-size:30px;font-weight:700;letter-spacing:-.01em;padding:0 80px;opacity:0;transform:translateY(10px);transition:.6s;z-index:4}
+.cap.on{opacity:1;transform:none}
+.cap b{color:var(--o)}.cap em{font-style:normal;background:linear-gradient(90deg,#C4B5FD,#60A5FA,#2DD4BF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fade{opacity:0;transform:translateY(14px);transition:opacity .7s,transform .7s}.fade.in{opacity:1;transform:none}
+.dw.fade,.pp.fade{transform:scale(.4)}.dw.fade.in,.pp.fade.in{transform:none}
 
-/* ===== khung: rail trái + nội dung ===== */
-.rail{position:fixed;inset:0 auto 0 0;width:var(--rail);background:rgba(6,11,24,.94);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:20}
-.logo{display:flex;gap:10px;align-items:center;padding:18px 18px 14px;border-bottom:1px solid var(--line)}
-.logo i{width:36px;height:36px;border-radius:10px;background:var(--o);display:grid;place-items:center;font:800 13px var(--mono);font-style:normal;color:#fff;flex:none}
-.logo b{display:block;font-size:14.5px;line-height:1.2}.logo small{color:var(--mut);font-size:11.5px}
-.chap{list-style:none;margin:0;padding:10px 10px;flex:1;overflow:auto}
-.chap button{all:unset;cursor:pointer;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;width:100%;box-sizing:border-box;padding:10px;border-radius:12px;color:var(--ink2)}
-.chap button:hover{background:rgba(255,255,255,.04)}
-.chap .n{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font:700 12px var(--mono);border:1px solid var(--line2);color:var(--mut)}
-.chap b{display:block;font-size:14px;line-height:1.3;color:var(--ink)}
-.chap .q{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
-.chap .q span{font:600 10px var(--mono);padding:1px 6px;border-radius:5px;background:var(--vs);color:var(--vt)}
-.chap .q span.nv{background:var(--ts);color:var(--tt)}
-.chap li.on button{background:linear-gradient(90deg,rgba(243,112,33,.16),rgba(243,112,33,.03));color:var(--ink);box-shadow:inset 3px 0 0 var(--o)}
-.chap li.on .n{background:var(--o);border-color:var(--o);color:#fff}
-.chap li.done .n{border-color:var(--t);color:var(--tt)}
-.timer{padding:12px 16px 16px;border-top:1px solid var(--line)}
-.timer .row{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mut)}
-.timer b{font:700 22px var(--mono);color:var(--ink)}
-.tbar{height:5px;border-radius:5px;background:rgba(255,255,255,.08);margin:8px 0 10px;overflow:hidden}.tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--t),var(--o));transition:width .5s}
-.tbtn{display:flex;gap:6px}.btn{border:1px solid var(--line2);background:var(--card2);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink);white-space:nowrap}
-.btn:hover{border-color:rgba(255,255,255,.32)}.btn.pri{background:var(--o);border-color:var(--o);color:#fff}.btn.ghost{background:transparent}.btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
-.tbtn .btn{flex:1}
+/* điều khiển */
+.ui{position:absolute;left:0;right:0;bottom:0;height:46px;display:flex;align-items:center;gap:10px;padding:0 20px;z-index:9;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.ui button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:13px}
+.ui button:hover{background:rgba(255,255,255,.16)}.ui button:focus-visible{outline:2px solid var(--o)}
+.bar{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.12);position:relative;cursor:pointer}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,var(--t),var(--o));width:0}
+.bar s{position:absolute;top:-3px;width:2px;height:12px;background:rgba(255,255,255,.35);text-decoration:none}
+.tm{font:600 12px var(--mono);color:var(--mut);min-width:86px;text-align:right}
 
-main{margin-left:var(--rail);padding:0 0 90px}
-.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 28px;background:rgba(6,11,24,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.top .crumb{font-size:13px;color:var(--mut)}.top .crumb b{color:var(--ink)}
-.top .sp{flex:1}
-.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tt);border:1px solid rgba(45,212,191,.3);background:var(--ts);border-radius:999px;padding:4px 10px;white-space:nowrap}
-.live:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--t);animation:blink 1.4s infinite}
-@keyframes blink{50%{opacity:.3}}
-.menu{display:none}
+/* mở đầu */
+.start{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:8;background:rgba(5,10,22,.72);backdrop-filter:blur(4px)}
+.start h1{font-size:54px;line-height:1.12;margin:0 0 14px}.start p{color:var(--mut);font-size:18px;margin:0 0 26px}
+.play{all:unset;cursor:pointer;background:var(--o);color:#fff;font-weight:800;font-size:20px;padding:16px 34px;border-radius:14px;box-shadow:0 14px 40px rgba(243,112,33,.4)}
 
-/* ===== chương ===== */
-.ch{display:none;padding:28px 28px 0;max-width:1240px;animation:fade .35s ease}
-.ch.on{display:block}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}}
-.kick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
-.tag{font:700 11px var(--mono);letter-spacing:.04em;padding:3px 8px;border-radius:6px;background:var(--vs);color:var(--vt);border:1px solid rgba(139,92,246,.3)}
-.tag.nv{background:var(--ts);color:var(--tt);border-color:rgba(45,212,191,.3)}.tag.o{background:var(--os);color:var(--ot);border-color:rgba(243,112,33,.35)}
-h1{font-size:clamp(26px,3.2vw,38px);line-height:1.2;margin:4px 0 10px;letter-spacing:-.01em}
-h1 em{font-style:normal;background:linear-gradient(90deg,#C4B5FD,#60A5FA 45%,#2DD4BF);-webkit-background-clip:text;background-clip:text;color:transparent}
-h1 .o{color:var(--o)}
-.lede{color:var(--ink2);font-size:16.5px;max-width:900px;margin:0 0 22px}
-h3{font-size:16px;margin:0 0 10px}
-.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.card.hl{border-color:rgba(243,112,33,.45);background:linear-gradient(160deg,rgba(243,112,33,.12),var(--card) 60%)}
-.small{font-size:13px}.mut{color:var(--mut)}.mono{font-family:var(--mono)}
-ul.d{margin:6px 0 0;padding-left:18px}ul.d li{margin:3px 0}
-.kpi b{display:block;font:700 clamp(22px,2.6vw,30px) var(--mono);line-height:1.15}.kpi span{font-size:12.5px;color:var(--mut)}
-.kpi.o b{color:var(--ot)}.kpi.t b{color:var(--tt)}.kpi.v b{color:var(--vt)}.kpi.g b{color:var(--g)}
-.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
-.chip.v{background:var(--vs);color:var(--vt);border-color:rgba(139,92,246,.3)}.chip.o{background:var(--os);color:var(--ot);border-color:rgba(243,112,33,.35)}.chip.t{background:var(--ts);color:var(--tt);border-color:rgba(45,212,191,.3)}.chip.r{background:var(--rs);color:var(--r);border-color:rgba(251,113,133,.3)}.chip.g{background:var(--gs);color:var(--g);border-color:rgba(252,211,77,.3)}
-.hub{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;padding:12px 14px;border:1px dashed rgba(56,189,248,.4);border-radius:14px;background:var(--bs)}
-.hub span{font-size:13px;color:var(--bt);font-weight:600;margin-right:4px}
-.say{margin-top:14px;padding:12px 14px;border-left:3px solid var(--o);background:rgba(243,112,33,.06);border-radius:0 12px 12px 0;font-size:14px;color:var(--ink2)}
-.say b{color:var(--ot);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:2px}
-.say.hide{display:none}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
-.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch}
-th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-thead th{background:#0C1730;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
-tbody tr:last-child td{border-bottom:0}
-td.num,th.num{text-align:right;font-family:var(--mono)}
+/* cảnh 1 */
+.big{position:absolute;font-weight:800;line-height:1}
+.n1{left:120px;top:170px;font-size:150px;font-family:var(--mono)}
+.n1 small,.n2 small{display:block;font:600 24px 'Be Vietnam Pro';color:var(--mut);margin-top:10px}
+.vs{position:absolute;left:730px;top:220px;font-size:40px;color:var(--mut)}
+.n2{left:860px;top:170px;font-size:150px;font-family:var(--mono);color:var(--o)}
+.pain{position:absolute;left:120px;right:120px;top:450px;display:flex;gap:14px}
+.pain div{flex:1;border:1px solid rgba(251,113,133,.35);background:rgba(251,113,133,.08);border-radius:14px;padding:14px;font-weight:700;font-size:18px}
+.pain span{display:block;font:700 22px var(--mono);color:var(--r);margin-top:4px}
 
-/* chương 1: ngày của sale trước AI + phễu */
-.day{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.dstep{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;position:relative}
-.dstep .h{font:700 12px var(--mono);color:var(--r)}.dstep b{display:block;font-size:14px;margin:4px 0}.dstep span{font-size:12.5px;color:var(--mut)}
-.dstep .cost{display:inline-block;margin-top:6px;font:700 12px var(--mono);color:var(--r);background:var(--rs);border-radius:6px;padding:1px 7px}
-.funnel{display:grid;gap:8px}
-.fl{display:grid;grid-template-columns:210px 1fr 90px;gap:12px;align-items:center}
-.fl .lb{font-size:13.5px}.fl .lb small{display:block;color:var(--mut);font-size:11.5px}
-.fl .bar{height:30px;border-radius:8px;background:rgba(255,255,255,.05);overflow:hidden}
-.fl .bar i{display:block;height:100%;border-radius:8px;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
-.fl .v{font:700 16px var(--mono);text-align:right}
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.sg{border-radius:14px;padding:12px;border:1px solid var(--line);background:var(--card)}
-.sg b{font:700 22px var(--mono);display:block}.sg span{font-size:12px;color:var(--mut)}
-.strat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.strat .card{padding:14px}.strat h4{margin:0 0 4px;font-size:13px;color:var(--ot);letter-spacing:.04em}
+/* cảnh 2 */
+.fun{position:absolute;left:150px;right:150px;top:130px;display:grid;gap:16px}
+.fr{display:grid;grid-template-columns:260px 1fr 170px;align-items:center;gap:18px}
+.fr b{font-size:22px}.fr small{display:block;color:var(--mut);font-size:15px;font-weight:600}
+.fb{height:56px;border-radius:12px;background:rgba(255,255,255,.05);overflow:hidden}
+.fb i{display:block;height:100%;width:0;border-radius:12px;transition:width 1.6s cubic-bezier(.2,.8,.2,1)}
+.fv{font:700 40px var(--mono);text-align:right}
+.tags{position:absolute;left:100px;right:100px;top:500px;display:flex;gap:10px;justify-content:center}
+.tags span{font-weight:700;font-size:18px;padding:8px 16px;border-radius:999px;border:1px solid}
 
-/* chương 2: đội ngũ + thang tự chủ */
-.auto{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
-.auto span{font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid var(--line)}
-.lv1{background:rgba(45,212,191,.16);color:var(--tt)}.lv2{background:rgba(139,92,246,.18);color:var(--vt)}.lv3{background:rgba(56,189,248,.16);color:var(--bt)}.lv4{background:rgba(243,112,33,.16);color:var(--ot)}
-.team{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.dw{all:unset;cursor:pointer;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;transition:border-color .2s,transform .2s}
-.dw:hover{border-color:var(--line2);transform:translateY(-2px)}.dw.on{border-color:var(--o);box-shadow:0 0 0 1px var(--o)}
-.dw .hd{display:flex;align-items:center;gap:10px}
-.dw .av{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#7C3AED,#4F46E5);display:grid;place-items:center;font:700 12px var(--mono);flex:none}
-.dw.ctl .av{background:linear-gradient(135deg,#059669,#0D9488)}
-.dw b{font-size:14px;line-height:1.25}.dw .r{font-size:12.5px;color:var(--mut)}
-.dw .own{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ot)}
-.dw .own img{width:20px;height:20px;border-radius:50%;object-fit:cover}
-.lvb{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;align-self:flex-start}
-.det{margin-top:14px}
-.det .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.det h4{margin:0 0 6px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
-.before td:nth-child(3){color:var(--ink)}
+/* DW, người */
+.dw{position:absolute;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;display:grid;place-items:center;text-align:center;background:#0E1630;border:3px solid var(--v);box-shadow:0 0 0 8px rgba(139,92,246,.12),0 0 30px rgba(139,92,246,.45);transition:transform .5s,opacity .5s,box-shadow .3s}
+.dw b{font:700 18px var(--mono);display:block;line-height:1}.dw small{display:block;font-size:10.5px;color:var(--mut);margin-top:3px;font-weight:600}
+.dw.ctl{border-color:var(--t);box-shadow:0 0 0 8px rgba(45,212,191,.12),0 0 30px rgba(45,212,191,.45)}
+.dw.hot{box-shadow:0 0 0 12px rgba(243,112,33,.28),0 0 44px rgba(243,112,33,.75)}
+.pp{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;border:3px solid var(--o);overflow:hidden;background:#1E293B;box-shadow:0 0 22px rgba(243,112,33,.45);transition:transform .5s,opacity .5s}
+.pp img{width:100%;height:100%;object-fit:cover}
+.pl{position:absolute;transform:translateX(-50%);font-size:14px;font-weight:700;color:var(--o);white-space:nowrap}
+svg.ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.core{position:absolute;left:640px;top:310px;width:170px;height:170px;margin:-85px 0 0 -85px;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:800;font-size:19px;line-height:1.2;
+  background:radial-gradient(circle,#1E1B4B,#0B1026 70%);border:2px solid rgba(196,181,253,.5);box-shadow:0 0 60px rgba(139,92,246,.5)}
+.core small{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:4px}
+.ring{position:absolute;left:640px;top:310px;border:1px dashed rgba(255,255,255,.14);border-radius:50%}
 
-/* chương 3: vận hành — sân khấu mô phỏng */
-.stage{position:relative;background:linear-gradient(180deg,#0A1530,#081023);border:1px solid var(--line);border-radius:20px;padding:18px;overflow:hidden}
-.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.clock{font:700 20px var(--mono);color:var(--tt);background:var(--ts);border:1px solid rgba(45,212,191,.3);border-radius:10px;padding:4px 12px}
-.lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;position:relative}
-.lane{all:unset;cursor:pointer;box-sizing:border-box;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:250px;display:flex;flex-direction:column;gap:8px;position:relative}
-.lane:hover{border-color:var(--line2)}.lane.on{border-color:var(--o);background:rgba(243,112,33,.06)}
-.lane .ln{font:700 11px var(--mono);color:var(--mut)}.lane b{font-size:15px;line-height:1.2}
-.lane .cnt{font:700 26px var(--mono);color:var(--ink)}.lane .cnt small{font-size:12px;color:var(--mut);font-weight:500}
-.lane .who{display:flex;flex-wrap:wrap;gap:4px}
-.dots{display:flex;flex-wrap:wrap;gap:3px;min-height:40px;align-content:flex-start}
-.dots i{width:7px;height:7px;border-radius:2px;background:var(--v);opacity:.85;animation:pop .3s ease}
-.dots i.h{background:var(--o)}.dots i.x{background:var(--r)}.dots i.ok{background:var(--gr)}
-@keyframes pop{from{transform:scale(0)}}
-.gateq{margin-top:auto;font-size:12px;color:var(--ot);background:var(--os);border:1px solid rgba(243,112,33,.3);border-radius:8px;padding:4px 8px}
-.arrow{position:absolute;top:44%;width:18px;height:18px;margin-left:-14px;color:var(--mut);font-size:16px;pointer-events:none}
-.feed{margin-top:12px;display:grid;grid-template-columns:2fr 1fr;gap:12px}
-.log{background:#050A16;border:1px solid var(--line);border-radius:14px;padding:10px 12px;height:210px;overflow:hidden;font:12.5px/1.6 var(--mono);color:var(--ink2);position:relative}
-.log div{animation:fade .3s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.log .t{color:var(--mut)}.log .a{color:var(--vt)}.log .h{color:var(--ot)}.log .c{color:var(--tt)}.log .x{color:var(--r)}
-.gauges{display:grid;gap:8px}
-.ga{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.ga .row{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}.ga b{font:700 18px var(--mono)}
-.lanePanel{margin-top:12px}
+/* cảnh 4 */
+.lane{position:absolute;top:150px;width:220px;margin-left:-110px;text-align:center}
+.lane b{display:block;font-size:21px}.lane small{color:var(--mut);font-weight:600;font-size:13px}
+.track{position:absolute;left:70px;right:70px;top:360px;height:6px;border-radius:6px;background:repeating-linear-gradient(90deg,rgba(125,211,252,.55) 0 14px,transparent 14px 26px)}
+.pt{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#A78BFA;box-shadow:0 0 10px #A78BFA}
+.pt.h{background:var(--o);box-shadow:0 0 12px var(--o)}.pt.x{background:var(--r);box-shadow:0 0 14px var(--r)}.pt.ok{background:var(--gr);box-shadow:0 0 14px var(--gr)}
+.shield{position:absolute;left:640px;top:560px;transform:translateX(-50%);font-weight:700;font-size:15px;color:#99F6E4;border:1px solid rgba(45,212,191,.4);background:rgba(45,212,191,.08);border-radius:999px;padding:8px 18px;white-space:nowrap}
+.shield.fade.in{transform:translateX(-50%)}.shield.fade{transform:translate(-50%,14px)}
+.hud{position:absolute;right:36px;top:22px;display:flex;gap:10px}
+.hud div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 12px;text-align:right}
+.hud b{display:block;font:700 22px var(--mono)}.hud span{font-size:11px;color:var(--mut);font-weight:600}
+.clock{position:absolute;left:640px;top:84px;transform:translateX(-50%);font:700 30px var(--mono);color:#99F6E4}
+.pop{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:700;padding:5px 10px;border-radius:9px;white-space:nowrap;animation:popin .4s ease}
+.pop.r{background:rgba(251,113,133,.18);color:#FECDD3;border:1px solid rgba(251,113,133,.5)}.pop.h{background:rgba(243,112,33,.18);color:#FED7AA;border:1px solid rgba(243,112,33,.5)}.pop.c{background:rgba(74,222,128,.15);color:#BBF7D0;border:1px solid rgba(74,222,128,.45)}
+@keyframes popin{from{opacity:0;transform:translate(-50%,-80%)}}
+.mini-sim{position:absolute;right:40px;top:86px;font-size:11px;color:var(--mut)}
 
-/* chương 4: demo thực tế */
-.steps{counter-reset:s;display:grid;gap:10px}
-.st{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.st:before{counter-increment:s;content:counter(s);width:34px;height:34px;border-radius:10px;background:var(--os);color:var(--ot);display:grid;place-items:center;font:700 14px var(--mono)}
-.st b{display:block;font-size:14.5px}.st span{font-size:13px;color:var(--mut)}
-.st .tm{font:600 12px var(--mono);color:var(--mut);margin-right:8px}
+/* cảnh 5 */
+.blocks{position:absolute;left:110px;right:110px;top:130px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.blk{border-radius:18px;padding:22px;background:rgba(251,113,133,.07);border:1px solid rgba(251,113,133,.35)}
+.blk .q{font-size:20px;font-weight:700;margin-bottom:14px}.blk .q s{color:var(--r);text-decoration-thickness:3px}
+.blk .a{font-size:16px;color:#99F6E4;font-weight:700}
+.blk .ic{font:700 13px var(--mono);letter-spacing:.06em;margin-bottom:8px;color:var(--r)}
+.gates{position:absolute;left:80px;right:80px;top:410px;display:flex;gap:16px;justify-content:center}
+.gate{display:flex;align-items:center;gap:12px;border:1px solid rgba(243,112,33,.45);background:rgba(243,112,33,.08);border-radius:16px;padding:10px 16px}
+.gate img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--o)}
+.gate b{display:block;font-size:16px}.gate span{font-size:13px;color:var(--mut);font-weight:600}
 
-/* chương 5: kết quả */
-.score3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.sc h4{margin:0;font-size:13px;color:var(--mut)}.sc .big{font:700 30px var(--mono);margin:2px 0 8px}
-.meter{height:10px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;margin:6px 0}.meter i{display:block;height:100%;border-radius:6px}
-.tier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
-.tier div{font-size:11.5px;text-align:center;padding:6px 4px;border-radius:8px;border:1px solid var(--line);color:var(--mut)}
-.tier div.on{border-color:var(--v);background:var(--vs);color:var(--vt)}
-.ba{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.ba>div{padding:14px}.ba .b0{background:rgba(251,113,133,.06)}.ba .b1{background:rgba(45,212,191,.06);border-left:1px solid var(--line)}
-.ba h4{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}.ba .b0 h4{color:var(--r)}.ba .b1 h4{color:var(--tt)}
+/* cảnh 6 */
+.kq{position:absolute;left:100px;right:100px;top:140px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.kq div{border-radius:18px;padding:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.kq b{display:block;font:700 46px var(--mono);line-height:1.1}.kq span{font-size:15px;color:var(--mut);font-weight:600}
+.cmp{position:absolute;left:100px;right:100px;top:370px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cmp div{border-radius:18px;padding:18px 22px}
+.cmp .a{background:rgba(251,113,133,.08);border:1px solid rgba(251,113,133,.35)}.cmp .b{background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.35)}
+.cmp b{display:block;font:700 40px var(--mono)}.cmp span{font-size:16px;color:var(--mut);font-weight:600}
+.kqnote{position:absolute;left:100px;top:104px;font-size:13px;color:var(--mut)}
 
-/* chương 6: rủi ro */
-.risk td:first-child{font-weight:700;white-space:nowrap}
-.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chain i{font-style:normal;color:var(--mut)}
-
-/* thanh dưới */
-.foot{position:fixed;left:var(--rail);right:0;bottom:0;z-index:15;display:flex;align-items:center;gap:10px;padding:10px 28px;background:rgba(6,11,24,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
-.foot .prog{flex:1;display:flex;gap:4px}.foot .prog i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.1)}.foot .prog i.on{background:var(--o)}.foot .prog i.done{background:var(--t)}
-
-/* ===== màn hình vừa, nhỏ ===== */
-@media (max-width:1180px){.g4,.team,.det .grid,.strat{grid-template-columns:repeat(2,minmax(0,1fr))}.day{grid-template-columns:repeat(3,minmax(0,1fr))}.lanes{grid-template-columns:repeat(5,minmax(150px,1fr));overflow-x:auto}.feed{grid-template-columns:1fr}}
-@media (max-width:980px){
-  :root{--rail:0px}
-  .rail{transform:translateX(-100%);width:280px;transition:transform .25s;box-shadow:20px 0 60px rgba(0,0,0,.6)}
-  body.nav .rail{transform:none}
-  .menu{display:inline-flex}
-  .ch{padding:20px 16px 0}.top{padding:10px 16px}.foot{left:0;padding:8px 12px}
-  .g3,.score3,.seg{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .lanes{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.lane{min-width:72%;scroll-snap-align:start;min-height:210px}.arrow{display:none}
-}
-@media (max-width:620px){
-  .g2,.g3,.g4,.team,.det .grid,.strat,.score3,.day,.seg{grid-template-columns:minmax(0,1fr)}
-  .fl{grid-template-columns:1fr 70px}.fl .bar{grid-column:1/-1;grid-row:2;height:22px}
-  .ba{grid-template-columns:1fr}.ba .b1{border-left:0;border-top:1px solid var(--line)}
-  .st{grid-template-columns:40px 1fr}.st .btn{grid-column:1/-1}
-  .top .crumb{display:none}
-  body{font-size:14.5px}
-}
+/* cảnh 7 */
+.dots{position:absolute;inset:0}
+.dot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--o);box-shadow:0 0 18px var(--o);transform:scale(0);transition:transform .6s cubic-bezier(.2,1.6,.4,1)}
+.dot.in{transform:scale(1)}.dot.v{background:var(--t);box-shadow:0 0 18px var(--t)}.dot.w{background:#A78BFA;box-shadow:0 0 18px #A78BFA}
+.steps{position:absolute;left:100px;right:100px;top:130px;display:flex;justify-content:space-between}
+.steps div{text-align:center;width:280px}.steps b{display:block;font:700 46px var(--mono)}.steps span{font-size:17px;color:var(--mut);font-weight:600}
+.end{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.end h2{font-size:46px;margin:0 0 10px}.end p{font-size:18px;color:var(--mut);margin:0 0 24px}
+.end a{display:inline-block;background:var(--o);color:#fff;text-decoration:none;font-weight:800;font-size:20px;padding:14px 30px;border-radius:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<nav class="rail" id="rail" aria-label="Dàn bài trình bày">
-  <div class="logo"><i>TL</i><div><b>Thăng Long Hub</b><small>Đội Hà Nội · Chung kết 2026</small></div></div>
-  <ol class="chap" id="chap"></ol>
-  <div class="timer">
-    <div class="row"><span>Tổng 8 phút: slide và hệ thống</span><span id="tLimit">/ 08:00</span></div>
-    <b id="tClock">00:00</b>
-    <div class="tbar"><i id="tBar"></i></div>
-    <div class="small mut" style="font-size:11px;margin:-4px 0 8px">Gợi ý: slide 4 phút, phần này 4 phút</div><div class="tbtn"><button class="btn sm" type="button" id="tGo">▶ Bấm giờ</button><button class="btn sm ghost" type="button" id="tNote" aria-pressed="true">Lời dẫn: bật</button></div>
-  </div>
-</nav>
-
-<main>
-  <div class="top">
-    <button class="btn sm menu" type="button" id="menu" aria-label="Mở dàn bài">☰</button>
-    <span class="crumb" id="crumb"></span><span class="sp"></span>
-    <span class="live" title="Hệ thống đang vận hành thật trên laptop của đội, đấu nối API BTC">Đang vận hành thật</span>
-    <a class="btn sm" href="index_4.html" target="_blank" rel="noopener">Mở Hub ↗</a>
-  </div>
-
-  <!-- ===================== 1. BÀI TOÁN ===================== -->
-  <section class="ch" id="c1" data-title="Bài toán và định hướng" data-min="0.5">
-    <div class="kick"><span class="tag o">01 · Bài toán và định hướng</span></div>
-    <h1>20.083 khách hiện hữu và một đội 8 người: <span class="o">bắt đầu từ đâu cho đúng?</span></h1>
-    <p class="lede">Trước khi có đội ngũ nhân sự số, mỗi đợt chăm sóc khách hiện hữu là một chuỗi thao tác thủ công lặp lại hằng ngày: lọc dữ liệu, chọn khách, soạn nội dung, báo cáo. Phần lớn thời gian của nhân viên tuyến đầu dành cho giấy tờ thay vì cho khách hàng.</p>
-    <h3>Chi phí thời gian của một đợt 200 khách khi làm thủ công <span class="small mut">(định mức do đội khảo sát, cấu hình trong hệ thống)</span></h3>
-    <div class="day">
-      <div class="dstep"><span class="h">Mỗi đợt</span><b>Lọc tệp dữ liệu 45 cột</b><span>Xác định khách đủ điều kiện, khách đang khiếu nại, khách có CSAT thấp</span><br><span class="cost">90 phút / 1.000 khách</span></div>
-      <div class="dstep"><span class="h">Mỗi khách</span><b>Chọn khách, chọn sản phẩm</b><span>Dựa vào kinh nghiệm cá nhân, thiếu một căn cứ thống nhất</span><br><span class="cost">≈ 30 giờ cho toàn tệp</span></div>
-      <div class="dstep"><span class="h">Mỗi khách</span><b>Soạn tin nhắn, kịch bản gọi</b><span>Dễ sai giá, sai số tổng đài, hứa hẹn ưu đãi chưa ban hành</span><br><span class="cost">6 + 5 phút / khách</span></div>
-      <div class="dstep"><span class="h">Hằng ngày</span><b>Tiếp cận trùng lặp</b><span>Không kiểm soát được số lần một khách đã được liên hệ</span><br><span class="cost">nguy cơ khiếu nại</span></div>
-      <div class="dstep"><span class="h">Cuối ngày</span><b>Báo cáo thủ công</b><span>Tổng hợp cuộc gọi, kết quả, chi phí bằng tay</span><br><span class="cost">60 phút / ngày</span></div>
-    </div>
-    <div class="grid g2" style="margin-top:14px">
-      <div class="card"><h3>Phễu dữ liệu: sàng lọc tự động, không tốn credit</h3><div class="funnel" id="funnel"></div>
-        <p class="small mut" style="margin:10px 0 0">1.294 khách được loại: không có hợp đồng 691 · ngưng dịch vụ vì thanh toán 197 · tổ chức, hộ kinh doanh 191 · rời phiên cao 127 · đang khiếu nại 59 (chuyển chăm sóc khách hàng) · CSAT mức 1–2: 29.</p></div>
-      <div class="card"><h3>Chân dung khách theo nghiệp vụ phù hợp nhất</h3><div class="seg" id="seg"></div>
-        <p class="small mut" style="margin:10px 0 0">Một khách có thể phù hợp nhiều nghiệp vụ (Camera 5.427, FPT Play 2.137, Wi-Fi 7 1.207). <b style="color:var(--ink)">443 khách có thể mua kết hợp</b>, một khách tạo nhiều đơn hàng.</p></div>
-    </div>
-    <h3 style="margin-top:18px">Bốn nguyên tắc định hướng tiếp cận</h3>
-    <div class="strat">
-      <div class="card"><h4>ĐỐI TƯỢNG ƯU TIÊN</h4><b>Tệp dữ liệu BTC trước</b><p class="small mut" style="margin:4px 0 0">Mỗi đơn hàng từ tệp dữ liệu BTC được cộng 1,5 điểm; mỗi lô giao cho nhân viên dành 4/6 suất cho khách thuộc tệp này.</p></div>
-      <div class="card"><h4>NGHIỆP VỤ TRỌNG TÂM</h4><b>Bán chéo, bán thêm và giữ chân</b><p class="small mut" style="margin:4px 0 0">Tập trung Camera, Wi-Fi 7, FPT Play và giữ chân khách hàng, đúng định hướng 1–2 nghiệp vụ của BTC.</p></div>
-      <div class="card"><h4>KÊNH TIẾP CẬN</h4><b>Zalo mở lời, điện thoại chốt đơn</b><p class="small mut" style="margin:4px 0 0">Khách đã xem tin Zalo được ưu tiên gọi trước; Fanpage và lead ngoài bổ sung nguồn khách mới.</p></div>
-      <div class="card"><h4>GIỚI HẠN TIẾP CẬN</h4><b>Tôn trọng khách hàng</b><p class="small mut" style="margin:4px 0 0">Tối đa 2 lần mỗi ngày, cách nhau ít nhất 60 phút; dừng ngay khi khách từ chối hoặc phản ánh.</p></div>
-    </div>
-    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#du-lieu">Dữ liệu và phân tích</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#nguon-du-lieu">Nguồn dữ liệu và đấu nối</a></div>
-    <div class="say"><b>Lời dẫn · 30 giây</b>Bài toán không nằm ở số lượng khách mà ở thời gian và căn cứ để chọn khách. Từ 20.083 khách, hệ thống sàng lọc còn 6.403 khách đáng tiếp cận mà không tốn credit. Đội tập trung hai nghiệp vụ, ưu tiên tệp dữ liệu BTC và đặt giới hạn tiếp cận ngay từ đầu.</div>
-  </section>
-
-  <!-- ===================== 2. ĐỘI NGŨ ===================== -->
-  <section class="ch" id="c2" data-title="Đội ngũ nhân sự số" data-min="0.75">
-    <div class="kick"><span class="tag o">02 · Đội ngũ nhân sự số</span></div>
-    <h1><em>8 Digital Worker</em> đảm nhận phần việc lặp lại, <span class="o">con người giữ quyền quyết định</span></h1>
-    <p class="lede">Mỗi Digital Worker có vai trò, dữ liệu, tri thức và công cụ riêng, được giao một mức tự chủ rõ ràng và một người phụ trách. Chọn một Digital Worker để xem chi tiết.</p>
-    <div class="auto"><span class="lv1">Mức 1 · Tự động hoàn toàn</span><span class="lv2">Mức 2 · Tự động, con người duyệt</span><span class="lv3">Mức 3 · Gợi ý, con người quyết định</span><span class="lv4">Mức 4 · Con người thực hiện, hệ thống ghi nhận</span></div>
-    <div class="team" id="team"></div>
-    <div class="card det" id="det"></div>
-    <h3 style="margin-top:18px">Phân định công việc giữa nhân sự số và con người</h3>
-    <div class="tw"><table class="before"><thead><tr><th>Công việc</th><th>Cách làm trước đây</th><th>Cách làm hiện nay</th><th>Phân loại</th></tr></thead><tbody id="tasks"></tbody></table></div>
-    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#phong-dw">Phòng Digital Worker</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#to-chuc">Sơ đồ tổ chức</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#kho-tri-thuc">Kho tri thức</a></div>
-    <div class="say"><b>Lời dẫn · 45 giây</b>Nhân sự số không thay thế con người mà nhận lại phần việc lặp lại: chấm điểm, soạn nháp, nhắc việc, đồng bộ và báo cáo. Ba khâu thủ công được loại bỏ hoàn toàn; bốn quyết định quan trọng vẫn do con người nắm giữ: duyệt đợt khách, duyệt nội dung, tư vấn qua điện thoại và lên đơn.</div>
-  </section>
-
-  <!-- ===================== 3. VẬN HÀNH ===================== -->
-  <section class="ch" id="c3" data-title="Vận hành toàn trình" data-min="1">
-    <div class="kick"><span class="tag o">03 · Vận hành toàn trình</span></div>
-    <h1>Một ngày vận hành: <em>năm chặng</em> nối liền, <span class="o">con người quyết định ở những điểm then chốt</span></h1>
-    <p class="lede">Mô phỏng nhịp làm việc trong một ngày theo đúng cấu hình đang vận hành: mỗi đợt 200 khách, mỗi nhân viên một lô 6 khách, mỗi khách tối đa 2 lần tiếp cận mỗi ngày, mỗi trang Zalo tối đa 40 tin. Ô tím là việc của nhân sự số, ô cam là quyết định của con người, ô đỏ là sai sót được DW7 chặn trước.</p>
-    <div class="stage">
-      <div class="ctrl"><span class="clock" id="sClock">07:00</span><button class="btn pri" type="button" id="sPlay">▶ Chạy một ngày</button><button class="btn" type="button" id="sReset">↺</button><span class="chip">Mô phỏng nhịp vận hành · kết quả thực tế trình bày ở phần 5</span></div>
-      <div class="lanes" id="lanes"></div>
-      <div class="feed"><div class="log" id="log" aria-live="polite"></div><div class="gauges" id="gauges"></div></div>
-      <div class="card lanePanel" id="lp"></div>
-    </div>
-    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#pipeline">Pipeline toàn trình</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#can-nguoi">Việc cần người xử lý</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#kien-truc">Kiến trúc và luồng dữ liệu</a></div>
-    <div class="say"><b>Lời dẫn · 1 phút</b>Trong một ngày, DW2 mở đợt từ 7 giờ sáng, DW3 soạn nội dung để con người duyệt, DW4 gửi Zalo, DW6 phân bổ khách cho từng nhân viên, DW5 đồng hành trong từng cuộc gọi và DW8 đồng bộ kết quả với BTC mỗi 15 phút. DW7 giám sát xuyên suốt, chặn mọi sai sót trước khi đến tay khách hàng.</div>
-  </section>
-
-  <!-- ===================== 4. DEMO ===================== -->
-  <section class="ch" id="c4" data-title="Trải nghiệm trên hệ thống" data-min="1">
-    <div class="kick"><span class="tag o">04 · Trải nghiệm trên hệ thống</span></div>
-    <h1>Bốn màn hình, <span class="o">một phút</span> trên Thăng Long Hub</h1>
-    <p class="lede">Mỗi bước mở trực tiếp một màn hình của hệ thống. Phiên bản công khai chạy dữ liệu mô phỏng để Ban giám khảo tự trải nghiệm; phiên bản thi đấu vận hành trên máy của đội, kết nối LLM và API thật của BTC.</p>
-    <div class="steps" id="steps"></div>
-    <div class="grid g2" style="margin-top:14px">
-      <div class="card"><h3>Tài khoản trải nghiệm</h3><p class="small mut" style="margin:0">Chọn vai trò tại màn hình đăng nhập (Chỉ huy, Kinh doanh, Chăm sóc khách hàng…) để thấy phân quyền khác nhau. Số điện thoại trong phiên bản công khai đều là số mô phỏng.</p></div>
-      <div class="card"><h3>Màn hình bổ sung</h3><p class="small mut" style="margin:0 0 8px">Dùng khi Ban giám khảo muốn xem sâu hơn.</p><div style="display:flex;flex-wrap:wrap;gap:6px"><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#phong-dw">Phòng Digital Worker</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#chien-dich">Nội dung và chiến dịch</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#credit">Credit và ngân sách</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#tuan-thu">Tuân thủ và minh chứng</a></div></div>
-    </div>
-    <div class="say"><b>Lời dẫn · 1 phút</b>Trung tâm điều hành cho thấy toàn cảnh; Bàn chốt đơn là nơi nhân viên làm việc cùng DW5; Pipeline theo dõi hành trình của từng khách; Bảng điểm tính kết quả theo đúng công thức của BTC.</div>
-  </section>
-
-  <!-- ===================== 5. KẾT QUẢ ===================== -->
-  <section class="ch" id="c5" data-title="Kết quả và hiệu quả" data-min="0.5">
-    <div class="kick"><span class="tag o">05 · Kết quả và hiệu quả</span></div>
-    <h1>Kết quả do <em>BTC xác thực</em>, tính theo <span class="o">đúng công thức chấm điểm</span></h1>
-    <p class="lede" id="kqLede"></p>
-    <div class="grid g4" id="kq"></div>
-    <div class="score3" style="margin-top:14px">
-      <div class="card sc"><h4>Hiệu quả kinh doanh · 40</h4><div class="big" id="s1">–</div><div class="small mut">Lead, đơn hàng, tỷ lệ chuyển đổi, doanh thu chuẩn hóa theo đội dẫn đầu; cộng 1,5 điểm cho mỗi đơn từ tệp dữ liệu BTC.</div></div>
-      <div class="card sc"><h4>Hiệu quả credit · 50</h4><div class="big" id="s2">–</div><div class="small mut">Số lead và số đơn trên mỗi USD credit; điểm tối đa phụ thuộc bậc credit đã sử dụng.</div><div class="tier" id="tier"><div>Bậc 0<br>&lt; $2</div><div>Bậc 1<br>$2–5</div><div>Bậc 2<br>$5–10</div><div>Bậc 3<br>≥ $10</div></div></div>
-      <div class="card sc"><h4>Tuân thủ, trải nghiệm · 10</h4><div class="big" id="s3">–</div><div class="small mut">Mỗi lỗi được BTC xác nhận trừ 1 điểm; DW7 chặn sai sót trước khi đến tay khách hàng.</div></div>
-    </div>
-    <h3 style="margin-top:18px">Cùng một đợt 200 khách: trước và sau</h3>
-    <div class="ba"><div class="b0"><h4>Trước đây · thủ công</h4><ul class="d small"><li>Lọc và chấm điểm toàn tệp: khoảng 30 giờ</li><li>Soạn tin nhắn và kịch bản: 11 phút mỗi khách</li><li>Báo cáo: 60 phút mỗi ngày</li><li>Không đo được chi phí, không có nhật ký</li></ul><p class="mono" style="margin:8px 0 0;font-size:20px;color:var(--r)">≈ 38 giờ công / đợt</p></div>
-      <div class="b1"><h4>Hiện nay · nhân sự số</h4><ul class="d small"><li>Lọc và chấm điểm toàn tệp: vài giây, không tốn credit</li><li>Nội dung: AI soạn, con người duyệt một lần cho mỗi mẫu</li><li>Báo cáo và đồng bộ BTC: tự động 15 phút một lần</li><li>Mỗi lượt AI có chi phí và nhật ký theo mã khách</li></ul><p style="margin:8px 0 0;font-size:17px;font-weight:700;color:var(--tt)">Con người tập trung vào duyệt, tư vấn và chốt đơn</p></div></div>
-    <div class="card" style="margin-top:14px"><h3>Phương pháp đo lường</h3><ul class="d small mut"><li><b style="color:var(--ink)">Lead, đơn hàng, doanh thu, credit:</b> lấy trực tiếp từ hệ thống BTC (gửi số, kết quả xác thực, tra cứu đơn, cổng sử dụng LLM); không nhập tay kết quả.</li><li><b style="color:var(--ink)">Thời gian tiết kiệm:</b> định mức thủ công do đội khảo sát nhân với khối lượng việc nhân sự số đã thực hiện theo nhật ký; đánh giá lại sau 30 ngày.</li><li><b style="color:var(--ink)">Đóng góp của nhân sự số:</b> mỗi khách có lịch sử xử lý của từng Digital Worker (phân tích, soạn nội dung, kịch bản, gửi số), tải được tại trang Tuân thủ và minh chứng.</li><li><b style="color:var(--ink)">Thời gian ghi nhận:</b> từ 06:00 ngày 30/11 đến 10:00 ngày 03/12; các thao tác trước giờ mở được tách riêng là chạy thử.</li></ul></div>
-    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#bang-diem">Bảng điểm BTC</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#credit">Credit và ngân sách</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#tuan-thu">Tuân thủ và minh chứng</a><a class="btn sm" target="_blank" rel="noopener" href="https://chungket.aithucchien.ftel.info/">Cổng BTC ↗</a></div>
-    <div class="say"><b>Lời dẫn · 30 giây</b>Toàn bộ số liệu kinh doanh và credit lấy từ hệ thống của BTC; Hub chỉ tính lại theo đúng công thức chấm điểm. Credit được dùng cho công việc thật: mỗi lượt gắn với một khách, một nhiệm vụ và một dòng nhật ký.</div>
-  </section>
-
-  <!-- ===================== 6. RỦI RO & NHÂN RỘNG ===================== -->
-  <section class="ch" id="c6" data-title="Kiểm soát rủi ro và nhân rộng" data-min="0.25">
-    <div class="kick"><span class="tag o">06 · Kiểm soát rủi ro và nhân rộng</span></div>
-    <h1>Phát hiện sớm, xử lý tại chỗ, <span class="o">chuyển giao đúng người</span></h1>
-    <div class="tw"><table class="risk"><thead><tr><th>Tình huống</th><th>Cơ chế phát hiện</th><th>Cách xử lý</th><th>Chuyển giao</th></tr></thead><tbody id="risks"></tbody></table></div>
-    <div class="grid g3" style="margin-top:14px">
-      <div class="card"><h3>Chi nhánh mới vận hành độc lập sau 2 ngày</h3><ul class="d small mut"><li><b style="color:var(--ink)">Ngày 1:</b> cài đặt trên một máy tính; kết nối khóa API, email SOP, Zalo OA, Fanpage; tạo 8 tài khoản theo sơ đồ tổ chức</li><li><b style="color:var(--ink)">Ngày 2:</b> nạp tệp khách Cus360 của chi nhánh, chạy thử đợt 20 khách, nạp chính sách vào Kho tri thức</li><li>Không cần viết lại mã nguồn: luật, hạn mức, trần chi phí đều là cấu hình</li></ul></div>
-      <div class="card"><h3>Sáu chỉ số đánh giá sau 30 ngày</h3><ul class="d small mut"><li>Tỷ lệ lead hợp lệ trên số đã gửi từ 80% trở lên</li><li>Tỷ lệ chuyển đổi lead thành đơn từ 20% trở lên</li><li>Credit cho mỗi đơn giảm dần theo tuần</li><li>Doanh thu đã lên tiền của mỗi nhân viên tăng</li><li>Không phát sinh lỗi tuân thủ, phản ánh làm phiền</li><li>Giải phóng từ 40 giờ công mỗi đợt</li></ul></div>
-      <div class="card hl"><h3>Lộ trình nhân rộng</h3><ul class="d small mut"><li><b style="color:var(--ink)">Tháng 1/2027:</b> 9 chi nhánh Khu vực Hà Nội</li><li><b style="color:var(--ink)">Quý 1/2027:</b> 7 vùng, chuyển lên máy chủ nội bộ</li><li>Kết nối thêm tổng đài, IBB và các sự kiện qua API</li><li>Chi phí AI tăng tuyến tính theo số khách được tiếp cận và luôn có trần tự ngắt</li></ul></div>
-    </div>
-    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#quan-tri">Quản trị hệ thống</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#hieu-qua">Hiệu quả và nhân rộng</a></div>
-    <div class="say"><b>Lời dẫn · 15 giây</b>Khi AI sai, DW7 phát hiện trước khi đến khách, cho phép sửa một lần rồi chuyển giao con người. Mỗi Digital Worker có người phụ trách, Chỉ huy chịu trách nhiệm cuối cùng. Một chi nhánh mới có thể tự vận hành sau hai ngày.</div>
-  </section>
-</main>
-
-<div class="foot"><button class="btn sm" type="button" id="prev">◀ Trước</button><div class="prog" id="prog"></div><button class="btn sm pri" type="button" id="next">Tiếp ▶</button></div>
+<div class="vp"><div class="stage" id="st">
+  <div class="grid"></div>
+  <div class="brand"><i>TL</i>Thăng Long Hub <span>· Đội Hà Nội</span></div>
+  <div id="scenes"></div>
+  <div class="cap" id="cap"></div>
+  <div class="start" id="start"><div><h1>8 Digital Worker · 8 người<br><span style="color:var(--o)">một hệ thống</span></h1><p>Tự chạy trong 3 phút</p><button class="play" id="go" type="button">▶ Bắt đầu</button></div></div>
+  <div class="ui"><button id="bp" type="button" aria-label="Cảnh trước">⏮</button><button id="pp" type="button" aria-label="Chạy hoặc tạm dừng">▶</button><button id="bn" type="button" aria-label="Cảnh sau">⏭</button><div class="bar" id="bar"></div><span class="tm" id="tm">0:00</span><button id="fs" type="button" aria-label="Toàn màn hình">⛶</button></div>
+</div></div>
 
 <script>
-/* Kết quả thực chiến: dán dòng "var KQ = …" xuất từ Hub (Bảng điểm BTC → Xuất số liệu cho slide), thêm hang, diem nếu có. Để "–" khi chưa chốt. */
-var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', doanhThu: '–', credit: '–', creditDon: '–', tokenDon: '–', loi: '–', chan: '–', hang: '–', diem: '–', diemKD: '–', diemCredit: '–', diemTT: '–', donBTC: '–', moc: '' };
+/* Số liệu chốt: dán dòng "var KQ = …" từ Hub (Bảng điểm BTC → Xuất số liệu cho slide). Để "–" khi chưa chốt. */
+var KQ = { lead: '–', don: '–', cr: '–', doanhThu: '–', credit: '–', creditDon: '–', donBTC: '–', hang: '–' };
+{
+  const $ = s => document.querySelector(s);
+  const ST = $('#st'), SC = $('#scenes'), CAP = $('#cap');
+  const fit = () => { const k = Math.min(innerWidth / 1280, innerHeight / 720); ST.style.transform = 'translate(-50%,-50%) scale(' + k + ')'; };
+  addEventListener('resize', fit); fit();
+  const P = ['tienlv2', 'vanth2', 'thuylt17', 'locpt9', 'quyennt79', 'thangcv', 'hangntt22', 'cuongdh14'];
+  const img = k => 'assets_v4/team/' + k + '.jpg';
+  const DWN = [['DW1', 'Dữ liệu'], ['DW2', 'Phân tích'], ['DW3', 'Nội dung'], ['DW4', 'Tiếp cận'], ['DW5', 'Tư vấn'], ['DW6', 'Điều phối'], ['DW7', 'Kiểm soát'], ['DW8', 'Thư ký']];
+  const has = k => KQ[k] && KQ[k] !== '–';
+  let timers = [], raf = 0;
+  const at = (ms, f) => timers.push(setTimeout(f, ms));
+  const cap = h => { CAP.classList.remove('on'); timers.push(setTimeout(() => { CAP.innerHTML = h; CAP.classList.add('on'); }, 250)); };
+  const showAll = (root, sel, d, step) => [...root.querySelectorAll(sel)].forEach((e, i) => at(d + i * (step || 0), () => e.classList.add('in')));
 
-(function () {
-  'use strict';
-  var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
-  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var fmt = function (n) { return Number(n).toLocaleString('vi-VN'); };
+  /* ---------- 7 cảnh, tổng 180 giây ---------- */
+  const S = [
+    { d: 16, run(el) {
+      el.innerHTML = '<div class="big n1 fade">20.083<small>khách hiện hữu trong tệp BTC</small></div><div class="vs fade">và</div><div class="big n2 fade">8<small>người trong đội</small></div>' +
+        '<div class="pain"><div class="fade">Lọc tệp<span>30 giờ</span></div><div class="fade">Soạn tin, kịch bản<span>11 phút/khách</span></div><div class="fade">Liên hệ trùng<span>dễ bị phản ánh</span></div><div class="fade">Báo cáo tay<span>60 phút/ngày</span></div></div>';
+      showAll(el, '.fade', 300, 700);
+      cap('Làm thủ công, mỗi đợt 200 khách tốn <b>khoảng 38 giờ công</b>');
+    } },
+    { d: 20, run(el) {
+      const R = [['Tệp khách BTC', '45 cột dữ liệu', 20083, '#38BDF8'], ['Sau bộ lọc', 'loại 1.294 khách', 18789, '#818CF8'], ['Đáng tiếp cận', 'phù hợp ít nhất 1 nghiệp vụ', 6403, '#A78BFA'], ['Một đợt', 'con người duyệt', 200, '#F37021']];
+      el.innerHTML = '<div class="fun">' + R.map(r => '<div class="fr fade"><span><b>' + r[0] + '</b><small>' + r[1] + '</small></span><div class="fb"><i style="background:' + r[3] + '" data-w="' + Math.max(1.5, r[2] / 20083 * 100) + '"></i></div><span class="fv" data-n="' + r[2] + '">0</span></div>').join('') + '</div>' +
+        '<div class="tags"><span class="fade" style="color:#2DD4BF;border-color:#2DD4BF66">Camera 4.995</span><span class="fade" style="color:#F37021;border-color:#F3702166">Wi-Fi 7 761</span><span class="fade" style="color:#38BDF8;border-color:#38BDF866">FPT Play 628</span><span class="fade" style="color:#FCD34D;border-color:#FCD34D66">443 khách mua kết hợp</span></div>';
+      [...el.querySelectorAll('.fr')].forEach((r, i) => at(400 + i * 1600, () => { r.classList.add('in'); const b = r.querySelector('i'); b.style.width = b.dataset.w + '%'; const v = r.querySelector('.fv'); count(v, +v.dataset.n, 1400); }));
+      showAll(el, '.tags .fade', 7600, 300);
+      cap('<em>DW1 lọc, DW2 chấm điểm</em> cả tệp trong vài giây, <b>không tốn credit</b>');
+      at(11000, () => cap('Chọn đúng khách trước khi dùng đến <b>một lượt AI nào</b>'));
+    } },
+    { d: 22, run(el) {
+      let h = '<div class="ring" style="width:380px;height:380px;margin:-190px 0 0 -190px"></div><div class="ring" style="width:680px;height:500px;margin:-250px 0 0 -340px"></div><svg class="ln" viewBox="0 0 1280 720" id="lines"></svg><div class="core fade">Thăng Long Hub<small>một mã khách xuyên suốt</small></div>';
+      DWN.forEach((d, i) => { const a = -Math.PI / 2 + i * Math.PI / 4, x = 640 + Math.cos(a) * 190, y = 310 + Math.sin(a) * 190; h += '<div class="dw fade' + (i >= 6 ? ' ctl' : '') + '" style="left:' + x + 'px;top:' + y + 'px"><span><b>' + d[0] + '</b><small>' + d[1] + '</small></span></div>'; });
+      P.forEach((p, i) => { const a = -Math.PI / 2 + Math.PI / 8 + i * Math.PI / 4, x = 640 + Math.cos(a) * 340, y = 310 + Math.sin(a) * 250; h += '<div class="pp fade" style="left:' + x + 'px;top:' + y + 'px"><img src="' + img(p) + '" alt=""></div>'; });
+      el.innerHTML = h;
+      showAll(el, '.core', 200);
+      showAll(el, '.dw', 800, 450);
+      cap('<em>8 Digital Worker</em> nhận phần việc lặp lại');
+      at(8500, () => { showAll(el, '.pp', 0, 300); cap('<b>8 người</b> giữ quyền quyết định, mỗi Digital Worker một người phụ trách');
+        at(2800, () => { let s = ''; DWN.forEach((d, i) => { const a = -Math.PI / 2 + i * Math.PI / 4, b = a + Math.PI / 8; s += '<line x1="' + (640 + Math.cos(a) * 190) + '" y1="' + (310 + Math.sin(a) * 190) + '" x2="' + (640 + Math.cos(b) * 340) + '" y2="' + (310 + Math.sin(b) * 250) + '" stroke="rgba(243,112,33,.6)" stroke-width="2" stroke-dasharray="6 6"/>'; }); el.querySelector('#lines').innerHTML = s; }); });
+    } },
+    { d: 62, run(el) { ops(el); } },
+    { d: 22, run(el) {
+      el.innerHTML = '<div class="blocks">' + [['“Đăng ký tuần này <s>tặng 1 tháng cước</s>”', 'Ưu đãi chưa ban hành → chặn, viết lại'], ['Gọi một khách <s>lần thứ ba</s> trong ngày', 'Vượt giới hạn tiếp cận → chặn'], ['Gửi cho LLM <s>họ tên, số điện thoại</s>', 'Thông tin cá nhân → che trước khi gửi']].map(b => '<div class="blk fade"><div class="ic">DW7 CHẶN</div><div class="q">' + b[0] + '</div><div class="a">' + b[1] + '</div></div>').join('') + '</div>' +
+        '<div class="gates">' + [['vanth2', 'Duyệt đợt khách', 'VanTh2'], ['thuylt17', 'Duyệt nội dung', 'ThuyLt17'], ['quyennt79', 'Tư vấn, lên đơn', 'Nhân viên kinh doanh'], ['tienlv2', 'Trách nhiệm cuối cùng', 'TienLv2 · Chỉ huy']].map(g => '<div class="gate fade"><img src="' + img(g[0]) + '" alt=""><div><b>' + g[1] + '</b><span>' + g[2] + '</span></div></div>').join('') + '</div>';
+      showAll(el, '.blk', 400, 1800);
+      cap('Sai sót bị <em>chặn trước</em> khi đến tay khách hàng');
+      at(9500, () => { showAll(el, '.gate', 0, 600); cap('Con người quyết định ở <b>bốn điểm then chốt</b>'); });
+    } },
+    { d: 22, run(el) {
+      const K = [['lead', 'Lead hợp lệ', '#FDBA74'], ['don', 'Đơn hàng', '#FDBA74'], ['cr', 'Tỷ lệ chuyển đổi', '#99F6E4'], ['credit', 'Credit đã dùng', '#C4B5FD']];
+      el.innerHTML = '<div class="kqnote fade">' + (has('lead') ? 'Số liệu do BTC xác thực' : 'Số liệu do BTC xác thực · chốt 10:00 ngày 03/12') + '</div><div class="kq">' + K.map(k => '<div class="fade"><b style="color:' + k[2] + '">' + (has(k[0]) ? KQ[k[0]] : '–') + '</b><span>' + k[1] + '</span></div>').join('') + '</div>' +
+        '<div class="cmp"><div class="a fade"><b>38 giờ</b><span>công việc thủ công mỗi đợt 200 khách trước đây</span></div><div class="b fade"><b>4 việc</b><span>con người còn giữ: duyệt đợt, duyệt nội dung, tư vấn, lên đơn</span></div></div>';
+      showAll(el, '.kqnote', 200); showAll(el, '.kq .fade', 500, 500);
+      cap('Kết quả do <em>BTC xác thực</em>' + (has('hang') ? ' · <b>' + KQ.hang + '</b>' : ''));
+      at(8000, () => { showAll(el, '.cmp .fade', 0, 600); cap('Thời gian dành cho <b>khách hàng</b>, không cho giấy tờ'); });
+    } },
+    { d: 16, run(el) {
+      el.innerHTML = '<div class="steps"><div class="fade"><b>2 ngày</b><span>để một chi nhánh mới tự vận hành</span></div><div class="fade"><b>9</b><span>chi nhánh Khu vực Hà Nội · 1/2027</span></div><div class="fade"><b>7 vùng</b><span>quý 1/2027</span></div></div><div class="dots" id="dots"></div>';
+      const D = el.querySelector('#dots'); let h = '<div class="dot" style="left:640px;top:450px"></div>';
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; h += '<div class="dot v" style="left:' + (640 + Math.cos(a) * 110) + 'px;top:' + (450 + Math.sin(a) * 70) + 'px"></div>'; }
+      for (let i = 0; i < 7; i++) { const a = i * 2 * Math.PI / 7 + .3; h += '<div class="dot w" style="left:' + (640 + Math.cos(a) * 330) + 'px;top:' + (450 + Math.sin(a) * 140) + 'px"></div>'; }
+      D.innerHTML = h; const ds = [...D.children];
+      at(300, () => ds[0].classList.add('in')); ds.slice(1, 9).forEach((d, i) => at(2500 + i * 200, () => d.classList.add('in'))); ds.slice(9).forEach((d, i) => at(5000 + i * 250, () => d.classList.add('in')));
+      showAll(el, '.steps .fade', 200, 2400);
+      cap('Luật, hạn mức, trần chi phí là <em>cấu hình</em>: nhân rộng không cần viết lại');
+      at(10500, () => { CAP.classList.remove('on'); el.innerHTML = '<div class="end"><div><h2>Mời Ban giám khảo xem sản phẩm thật</h2><p>Thăng Long Hub đang vận hành, kết nối LLM và API của BTC</p><a href="index_4.html" target="_blank" rel="noopener">Mở Thăng Long Hub ↗</a></div></div>'; });
+    } }
+  ];
+  const TOTAL = S.reduce((a, s) => a + s.d, 0);
 
-  /* ---------- dàn bài ---------- */
-  var CH = $$('.ch'), cur = 0;
-  $('#chap').innerHTML = CH.map(function (c, i) {
-    var mn = +c.getAttribute('data-min'), q = '<span class="nv">' + (mn < 1 ? Math.round(mn * 60) + ' giây' : (mn === 1 ? '1 phút' : String(mn).replace('.', ',') + ' phút')) + '</span>';
-    return '<li id="nav' + i + '"><button type="button" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span><b>' + esc(c.getAttribute('data-title')) + '</b><span class="q">' + q + '</span></span></button></li>';
-  }).join('');
-  $('#prog').innerHTML = CH.map(function () { return '<i></i>'; }).join('');
-  function go(i, push) {
-    cur = Math.max(0, Math.min(CH.length - 1, i));
-    CH.forEach(function (c, k) { c.classList.toggle('on', k === cur); });
-    $$('.chap li').forEach(function (l, k) { l.classList.toggle('on', k === cur); l.classList.toggle('done', k < cur); });
-    $$('#prog i').forEach(function (p, k) { p.className = k === cur ? 'on' : k < cur ? 'done' : ''; });
-    var mn = +CH[cur].getAttribute('data-min'); $('#crumb').innerHTML = 'Phần ' + (cur + 1) + '/' + CH.length + ' · <b>' + esc(CH[cur].getAttribute('data-title')) + '</b> · ' + (mn < 1 ? Math.round(mn * 60) + ' giây' : String(mn).replace('.', ',') + ' phút');
-    $('#prev').disabled = cur === 0; $('#next').textContent = cur === CH.length - 1 ? 'Về đầu ↺' : 'Tiếp ▶';
-    document.body.classList.remove('nav'); window.scrollTo({ top: 0 });
-    if (push !== false) history.replaceState(null, '', '#' + (cur + 1));
-    if (CH[cur].id === 'c1') animFunnel();
+  /* ---------- cảnh 4: một ngày vận hành, khách chảy qua 5 chặng ---------- */
+  function ops(el) {
+    const X = [180, 410, 640, 870, 1100];
+    const N = [['Tìm kiếm', 'DW1 · DW2', 'DW2', 'Phân tích'], ['Tiếp cận', 'DW3 · DW4', 'DW3', 'Nội dung'], ['Tư vấn', 'DW6 · DW5', 'DW5', 'Tư vấn'], ['Chuyển đổi', 'DW6', 'DW6', 'Điều phối'], ['Chăm sóc', 'DW8', 'DW8', 'Thư ký']];
+    const G = [['vanth2', 'duyệt đợt'], ['thuylt17', 'duyệt nội dung'], ['quyennt79', 'gọi khách'], ['thangcv', 'lên đơn'], ['locpt9', 'lắp đặt']];
+    let h = '<div class="clock" id="ck">07:00</div><div class="track"></div>';
+    N.forEach((n, i) => { h += '<div class="lane fade" style="left:' + X[i] + 'px"><b>' + n[0] + '</b><small>' + n[1] + '</small></div><div class="dw fade" style="left:' + X[i] + 'px;top:276px"><span><b>' + n[2] + '</b><small>' + n[3] + '</small></span></div>' +
+      '<div class="pp fade" style="left:' + X[i] + 'px;top:450px"><img src="' + img(G[i][0]) + '" alt=""></div><div class="pl fade" style="left:' + X[i] + 'px;top:488px">' + G[i][1] + '</div>'; });
+    h += '<div class="shield fade">DW7 giám sát cả 5 chặng · DW8 đồng bộ BTC 15 phút một lần</div><div class="hud"><div><b id="h1">0</b><span>việc AI</span></div><div><b id="h2">0</b><span>người quyết</span></div><div><b id="h3" style="color:#FB7185">0</b><span>DW7 chặn</span></div><div><b id="h4" style="color:#4ADE80">0</b><span>đơn</span></div></div><div class="mini-sim">mô phỏng nhịp một ngày theo cấu hình đang chạy</div><div id="pts"></div>';
+    el.innerHTML = h;
+    showAll(el, '.lane', 200, 250); showAll(el, '.dw', 500, 250); showAll(el, '.pp', 900, 250); showAll(el, '.pl', 900, 250); showAll(el, '.shield', 2500);
+    const PT = el.querySelector('#pts'), dws = [...el.querySelectorAll('.dw')];
+    const st = { ai: 0, hu: 0, bl: 0, od: 0 }, pts = [];
+    const MSG = [[6, 1, 'r', 'DW7 chặn ưu đãi chưa ban hành'], [12, 0, 'h', 'VanTh2 duyệt đợt 200 khách'], [19, 1, 'h', 'ThuyLt17 duyệt 8 mẫu tin'], [26, 2, 'h', 'Nhân viên gọi, DW5 gợi ý'], [33, 2, 'r', 'DW7 chặn lần gọi thứ ba'], [40, 3, 'c', 'DW6 gửi số lên BTC'], [46, 3, 'h', 'Lên đơn, DW6 xác minh'], [52, 4, 'c', 'DW8 đồng bộ, lắp đặt']];
+    const CT = [[0, 'Một ngày vận hành: khách đi qua <em>năm chặng</em>'], [14, 'Con người duyệt ở đầu luồng: <b>đợt khách và nội dung</b>'], [28, 'Nhân viên gọi, <em>DW5</em> gợi ý từng câu trả lời'], [42, 'Khách đồng ý: <em>DW6 gửi số lên BTC</em>, nhân viên lên đơn'], [52, '<em>DW8</em> đồng bộ kết quả, không cần báo cáo thủ công']];
+    let mi = 0, ci = 0, spawn = 0;
+    const t0 = performance.now();
+    function frame(now) {
+      const t = (now - t0) / 1000; if (t > 61) return;
+      const day = t / 60 * 14, hh = 7 + Math.floor(day), mm = Math.floor((day % 1) * 60);
+      el.querySelector('#ck').textContent = ('0' + Math.min(21, hh)).slice(-2) + ':' + ('0' + (hh >= 21 ? 0 : mm)).slice(-2);
+      while (ci < CT.length && CT[ci][0] <= t) cap(CT[ci++][1]);
+      while (mi < MSG.length && MSG[mi][0] <= t) {
+        const m = MSG[mi++], p = document.createElement('div'); p.className = 'pop ' + m[2]; p.style.left = X[m[1]] + 'px'; p.style.top = (m[2] === 'h' ? 412 : 226) + 'px'; p.textContent = m[3]; PT.appendChild(p); setTimeout(() => p.remove(), 4200);
+        if (m[2] === 'r') st.bl++; if (m[2] === 'h') st.hu++; if (m[1] === 3 && m[2] === 'h') st.od += 2;
+        const d = dws[m[1]]; d.classList.add('hot'); setTimeout(() => d.classList.remove('hot'), 900);
+      }
+      if (t > 3 && t < 56 && t - spawn > 0.35 && pts.length < 46) { spawn = t; const e = document.createElement('div'); e.className = 'pt'; PT.appendChild(e); pts.push({ e, x: 70, v: 140 + Math.random() * 90, y: 360 + (Math.random() - .5) * 26, wait: 0, fate: Math.random(), op: 1 }); }
+      for (let i = pts.length - 1; i >= 0; i--) {
+        const p = pts[i];
+        if (p.wait > 0) p.wait -= 1 / 60; else p.x += p.v / 60;
+        const g = X.findIndex(x => Math.abs(p.x - x) < 2.5);
+        if (g >= 0 && !p['g' + g]) { p['g' + g] = 1; st.ai++;
+          if (g <= 2 && Math.random() < .35) { p.wait = .7; p.e.className = 'pt h'; st.hu += g === 2 ? 1 : 0; setTimeout(() => { if (!p.dead && p.e.className === 'pt h') p.e.className = 'pt'; }, 700); }
+          if (g === 2 && p.fate < .2) { p.e.className = 'pt x'; p.dead = 1; }
+          if (g === 3 && p.fate > .84) { p.e.className = 'pt ok'; st.od++; } }
+        if (p.dead) { p.op -= .02; p.e.style.opacity = p.op; if (p.op <= 0) { p.e.remove(); pts.splice(i, 1); continue; } }
+        if (p.x > 1210) { p.e.remove(); pts.splice(i, 1); continue; }
+        p.e.style.left = p.x + 'px'; p.e.style.top = p.y + 'px';
+      }
+      el.querySelector('#h1').textContent = st.ai; el.querySelector('#h2').textContent = st.hu; el.querySelector('#h3').textContent = st.bl; el.querySelector('#h4').textContent = st.od;
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
   }
-  $('#chap').addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) go(+b.getAttribute('data-i')); });
-  $('#prev').addEventListener('click', function () { go(cur - 1); });
-  $('#next').addEventListener('click', function () { go(cur === CH.length - 1 ? 0 : cur + 1); });
-  $('#menu').addEventListener('click', function () { document.body.classList.toggle('nav'); });
-  addEventListener('keydown', function (e) { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') go(cur + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(cur - 1); });
+  function count(e, n, ms) { const t0 = performance.now(); const f = now => { const k = Math.min(1, (now - t0) / ms); e.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))).toLocaleString('vi-VN'); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
-  /* ---------- bấm giờ 10 phút ---------- */
-  var t0 = 0, run = false, iv = null, acc = 0;
-  function tick() { var s = Math.floor((acc + (run ? Date.now() - t0 : 0)) / 1000); $('#tClock').textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + s % 60).slice(-2); $('#tBar').style.width = Math.min(100, s / 480 * 100) + '%'; $('#tClock').style.color = s > 450 ? 'var(--r)' : s > 240 ? 'var(--ot)' : ''; }
-  $('#tGo').addEventListener('click', function () { if (run) { acc += Date.now() - t0; run = false; this.textContent = '▶ Tiếp tục'; } else { t0 = Date.now(); run = true; this.textContent = '❚❚ Dừng'; clearInterval(iv); iv = setInterval(tick, 500); } tick(); });
-  $('#tNote').addEventListener('click', function () { var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', on); this.textContent = 'Lời dẫn: ' + (on ? 'bật' : 'tắt'); $$('.say').forEach(function (x) { x.classList.toggle('hide', !on); }); });
-
-  /* ---------- 1. phễu, phân khúc (số tổng hợp từ trang Dữ liệu 02/12, không có dữ liệu cá nhân) ---------- */
-  var F = [['Tệp khách BTC', 'HNI.xlsx, 45 cột', 20083, 'linear-gradient(90deg,#38BDF8,#0EA5E9)'], ['Sau bộ lọc', 'loại 1.294 khách', 18789, 'linear-gradient(90deg,#818CF8,#6366F1)'], ['Đủ điều kiện bán', 'ít nhất 1 nghiệp vụ ≥ 40 điểm', 6403, 'linear-gradient(90deg,#A78BFA,#8B5CF6)'], ['Một đợt', 'DW2 chọn, người duyệt', 200, 'linear-gradient(90deg,#FDBA74,#F37021)']];
-  $('#funnel').innerHTML = F.map(function (f) { return '<div class="fl"><span class="lb">' + f[0] + '<small>' + f[1] + '</small></span><span class="bar"><i data-w="' + Math.max(1.2, f[2] / 20083 * 100) + '" style="background:' + f[3] + '"></i></span><span class="v">' + fmt(f[2]) + '</span></div>'; }).join('');
-  function animFunnel() { setTimeout(function () { $$('#funnel i').forEach(function (x) { x.style.width = x.getAttribute('data-w') + '%'; }); }, 80); }
-  $('#seg').innerHTML = [['Camera', 4995, '#2DD4BF'], ['Wi-Fi 7', 761, '#F37021'], ['FPT Play', 628, '#38BDF8'], ['Giữ chân', 19, '#A78BFA']].map(function (s) { return '<div class="sg" style="border-color:' + s[2] + '55"><b style="color:' + s[2] + '">' + fmt(s[1]) + '</b><span>' + s[0] + '</span></div>'; }).join('');
-
-  /* ---------- 2. đội ngũ ---------- */
-  var LV = { 1: ['lv1', 'Mức 1 · Tự động hoàn toàn'], 2: ['lv2', 'Mức 2 · Tự động, con người duyệt'], 3: ['lv3', 'Mức 3 · Gợi ý, con người quyết định'], 4: ['lv4', 'Mức 4 · Con người thực hiện'] };
-  var DW = [
-    { id: 'DW1', n: 'Dữ liệu số', r: 'Làm sạch, sàng lọc, loại trùng, tra cứu số liên hệ Cus360', lv: 1, o: 'vanth2', on: 'VanTh2', data: 'Tệp HNI 45 cột, lead ngoài, Google Sheet', kb: 'Từ điển dữ liệu BTC, file bộ lọc DW1,2', tool: 'Đọc .xlsx/.csv, cus360/data-ai', out: 'Hồ sơ ẩn danh đủ điều kiện → DW2' },
-    { id: 'DW2', n: 'Phân tích số', r: 'Chấm điểm 4 nghiệp vụ, phân tích sâu từng khách, đề xuất đợt', lv: 2, o: 'vanth2', on: 'VanTh2', data: 'Hồ sơ ẩn danh', kb: 'Luật chấm điểm, Kho tri thức sản phẩm', tool: 'LLM nội bộ BTC (suy luận sâu)', out: 'Đề xuất đợt 200 khách để VanTh2 duyệt, sau đó chuyển DW1, DW3' },
-    { id: 'DW3', n: 'Nội dung số', r: 'Soạn mẫu tin Zalo, bài Fanpage và tin nhắn riêng từng khách', lv: 2, o: 'thuylt17', on: 'ThuyLt17', data: 'Kết quả DW2, phân khúc', kb: 'Kho tri thức, tổng đài chuẩn, luật DW7', tool: 'LLM nội bộ BTC', out: 'Mẫu chờ ThuyLt17 duyệt → DW4' },
-    { id: 'DW4', n: 'Tiếp cận số', r: 'Chạy chiến dịch Zalo luân phiên trang, đăng Fanpage, đọc bình luận', lv: 1, o: 'thuylt17', on: 'ThuyLt17', data: 'Mẫu đã duyệt, danh sách khách có số', kb: 'Giới hạn 40 tin/page/ngày, 2 lần/khách/ngày', tool: 'SOP campaigns, fb/posts', out: 'Khách đã nhận tin, đã xem → DW6' },
-    { id: 'DW5', n: 'Tư vấn số', r: 'Soạn kịch bản gọi, gợi ý câu trả lời theo câu hỏi của khách', lv: 3, o: 'quyennt79', on: 'Nhân viên được giao', data: 'Hồ sơ ẩn danh, câu khách nói (che số)', kb: 'Kho tri thức, xử lý từ chối', tool: 'LLM nội bộ BTC (suy luận sâu)', out: 'Gợi ý cho nhân viên; nhân viên quyết định lời nói' },
-    { id: 'DW6', n: 'Điều phối số', r: 'Phân bổ khách, theo dõi thời hạn, gửi số lên BTC, xác minh đơn', lv: 1, o: 'tienlv2', on: 'TienLv2', data: 'Khối lượng việc từng nhân viên, kết quả cuộc gọi', kb: 'Lô 6 khách (4 tệp BTC, 2 lead ngoài), thời hạn xử lý, chính sách gửi số', tool: 'team/submissions, order-detail, SMTP', out: 'Lead BTC, đơn đã xác minh → DW8' },
-    { id: 'DW7', n: 'Kiểm soát số', r: 'Chặn vi phạm, che thông tin cá nhân, chống làm phiền, kiểm soát credit', lv: 1, o: 'tienlv2', on: 'TienLv2', ctl: 1, data: 'Mọi câu AI viết, mọi lượt gọi', kb: '9 nhóm luật, Guideline IV.3', tool: 'Kiểm tra trước khi ra ngoài, công tắc DỪNG', out: 'Chặn, cho viết lại 1 lần, chuyển người' },
-    { id: 'DW8', n: 'Thư ký số', r: 'Đồng bộ BTC, lập phễu, bảng điểm và nhật ký minh chứng', lv: 1, o: 'tienlv2', on: 'TienLv2', ctl: 1, data: 'Kết quả BTC, log mọi DW', kb: 'Công thức chấm điểm Guideline', tool: 'Đồng bộ kết quả 15 phút, tra cứu đơn 30 phút một lần', out: 'Bảng điểm và nhật ký minh chứng theo mã khách' }
-  ];
-  function team() { $('#team').innerHTML = DW.map(function (d, i) { return '<button class="dw' + (d.ctl ? ' ctl' : '') + (i === selDw ? ' on' : '') + '" type="button" data-d="' + i + '"><span class="hd"><span class="av">' + d.id + '</span><span><b>' + d.n + '</b><br><span class="r">' + esc(d.r) + '</span></span></span><span class="lvb ' + LV[d.lv][0] + '">' + LV[d.lv][1] + '</span><span class="own"><img src="assets_v4/team/' + d.o + '.jpg" alt="" width="20" height="20" loading="lazy">' + esc(d.on) + ' chịu trách nhiệm</span></button>'; }).join(''); }
-  var selDw = 1;
-  function det() { var d = DW[selDw]; $('#det').innerHTML = '<h3>' + d.id + ' · ' + d.n + ' <span class="lvb ' + LV[d.lv][0] + '" style="font-size:11px">' + LV[d.lv][1] + '</span></h3><div class="grid"><div><h4>Dữ liệu</h4><div class="small">' + esc(d.data) + '</div></div><div><h4>Tri thức</h4><div class="small">' + esc(d.kb) + '</div></div><div><h4>Công cụ</h4><div class="small">' + esc(d.tool) + '</div></div><div><h4>Bàn giao</h4><div class="small">' + esc(d.out) + '</div></div></div>'; }
-  team(); det();
-  $('#team').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) { selDw = +b.getAttribute('data-d'); team(); det(); } });
-  var TASK = [
-    ['Sàng lọc khách đủ điều kiện', 'Lọc thủ công trên Excel', 'DW1 tự động lọc theo bộ tiêu chí của đội', '<span class="chip t">Loại bỏ thao tác thủ công</span>'],
-    ['Chọn khách và sản phẩm', 'Theo kinh nghiệm cá nhân', 'DW2 chấm điểm và phân tích sâu bằng AI; VanTh2 duyệt đợt', '<span class="chip v">Tự động, có người duyệt</span>'],
-    ['Soạn tin Zalo, bài Fanpage', '6 phút mỗi tin', 'DW3 soạn, DW7 kiểm tra, ThuyLt17 duyệt mẫu', '<span class="chip v">Tự động, có người duyệt</span>'],
-    ['Kiểm soát tần suất tiếp cận', 'Không kiểm soát được', 'DW7 tự đếm số lần liên hệ, chặn khi vượt giới hạn', '<span class="chip t">Loại bỏ thao tác thủ công</span>'],
-    ['Phân bổ khách, nhắc hạn xử lý', 'Trưởng nhóm phân công thủ công', 'DW6 giao lô, theo dõi thời hạn, giao lại khi quá hạn', '<span class="chip v">Tự động hoàn toàn</span>'],
-    ['Tư vấn qua điện thoại', 'Nhân viên tự chuẩn bị 5 phút mỗi khách', 'Nhân viên gọi; DW5 soạn sẵn kịch bản và gợi ý khi khách hỏi', '<span class="chip o">Con người đảm nhận</span>'],
-    ['Lên đơn hàng', 'Nhân viên kinh doanh', 'Nhân viên lên đơn trên SOP/AM; DW6 tra cứu BTC để xác minh', '<span class="chip o">Con người đảm nhận</span>'],
-    ['Báo cáo cuối ngày', '60 phút mỗi ngày', 'DW8 đồng bộ BTC 15 phút một lần, tự lập bảng điểm và nhật ký', '<span class="chip t">Loại bỏ thao tác thủ công</span>']
-  ];
-  $('#tasks').innerHTML = TASK.map(function (r) { return '<tr><td><b>' + r[0] + '</b></td><td class="mut">' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>'; }).join('');
-
-  /* ---------- 3. mô phỏng một ngày ---------- */
-  var LN = [
-    { k: 'Tìm kiếm', d: 'DW1 · DW2', who: ['VanTh2 duyệt đợt'], gate: 'Đợt chờ duyệt', do: 'DW1 lọc tệp và lead ngoài, DW2 chấm điểm, phân tích sâu, đề xuất đợt 200 khách; DW1 lấy số Cus360 sau khi VanTh2 duyệt.', ctl: 'Khách khiếu nại, CSAT 1–2 bị loại trước; LLM chỉ nhận hồ sơ ẩn danh.', hub: 'du-lieu' },
-    { k: 'Tiếp cận', d: 'DW3 · DW4', who: ['ThuyLt17 duyệt mẫu'], gate: 'Mẫu chờ duyệt', do: 'DW3 soạn mẫu và tin riêng; ThuyLt17 duyệt; DW4 gửi Zalo qua page đến lượt, đăng Fanpage, đọc bình luận.', ctl: 'DW7 chặn ưu đãi chưa xác nhận, số tổng đài sai, nhắc nhà mạng khác; 40 tin/page/ngày.', hub: 'chien-dich' },
-    { k: 'Tư vấn', d: 'DW6 · DW5', who: ['Nhân viên gọi'], gate: 'Khách chờ gọi', do: 'DW6 giao lô 6 khách, ưu tiên khách đã xem tin Zalo; DW5 soạn sẵn kịch bản và gợi ý câu trả lời khi khách đặt câu hỏi.', ctl: 'Tối đa 2 lần liên hệ/khách/ngày, cách 60 phút; từ chối thì dừng.', hub: 'ban-chot' },
-    { k: 'Chuyển đổi', d: 'DW6', who: ['Nhân viên lên đơn'], gate: 'Đơn chờ nhập mã', do: 'Khi khách quan tâm hoặc đồng ý, DW6 gửi số lên BTC (mỗi số một lần); nhân viên lên đơn và nhập mã; DW6 tra cứu BTC để xác minh.', ctl: 'Chỉ gửi số khách đã quan tâm để giữ tỷ lệ chuyển đổi; đơn lead ngoài không tính tệp BTC.', hub: 'pipeline' },
-    { k: 'Chăm sóc', d: 'DW8 · DW5', who: ['Kỹ thuật lắp đặt', 'Chăm sóc khách hàng'], gate: 'Phản ánh chuyển CSKH', do: 'DW8 đồng bộ kết quả, tra đơn tới Lên tiền, Lắp đặt, Kích hoạt; DW5 gợi ý trả lời bình luận, khách cũ; khiếu nại chuyển DVKH.', ctl: 'Ghi nguyên văn trạng thái BTC, không tự suy luận; log theo mã khách.', hub: 'pipeline' }
-  ];
-  var sim, simT = null, simLp = 0;
-  function simReset() {
-    clearInterval(simT); simT = null; $('#sPlay').textContent = '▶ Chạy một ngày';
-    sim = { m: 0, c: [0, 0, 0, 0, 0], q: [0, 0, 0, 0, 0], ai: 0, hu: 0, blk: 0, cr: 0, lead: 0, ord: 0, dots: [[], [], [], [], []] };
-    $('#log').innerHTML = ''; renderSim(); lp(simLp);
+  /* ---------- trình phát ---------- */
+  let cur = -1, playing = false, sceneT0 = 0, ended = false;
+  $('#bar').innerHTML = '<i id="bi"></i>' + S.slice(1).map((s, i) => '<s style="left:' + (S.slice(0, i + 1).reduce((a, x) => a + x.d, 0) / TOTAL * 100) + '%"></s>').join('');
+  const fmt = s => Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2);
+  function clear() { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); }
+  function scene(i) {
+    clear(); cur = i; ended = false; SC.innerHTML = ''; CAP.classList.remove('on');
+    const el = document.createElement('div'); el.className = 'scn'; SC.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+    S[i].run(el); sceneT0 = performance.now();
   }
-  function renderSim() {
-    var hh = 7 + Math.floor(sim.m / 60), mm = sim.m % 60; $('#sClock').textContent = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
-    $('#lanes').innerHTML = LN.map(function (l, i) {
-      return '<button class="lane' + (i === simLp ? ' on' : '') + '" type="button" data-l="' + i + '"><span class="ln">CHẶNG ' + (i + 1) + ' · ' + l.d + '</span><b>' + l.k + '</b><span class="cnt">' + fmt(sim.c[i]) + ' <small>việc</small></span><span class="dots">' + sim.dots[i].slice(-60).map(function (x) { return '<i class="' + x + '"></i>'; }).join('') + '</span><span class="who">' + l.who.map(function (w) { return '<span class="chip o">' + w + '</span>'; }).join('') + '</span><span class="gateq">' + l.gate + ': ' + sim.q[i] + '</span></button>';
-    }).join('');
-    $('#gauges').innerHTML = [['Việc AI làm', sim.ai, 'var(--vt)'], ['Quyết định của người', sim.hu, 'var(--ot)'], ['DW7 chặn trước', sim.blk, 'var(--r)'], ['Lead gửi BTC · đơn', sim.lead + ' · ' + sim.ord, 'var(--gr)'], ['Credit dùng (ước tính)', '$' + sim.cr.toFixed(2), 'var(--g)']].map(function (g) { return '<div class="ga"><div class="row"><span>' + g[0] + '</span></div><b style="color:' + g[2] + '">' + g[1] + '</b></div>'; }).join('');
+  function loop() {
+    if (!playing) return;
+    const e = (performance.now() - sceneT0) / 1000, done = S.slice(0, cur).reduce((a, s) => a + s.d, 0) + Math.min(e, S[cur].d);
+    $('#bi').style.width = (done / TOTAL * 100) + '%'; $('#tm').textContent = fmt(done) + ' / ' + fmt(TOTAL);
+    if (e >= S[cur].d) { if (cur < S.length - 1) scene(cur + 1); else { playing = false; ended = true; $('#pp').textContent = '↺'; return; } }
+    requestAnimationFrame(loop);
   }
-  function logLine(cls, who, txt) { var L = $('#log'), hh = 7 + Math.floor(sim.m / 60), mm = sim.m % 60; L.insertAdjacentHTML('afterbegin', '<div><span class="t">' + ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2) + '</span> <span class="' + cls + '">' + who + '</span> ' + txt + '</div>'); while (L.children.length > 12) L.removeChild(L.lastChild); }
-  /* kịch bản nhịp ngày (mô phỏng theo cấu hình thật) */
-  var EV = [
-    [0, function () { add(0, 'a', 200); sim.cr += 0.5; logLine('a', 'DW2', 'mở đợt 200 khách, phân tích sâu từng khách (LLM, kho tri thức)'); sim.q[0] = 1; }],
-    [25, function () { sim.q[0] = 0; add(0, 'h', 1); logLine('h', 'VanTh2', 'duyệt đợt Đ-12'); add(0, 'a', 170); logLine('a', 'DW1', 'Cus360 trả số cho 170/200 khách'); }],
-    [35, function () { add(1, 'a', 8); sim.cr += 0.06; logLine('a', 'DW3', 'soạn 8 mẫu theo phân khúc + tin riêng'); sim.q[1] = 8; }],
-    [42, function () { add(1, 'x', 1); sim.blk++; logLine('x', 'DW7', 'chặn "tặng 1 tháng cước" (ưu đãi chưa xác nhận) → DW3 viết lại'); }],
-    [55, function () { sim.q[1] = 0; add(1, 'h', 1); logLine('h', 'ThuyLt17', 'duyệt 8 mẫu'); }],
-    [65, function () { add(1, 'a', 160); logLine('a', 'DW4', 'gửi Zalo 160 khách qua 4 page (≤ 40 tin/page/ngày)'); }],
-    [120, function () { add(2, 'a', 36); sim.cr += 0.4; sim.q[2] = 36; logLine('a', 'DW6', 'giao lô 6 khách cho 6 nhân viên, ưu tiên khách đã xem Zalo; DW5 soạn sẵn kịch bản'); }],
-    [150, function () { add(2, 'h', 14); sim.q[2] = 22; logLine('h', 'Kinh doanh', '14 cuộc gọi; DW5 gợi ý trả lời 9 lần'); sim.cr += 0.12; }],
-    [170, function () { add(2, 'x', 1); sim.blk++; logLine('x', 'DW7', 'chặn lần gọi thứ 3 trong ngày cho 1 khách (chống spam)'); }],
-    [200, function () { add(3, 'a', 4); sim.lead += 4; sim.q[3] = 2; logLine('c', 'DW6', 'gửi 4 số lên BTC (khách quan tâm, đồng ý) → checking → lead'); }],
-    [240, function () { add(3, 'h', 2); sim.ord += 2; sim.q[3] = 0; logLine('h', 'Kinh doanh', 'lên 2 đơn trên SOP, nhập mã; DW6 tra BTC: hợp lệ, thuộc tệp BTC'); }],
-    [300, function () { add(4, 'a', 6); logLine('c', 'DW8', 'đồng bộ BTC (15 phút/lần): lead xác thực, trạng thái đơn'); }],
-    [420, function () { add(2, 'h', 18); add(2, 'a', 24); sim.cr += 0.35; sim.q[2] = 12; logLine('h', 'Kinh doanh', 'ca chiều 18 cuộc gọi; DW6 giao thêm lô khi gọi xong'); }],
-    [480, function () { add(3, 'a', 3); sim.lead += 3; add(3, 'h', 1); sim.ord += 1; logLine('c', 'DW6', 'gửi 3 số, 1 đơn mới đã xác minh'); }],
-    [540, function () { add(4, 'h', 1); sim.q[4] = 1; logLine('h', 'CSKH', 'tiếp nhận 1 khách phản ánh do DW5 nhận diện, dừng chào bán'); }],
-    [600, function () { add(4, 'a', 12); add(4, 'h', 1); logLine('h', 'Kỹ thuật', 'lắp đặt đơn hôm qua; DW8 ghi Lắp đặt'); }],
-    [700, function () { add(4, 'a', 1); sim.q[4] = 0; logLine('c', 'DW8', 'chốt ngày: phễu, credit, bảng điểm, nhật ký minh chứng, không cần báo cáo thủ công'); }]
-  ];
-  function add(i, cls, n) { sim.c[i] += n; for (var k = 0; k < Math.min(n, 30); k++) sim.dots[i].push(cls); if (cls === 'a') sim.ai += n; if (cls === 'h') sim.hu += n; }
-  var evI = 0;
-  function simStep() { sim.m += 10; while (evI < EV.length && EV[evI][0] <= sim.m) { EV[evI][1](); evI++; } renderSim(); if (sim.m >= 840) { clearInterval(simT); simT = null; $('#sPlay').textContent = '↺ Chạy lại'; } }
-  $('#sPlay').addEventListener('click', function () { if (simT) { clearInterval(simT); simT = null; this.textContent = '▶ Chạy tiếp'; return; } if (sim.m >= 840) { simReset(); evI = 0; } this.textContent = '❚❚ Dừng'; simT = setInterval(simStep, 450); });
-  $('#sReset').addEventListener('click', function () { evI = 0; simReset(); });
-  function lp(i) { simLp = i; var l = LN[i]; $('#lp').innerHTML = '<h3>Chặng ' + (i + 1) + ' · ' + l.k + ' <span class="chip v">' + l.d + '</span> ' + l.who.map(function (w) { return '<span class="chip o">' + w + '</span>'; }).join(' ') + '</h3><div class="grid g2"><div><div class="small mut" style="font-weight:700;letter-spacing:.06em">VIỆC</div><div class="small">' + esc(l.do) + '</div></div><div><div class="small mut" style="font-weight:700;letter-spacing:.06em">DW7 KIỂM SOÁT</div><div class="small">' + esc(l.ctl) + '</div></div></div><div style="margin-top:10px"><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#' + l.hub + '">Mở màn hình này trong Hub ↗</a></div>'; $$('.lane').forEach(function (x, k) { x.classList.toggle('on', k === i); }); }
-  $('#lanes').addEventListener('click', function (e) { var b = e.target.closest('[data-l]'); if (b) lp(+b.getAttribute('data-l')); });
-  simReset();
-
-  /* ---------- 4. kịch bản demo ---------- */
-  var ST = [
-    ['0:00', 'Trung tâm điều hành', 'Toàn cảnh phễu, 8 Digital Worker đang làm việc và các việc cần người xử lý', 'tong-quan'],
-    ['0:15', 'Bàn chốt đơn', 'Lô khách của nhân viên, kịch bản DW5 soạn sẵn, gợi ý trả lời theo câu hỏi của khách', 'ban-chot'],
-    ['0:35', 'Pipeline toàn trình', 'Hành trình của từng khách từ khi có số đến khi lắp đặt, kèm lịch sử xử lý', 'pipeline'],
-    ['0:50', 'Bảng điểm BTC', 'Điểm tính theo đúng công thức của BTC, bậc credit đồng bộ với cổng thi', 'bang-diem']
-  ];
-  $('#steps').innerHTML = ST.map(function (s) { return '<div class="st"><div><span class="tm">' + s[0] + '</span><b>' + s[1] + '</b><span>' + s[2] + '</span></div><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#' + s[3] + '">Mở ↗</a></div>'; }).join('');
-
-  /* ---------- 5. kết quả ---------- */
-  var has = function (k) { return KQ[k] != null && KQ[k] !== '' && KQ[k] !== '–'; };
-  $('#kq').innerHTML = [['lead', 'Lead hợp lệ', 'o'], ['don', 'Đơn chốt', 'o'], ['cr', 'Chuyển đổi lead → đơn', 't'], ['doanhThu', 'Doanh thu', 't'], ['credit', 'Credit đã dùng', 'v'], ['creditDon', 'Credit mỗi đơn', 'v'], ['donBTC', 'Đơn từ tệp BTC (+1,5)', 'g'], ['hang', 'Xếp hạng Hiệu quả AI thực chiến', 'g']].map(function (k) { return '<div class="card kpi ' + k[2] + '"><b>' + esc(has(k[0]) ? KQ[k[0]] : '–') + '</b><span>' + k[1] + '</span></div>'; }).join('');
-  $('#s1').textContent = has('diemKD') ? KQ.diemKD : '–'; $('#s2').textContent = has('diemCredit') ? KQ.diemCredit : '–'; $('#s3').textContent = has('diemTT') ? KQ.diemTT : '–';
-  var crN = parseFloat(String(KQ.credit).replace(/[^0-9.,]/g, '').replace(',', '.')); if (isFinite(crN)) { var tier = crN >= 10 ? 3 : crN >= 5 ? 2 : crN >= 2 ? 1 : 0; $$('#tier div')[tier].classList.add('on'); }
-  $('#kqLede').textContent = has('lead') ? 'Số liệu theo hệ thống BTC' + (KQ.moc ? ' lúc ' + KQ.moc : '') + (has('diem') ? '; điểm Hiệu quả AI thực chiến ' + KQ.diem : '') + '.' : 'Số liệu chốt theo hệ thống của BTC lúc 10:00 ngày 03/12. Bảng xếp hạng được BTC cập nhật trực tiếp trên cổng thi.';
-
-  /* ---------- 6. rủi ro ---------- */
-  var RK = [
-    ['Nội dung sai, nêu giá hoặc ưu đãi chưa ban hành', 'DW7 kiểm tra trước khi gửi', 'Chặn và cho Digital Worker sửa một lần', 'Vẫn chưa đạt: ThuyLt17 chỉnh sửa'],
-    ['Gợi ý nhắc đến sản phẩm của nhà mạng khác', 'DW7 kiểm tra nội dung', 'Viết lại, không hiển thị bản sai cho nhân viên', 'Nhân viên trả lời theo Kho tri thức'],
-    ['Thiếu dữ liệu: không có số liên hệ', 'DW1 khi tra cứu Cus360', 'Loại khách khỏi danh sách gọi, ghi rõ trong đợt', 'VanTh2 rà soát đợt'],
-    ['LLM lỗi hoặc quá thời gian phản hồi', 'DW7 theo dõi từng lượt gọi', 'Thử lại một lần; không tự gửi lại Zalo để tránh trùng', 'Chuyển vào danh sách Việc cần người xử lý'],
-    ['Khách phản ánh, không hài lòng', 'DW5 nhận diện ý định', 'Dừng chào bán và dừng nhắn tin', 'ThuyLt17 (CSKH) tiếp nhận'],
-    ['Tiếp cận vượt giới hạn', 'DW7 đếm theo mã khách', 'Chặn lần thứ ba trong ngày hoặc lần cách dưới 60 phút', 'Không cho phép ghi đè'],
-    ['Credit vượt kế hoạch', 'DW7 đo chi phí từng lượt', 'Cảnh báo ở mức 80%, tự ngắt khi chạm trần', 'TienLv2 quyết định nâng trần hoặc dừng'],
-    ['API của BTC lỗi hoặc lệch số liệu', 'DW8 khi đồng bộ', 'Báo đúng mã lỗi, không tự suy đoán trạng thái', 'TienLv2 đối chiếu với cổng thi']
-  ];
-  $('#risks').innerHTML = RK.map(function (r) { return '<tr><td>' + r[0] + '</td><td><span class="chip v">' + r[1] + '</span></td><td>' + r[2] + '</td><td><span class="chip o">' + r[3] + '</span></td></tr>'; }).join('') + '<tr><td>Trách nhiệm cuối cùng</td><td colspan="3"><b>TienLv2 (Chỉ huy)</b>. Mỗi Digital Worker có một người phụ trách; AI không tự gửi tin ra ngoài, không tự lên đơn và không tự nâng trần chi phí.</td></tr>';
-
-  var h = parseInt(location.hash.slice(1), 10); go(h >= 1 && h <= CH.length ? h - 1 : 0, false);
-})();
+  function start(i) { $('#start').style.display = 'none'; scene(i); playing = true; $('#pp').textContent = '❚❚'; requestAnimationFrame(loop); }
+  function toggle() { if (playing) { playing = false; clear(); $('#pp').textContent = '▶'; } else start(cur < 0 || ended ? 0 : cur); }
+  $('#go').addEventListener('click', () => start(0));
+  $('#pp').addEventListener('click', toggle);
+  $('#bn').addEventListener('click', () => start(Math.min(S.length - 1, cur + 1)));
+  $('#bp').addEventListener('click', () => start(Math.max(0, cur - 1)));
+  $('#bar').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(), s = (e.clientX - r.left) / r.width * TOTAL; let a = 0, i = 0; while (i < S.length - 1 && a + S[i].d < s) { a += S[i].d; i++; } start(i); });
+  $('#fs').addEventListener('click', () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} });
+  addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if ($('#start').style.display !== 'none') start(0); else toggle(); } if (e.key === 'ArrowRight') $('#bn').click(); if (e.key === 'ArrowLeft') $('#bp').click(); if (e.key === 'f') $('#fs').click(); });
+  $('#tm').textContent = '0:00 / ' + fmt(TOTAL);
+  if (/[?&#]play\b/.test(location.href)) start(0);
+}
 </script>
 </body>
 </html>
