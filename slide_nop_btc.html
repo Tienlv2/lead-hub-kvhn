@@ -167,6 +167,23 @@ b.m{font-size:22px;color:#fff}
 .st-proof{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.4);border-radius:14px;padding:12px 14px}.st-proof b{color:#86EFAC;font-size:16px;margin-right:6px}.st-proof span{font-size:15px;color:#fff;background:rgba(255,255,255,.07);border-radius:999px;padding:4px 12px}
 .st-kpi b{font-size:44px}.st-kpi em span{display:inline}
 .st-proof2 div{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:10px 16px;background:rgba(255,255,255,.04)}.st-proof2 b{font-size:28px;color:#86EFAC;white-space:nowrap}.st-proof2 span{font-size:15px;color:var(--ink2)}
+.cmp2{display:grid;grid-template-columns:1fr 170px 1fr;align-items:stretch;gap:0}
+.cp{border-radius:22px;padding:22px 26px;display:flex;flex-direction:column;gap:4px}
+.cp.a{background:linear-gradient(160deg,rgba(59,130,246,.18),rgba(255,255,255,.03));border:1px solid rgba(147,197,253,.35);opacity:.9}
+.cp.b{background:linear-gradient(160deg,rgba(243,112,33,.28),rgba(219,39,119,.12));border:1px solid rgba(253,186,116,.6);box-shadow:0 20px 60px -20px #F97316}
+.cp-tag{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#93C5FD}.cp.b .cp-tag{color:#FDBA74}
+.cp-big{font-size:46px;font-weight:800;letter-spacing:-.02em;color:#fff;line-height:1.1;margin-top:6px}
+.cp.b .cp-big{background:linear-gradient(90deg,#FDBA74,#F472B6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cp-sub{font-size:17px;color:var(--ink2);margin-bottom:10px}
+.cp ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cp li{font-size:17px;color:#E2E8F0;display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:baseline;border-top:1px solid rgba(255,255,255,.08);padding-top:8px}
+.cp li em{font-style:normal;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cp-mid{position:relative;display:flex;align-items:center;justify-content:center}
+.cp-mid i{position:absolute;left:8px;right:8px;top:50%;height:4px;border-radius:2px;background:linear-gradient(90deg,#60A5FA,#F97316);box-shadow:0 0 18px #F97316;z-index:0}
+.cp-mid i::after{content:"";position:absolute;right:-4px;top:-8px;border:10px solid transparent;border-left-color:#F97316}
+.cp-q{position:relative;z-index:1;text-align:center;font-size:15px;line-height:1.35;color:#fff;background:#0B1026;border:2px solid #F97316;border-radius:16px;padding:10px 10px;box-shadow:0 0 30px -6px #F97316}.cp-q b{color:#FDBA74}
+.cp-same{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}.cp-same span{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cp-same b{font-size:16px;color:#A5F3FC;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.4);border-radius:999px;padding:6px 14px}
 </style>
 </head>
 <body>
@@ -176,6 +193,30 @@ b.m{font-size:22px;color:#fff}
   <h1>Biệt đội <span class="hl">Nhân sự số</span><br>Thăng Long</h1>
   <p>8 Digital Worker cùng 8 người, bán chéo, bán thêm và giữ chân khách hàng hiện hữu.</p>
   <div class="dws"><span data-dw="DW1">DW1</span><span data-dw="DW2">DW2</span><span data-dw="DW3">DW3</span><span data-dw="DW4">DW4</span><span data-dw="DW5">DW5</span><span data-dw="DW6">DW6</span><span data-dw="DW7">DW7</span><span data-dw="DW8">DW8</span></div>
+</section>
+
+<section class="s">
+  <div class="k"><i>00</i> Hành trình của đội</div>
+  <h2 style="max-width:none;text-wrap:nowrap">Chặng 2 mang <span class="hl">khách mới</span> về. Chặng 3 <span class="hl o">chăm khách đã có</span></h2>
+  <div class="body st-c" style="gap:18px">
+    <div class="cmp2">
+      <div class="cp a">
+        <div class="cp-tag">Chặng 2 · Bán hàng toàn trình</div>
+        <b class="cp-big">Lead mới</b>
+        <span class="cp-sub">từ quảng cáo online</span>
+        <ul><li><em>Nỗi đau</em>70 sale chi trên 500k cho mỗi INT</li><li><em>Đội AI</em>7 agent điều phối lead</li><li><em>Kết quả</em>Kéo chi phí/INT về nhóm hiệu quả</li></ul>
+      </div>
+      <div class="cp-mid"><span class="cp-q">Còn khách<br><b>đã ở với FPT</b><br>thì sao?</span><i></i></div>
+      <div class="cp b">
+        <div class="cp-tag">Chặng 3 · Chung kết</div>
+        <b class="cp-big">Khách hiện hữu</b>
+        <span class="cp-sub">20.000 khách trong tệp BTC</span>
+        <ul><li><em>Nỗi đau</em>2/3 sẵn Wi-Fi 7, chưa ai chào</li><li><em>Đội AI</em>8 Digital Worker + 8 người, 5 phòng</li><li><em>Kết quả</em>Chạy thật: $10,50 · 15.143 lượt AI</li></ul>
+      </div>
+    </div>
+    <div class="cp-same"><span>Giữ nguyên từ chặng 2</span><b>1 khách · 1 mã · 1 lịch sử</b><b>AI làm việc lặp lại, người quyết định</b><b>Mọi bước có log</b></div>
+  </div>
+  <div class="foot"><span>Một nền tảng Thăng Long Hub: chặng 2 lo khách mới, chặng 3 lo khách đang có</span><span>1/8</span></div>
 </section>
 
 <section class="s">
@@ -194,14 +235,14 @@ b.m{font-size:22px;color:#fff}
       <div>❓ Mỗi đơn tốn bao nhiêu: <b>không ai biết</b></div>
     </div>
   </div>
-  <div class="foot"><span>Mẫu 60 khách BTC: 40 sẵn hạ tầng Wi-Fi 7, 28 rớt phiên. Câu chuyện minh họa. 50 giờ, 400 ngày công (50 cuộc/người/ngày) là ước tính của đội.</span><span>1/7</span></div>
+  <div class="foot"><span>Mẫu 60 khách BTC: 40 sẵn hạ tầng Wi-Fi 7, 28 rớt phiên. Câu chuyện minh họa. 50 giờ, 400 ngày công (50 cuộc/người/ngày) là ước tính của đội.</span><span>2/8</span></div>
 </section>
 
 <section class="s">
   <div class="k"><i>02</i> Bước ngoặt <b class="qt">Trả lời câu 2</b></div>
   <h2>Một phòng ban mới: <span class="hl">8 Digital Worker</span> làm cùng 8 người</h2>
   <div class="body"><div id="dvmap" class="dvbox"></div></div>
-  <div class="foot"><span>Mỗi Digital Worker một việc, một người chịu trách nhiệm</span><span>2/7</span></div>
+  <div class="foot"><span>Mỗi Digital Worker một việc, một người chịu trách nhiệm</span><span>3/8</span></div>
 </section>
 
 <section class="s">
@@ -213,7 +254,7 @@ b.m{font-size:22px;color:#fff}
     <p class="st-q">Agent dừng ở khâu <b>giới thiệu</b>. Con người <b>chốt đơn</b> và chịu trách nhiệm.</p>
     <div class="st-proof"><b>Đã chạy thật trong giờ thi</b><span>13.933 khách AI chọn</span><span>78 lượt gọi Cus360</span><span>9 chiến dịch Zalo</span><span>11 bài Fanpage</span><span>34 số gửi BTC</span><span>43 việc chuyển người xử lý</span></div>
   </div>
-  <div class="foot"><span>Xem 15 bước chạy thật: hanh_trinh_4.html</span><span>3/7</span></div>
+  <div class="foot"><span>Xem 15 bước chạy thật: hanh_trinh_4.html</span><span>4/8</span></div>
 </section>
 
 <section class="s">
@@ -233,14 +274,14 @@ b.m{font-size:22px;color:#fff}
     </div>
     <div class="g g3 st-proof2"><div><b>7</b><span>lần DW7 chặn trước khi gửi khách</span></div><div><b>5.000</b><span>dòng log minh chứng theo mã khách</span></div><div><b><span data-k="lead">–</span> · <span data-k="don">–</span></b><span>lead hợp lệ · đơn chốt (chốt 10:00)</span></div></div>
   </div>
-  <div class="foot"><span>Credit, lượt, token: cổng BTC. Khách chọn, chặn, log: Hub v4 đến 04:30 03/12. Giờ công theo định mức Hub (90 phút/1.000 dòng, 6 phút/tin, 85.000 đ/giờ); ≈ 26.000 đ/USD.</span><span>4/7</span></div>
+  <div class="foot"><span>Credit, lượt, token: cổng BTC. Khách chọn, chặn, log: Hub v4 đến 04:30 03/12. Giờ công theo định mức Hub (90 phút/1.000 dòng, 6 phút/tin, 85.000 đ/giờ); ≈ 26.000 đ/USD.</span><span>5/8</span></div>
 </section>
 
 <section class="s">
   <div class="k"><i>05</i> Khi AI sai <b class="qt">Trả lời câu 4</b></div>
   <h2>Chặn trước, phát hiện, cô lập, sửa: <span class="hl">người chịu trách nhiệm cuối</span></h2>
   <div class="body"><div id="svGov" class="svbox"></div></div>
-  <div class="foot"><span>DW7 chặn trước khi gửi · trần credit tự ngắt · Chỉ huy chịu trách nhiệm cuối</span><span>5/7</span></div>
+  <div class="foot"><span>DW7 chặn trước khi gửi · trần credit tự ngắt · Chỉ huy chịu trách nhiệm cuối</span><span>6/8</span></div>
 </section>
 
 <section class="s">
@@ -254,7 +295,7 @@ b.m{font-size:22px;color:#fff}
     </div>
     <div class="st-road"><div><b>Chung kết</b><span>Hà Nội · tệp BTC</span></div><i></i><div><b>Tháng 1</b><span>9 chi nhánh KVHN</span></div><i></i><div><b>Quý 1</b><span>7 vùng toàn quốc</span></div></div>
   </div>
-  <div class="foot"><span>Nhân 9 lần số đo chung kết ($10,50 và 364 giờ công/chi nhánh). Chấm điểm khách không tốn credit nên tệp lớn không làm tăng chi phí AI.</span><span>6/7</span></div>
+  <div class="foot"><span>Nhân 9 lần số đo chung kết ($10,50 và 364 giờ công/chi nhánh). Chấm điểm khách không tốn credit nên tệp lớn không làm tăng chi phí AI.</span><span>7/8</span></div>
 </section>
 
 <section class="s">
@@ -268,7 +309,7 @@ b.m{font-size:22px;color:#fff}
     </div>
     <p class="st-q">Sale tuyến đầu rời khỏi Excel để làm việc giỏi nhất: <b>nói chuyện và chốt đơn</b>.</p>
   </div>
-  <div class="foot"><span>Demo: Hub v4 (index_4.html) · Hành trình hệ thống (hanh_trinh_4.html)</span><span>7/7</span></div>
+  <div class="foot"><span>Demo: Hub v4 (index_4.html) · Hành trình hệ thống (hanh_trinh_4.html)</span><span>8/8</span></div>
 </section>
 
 <section class="s cover"><img class="cov-img" src="assets_v4/doi-hn.jpg" alt="Đội AI Hà Nội, Hào khí Thăng Long" width="1672" height="941">
@@ -277,7 +318,7 @@ b.m{font-size:22px;color:#fff}
   <p>Mời Ban giám khảo xem hệ thống chạy thật.</p>
 </section>
 </div></div>
-<div class="prog" id="prog"></div><nav class="nav" aria-label="Điều khiển slide"><button id="prev" aria-label="Slide trước">‹</button><span id="num">1/9</span><button id="next" aria-label="Slide sau">›</button></nav>
+<div class="prog" id="prog"></div><nav class="nav" aria-label="Điều khiển slide"><button id="prev" aria-label="Slide trước">‹</button><span id="num">1/10</span><button id="next" aria-label="Slide sau">›</button></nav>
 <script src="assets_v4/dw-visual.js"></script>
 <script src="assets_v4/slide-visual.js"></script>
 <script>
