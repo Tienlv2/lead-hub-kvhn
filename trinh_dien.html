@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Demo toàn trình · Thăng Long Hub · Đội Hà Nội · Chung kết AI Thực chiến 2026</title>
-<meta name="description" content="Demo toàn trình đội ngũ Digital Worker của Đội Hà Nội: bài toán, đội ngũ, vận hành, kết quả, rủi ro và nhân rộng theo đầu bài và 5 câu hỏi của BTC.">
+<meta name="description" content="Thăng Long Hub: đội ngũ Digital Worker của Đội Hà Nội, từ bài toán, đội ngũ, vận hành toàn trình đến kết quả, kiểm soát rủi ro và nhân rộng.">
 <meta name="theme-color" content="#060B18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -207,10 +207,10 @@ td.num,th.num{text-align:right;font-family:var(--mono)}
   <div class="logo"><i>TL</i><div><b>Thăng Long Hub</b><small>Đội Hà Nội · Chung kết 2026</small></div></div>
   <ol class="chap" id="chap"></ol>
   <div class="timer">
-    <div class="row"><span>Thời gian trình bày</span><span id="tLimit">/ 10:00</span></div>
+    <div class="row"><span>Tổng 8 phút: slide và hệ thống</span><span id="tLimit">/ 08:00</span></div>
     <b id="tClock">00:00</b>
     <div class="tbar"><i id="tBar"></i></div>
-    <div class="tbtn"><button class="btn sm" type="button" id="tGo">▶ Bấm giờ</button><button class="btn sm ghost" type="button" id="tNote" aria-pressed="true">Lời dẫn: bật</button></div>
+    <div class="small mut" style="font-size:11px;margin:-4px 0 8px">Gợi ý: slide 4 phút, phần này 4 phút</div><div class="tbtn"><button class="btn sm" type="button" id="tGo">▶ Bấm giờ</button><button class="btn sm ghost" type="button" id="tNote" aria-pressed="true">Lời dẫn: bật</button></div>
   </div>
 </nav>
 
@@ -223,107 +223,108 @@ td.num,th.num{text-align:right;font-family:var(--mono)}
   </div>
 
   <!-- ===================== 1. BÀI TOÁN ===================== -->
-  <section class="ch" id="c1" data-title="Bài toán và chiến lược" data-q="C1" data-nv="NV1" data-min="1.5">
-    <div class="kick"><span class="tag">Câu 1 · Vấn đề thực tế</span><span class="tag nv">Nhiệm vụ 1 · Phân tích và chiến lược</span></div>
-    <h1>20.083 khách hiện hữu, 8 người: <span class="o">gọi ai trước, nói gì, đến đâu thì dừng?</span></h1>
-    <p class="lede">Trước khi có Digital Worker, một đợt chăm sóc tệp khách hiện hữu là một chuỗi việc tay lặp lại mỗi ngày. Nhân viên tuyến đầu mất phần lớn thời gian cho lọc, soạn, báo cáo thay vì nói chuyện với khách.</p>
-    <h3>Một đợt 200 khách khi chưa có AI <span class="small mut">(định mức đội đo trên thực tế, nhập ở Cài đặt Hub)</span></h3>
+  <section class="ch" id="c1" data-title="Bài toán và định hướng" data-min="0.5">
+    <div class="kick"><span class="tag o">01 · Bài toán và định hướng</span></div>
+    <h1>20.083 khách hiện hữu và một đội 8 người: <span class="o">bắt đầu từ đâu cho đúng?</span></h1>
+    <p class="lede">Trước khi có đội ngũ nhân sự số, mỗi đợt chăm sóc khách hiện hữu là một chuỗi thao tác thủ công lặp lại hằng ngày: lọc dữ liệu, chọn khách, soạn nội dung, báo cáo. Phần lớn thời gian của nhân viên tuyến đầu dành cho giấy tờ thay vì cho khách hàng.</p>
+    <h3>Chi phí thời gian của một đợt 200 khách khi làm thủ công <span class="small mut">(định mức do đội khảo sát, cấu hình trong hệ thống)</span></h3>
     <div class="day">
-      <div class="dstep"><span class="h">Mỗi đợt</span><b>Lọc tệp Excel 45 cột</b><span>Ai đủ điều kiện, ai đang khiếu nại, ai CSAT thấp</span><br><span class="cost">90 phút / 1.000 khách</span></div>
-      <div class="dstep"><span class="h">Mỗi khách</span><b>Đoán nhu cầu, chọn sản phẩm</b><span>Không có điểm, không có lý do, mỗi người một kiểu</span><br><span class="cost">≈ 30 giờ / 20.083 khách</span></div>
-      <div class="dstep"><span class="h">Mỗi khách</span><b>Soạn tin, kịch bản gọi</b><span>Dễ nêu sai giá, sai tổng đài, hứa ưu đãi chưa có</span><br><span class="cost">6 + 5 phút / khách</span></div>
-      <div class="dstep"><span class="h">Hằng ngày</span><b>Gọi trùng, nhắn trùng</b><span>Không ai biết khách đã được liên hệ mấy lần</span><br><span class="cost">rủi ro spam, trừ điểm</span></div>
-      <div class="dstep"><span class="h">Cuối ngày</span><b>Báo cáo tay</b><span>Tổng hợp số gọi, kết quả, chi phí</span><br><span class="cost">60 phút / ngày</span></div>
+      <div class="dstep"><span class="h">Mỗi đợt</span><b>Lọc tệp dữ liệu 45 cột</b><span>Xác định khách đủ điều kiện, khách đang khiếu nại, khách có CSAT thấp</span><br><span class="cost">90 phút / 1.000 khách</span></div>
+      <div class="dstep"><span class="h">Mỗi khách</span><b>Chọn khách, chọn sản phẩm</b><span>Dựa vào kinh nghiệm cá nhân, thiếu một căn cứ thống nhất</span><br><span class="cost">≈ 30 giờ cho toàn tệp</span></div>
+      <div class="dstep"><span class="h">Mỗi khách</span><b>Soạn tin nhắn, kịch bản gọi</b><span>Dễ sai giá, sai số tổng đài, hứa hẹn ưu đãi chưa ban hành</span><br><span class="cost">6 + 5 phút / khách</span></div>
+      <div class="dstep"><span class="h">Hằng ngày</span><b>Tiếp cận trùng lặp</b><span>Không kiểm soát được số lần một khách đã được liên hệ</span><br><span class="cost">nguy cơ khiếu nại</span></div>
+      <div class="dstep"><span class="h">Cuối ngày</span><b>Báo cáo thủ công</b><span>Tổng hợp cuộc gọi, kết quả, chi phí bằng tay</span><br><span class="cost">60 phút / ngày</span></div>
     </div>
     <div class="grid g2" style="margin-top:14px">
-      <div class="card"><h3>Phễu dữ liệu BTC: DW1 lọc, DW2 chấm, 0 credit</h3><div class="funnel" id="funnel"></div>
-        <p class="small mut" style="margin:10px 0 0">Loại 1.294: không có hợp đồng 691 · ngưng vì thanh toán 197 · tổ chức, hộ KD 191 · rời phiên cao 127 · khiếu nại gần đây 59 (chuyển DVKH) · CSAT 1–2 29.</p></div>
-      <div class="card"><h3>Phân khúc theo nghiệp vụ đề xuất tốt nhất</h3><div class="seg" id="seg"></div>
-        <p class="small mut" style="margin:10px 0 0">Một khách có thể hợp nhiều nghiệp vụ (Camera 5.427, Play 2.137, Wi-Fi 7 1.207). <b style="color:var(--ink)">443 khách bán được combo</b>: một lead ra nhiều đơn.</p></div>
+      <div class="card"><h3>Phễu dữ liệu: sàng lọc tự động, không tốn credit</h3><div class="funnel" id="funnel"></div>
+        <p class="small mut" style="margin:10px 0 0">1.294 khách được loại: không có hợp đồng 691 · ngưng dịch vụ vì thanh toán 197 · tổ chức, hộ kinh doanh 191 · rời phiên cao 127 · đang khiếu nại 59 (chuyển chăm sóc khách hàng) · CSAT mức 1–2: 29.</p></div>
+      <div class="card"><h3>Chân dung khách theo nghiệp vụ phù hợp nhất</h3><div class="seg" id="seg"></div>
+        <p class="small mut" style="margin:10px 0 0">Một khách có thể phù hợp nhiều nghiệp vụ (Camera 5.427, FPT Play 2.137, Wi-Fi 7 1.207). <b style="color:var(--ink)">443 khách có thể mua kết hợp</b>, một khách tạo nhiều đơn hàng.</p></div>
     </div>
-    <h3 style="margin-top:18px">Chiến lược tiếp cận: 4 lựa chọn có chủ đích</h3>
+    <h3 style="margin-top:18px">Bốn nguyên tắc định hướng tiếp cận</h3>
     <div class="strat">
-      <div class="card"><h4>AI</h4><b>Ưu tiên tệp dữ liệu BTC</b><p class="small mut" style="margin:4px 0 0">Mỗi đơn từ tệp BTC +1,5 điểm. Lô của mỗi sale: 4 khách tệp BTC + tối đa 2 lead ngoài.</p></div>
-      <div class="card"><h4>SẢN PHẨM GÌ</h4><b>2 nghiệp vụ trọng tâm</b><p class="small mut" style="margin:4px 0 0">Bán chéo, bán thêm (Camera, Wi-Fi 7, FPT Play) và Giữ chân. Đúng khuyến nghị 1–2 nghiệp vụ của BTC.</p></div>
-      <div class="card"><h4>KÊNH NÀO</h4><b>Zalo trước, gọi sau</b><p class="small mut" style="margin:4px 0 0">Zalo OA làm ấm khách; sale gọi khách đã xem tin trước. Fanpage, lead ngoài bổ sung nguồn.</p></div>
-      <div class="card"><h4>ĐẾN ĐÂU THÌ DỪNG</h4><b>2 lần/ngày, cách 60 phút</b><p class="small mut" style="margin:4px 0 0">Khách từ chối, khiếu nại, sai số: dừng. Chỉ gửi số khi khách quan tâm, đồng ý: giữ tỷ lệ chuyển đổi.</p></div>
+      <div class="card"><h4>ĐỐI TƯỢNG ƯU TIÊN</h4><b>Tệp dữ liệu BTC trước</b><p class="small mut" style="margin:4px 0 0">Mỗi đơn hàng từ tệp dữ liệu BTC được cộng 1,5 điểm; mỗi lô giao cho nhân viên dành 4/6 suất cho khách thuộc tệp này.</p></div>
+      <div class="card"><h4>NGHIỆP VỤ TRỌNG TÂM</h4><b>Bán chéo, bán thêm và giữ chân</b><p class="small mut" style="margin:4px 0 0">Tập trung Camera, Wi-Fi 7, FPT Play và giữ chân khách hàng, đúng định hướng 1–2 nghiệp vụ của BTC.</p></div>
+      <div class="card"><h4>KÊNH TIẾP CẬN</h4><b>Zalo mở lời, điện thoại chốt đơn</b><p class="small mut" style="margin:4px 0 0">Khách đã xem tin Zalo được ưu tiên gọi trước; Fanpage và lead ngoài bổ sung nguồn khách mới.</p></div>
+      <div class="card"><h4>GIỚI HẠN TIẾP CẬN</h4><b>Tôn trọng khách hàng</b><p class="small mut" style="margin:4px 0 0">Tối đa 2 lần mỗi ngày, cách nhau ít nhất 60 phút; dừng ngay khi khách từ chối hoặc phản ánh.</p></div>
     </div>
-    <div class="hub"><span>Xem trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#du-lieu">Dữ liệu và phân tích</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#nguon-du-lieu">Nguồn dữ liệu và đấu nối</a></div>
-    <div class="say"><b>Lời dẫn · 1 phút 30</b>Bài toán không thiếu khách mà thiếu thời gian và thiếu căn cứ. 20.083 khách, chỉ 6.403 người đáng gọi; mỗi đợt 200 khách tốn khoảng 38 giờ công việc tay. Chúng tôi chọn 2 nghiệp vụ, ưu tiên tệp BTC và đặt giới hạn liên hệ ngay từ đầu.</div>
+    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#du-lieu">Dữ liệu và phân tích</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#nguon-du-lieu">Nguồn dữ liệu và đấu nối</a></div>
+    <div class="say"><b>Lời dẫn · 30 giây</b>Bài toán không nằm ở số lượng khách mà ở thời gian và căn cứ để chọn khách. Từ 20.083 khách, hệ thống sàng lọc còn 6.403 khách đáng tiếp cận mà không tốn credit. Đội tập trung hai nghiệp vụ, ưu tiên tệp dữ liệu BTC và đặt giới hạn tiếp cận ngay từ đầu.</div>
   </section>
 
   <!-- ===================== 2. ĐỘI NGŨ ===================== -->
-  <section class="ch" id="c2" data-title="Đội ngũ Digital Worker" data-q="C2" data-nv="NV2" data-min="1.5">
-    <div class="kick"><span class="tag">Câu 2 · Digital Worker làm được gì</span><span class="tag nv">Nhiệm vụ 2 · Xây dựng đội ngũ</span></div>
-    <h1><em>8 Digital Worker</em>, mỗi DW một vai, <span class="o">mỗi vai một người chịu trách nhiệm</span></h1>
-    <p class="lede">Mỗi DW được trang bị dữ liệu, tri thức và công cụ riêng; mức tự chủ được quy định rõ. Bấm từng DW để xem.</p>
-    <div class="auto"><span class="lv1">Mức 1 · AI tự làm</span><span class="lv2">Mức 2 · AI làm, người duyệt</span><span class="lv3">Mức 3 · AI gợi ý, người quyết</span><span class="lv4">Mức 4 · Người làm, AI ghi nhận</span></div>
+  <section class="ch" id="c2" data-title="Đội ngũ nhân sự số" data-min="0.75">
+    <div class="kick"><span class="tag o">02 · Đội ngũ nhân sự số</span></div>
+    <h1><em>8 Digital Worker</em> đảm nhận phần việc lặp lại, <span class="o">con người giữ quyền quyết định</span></h1>
+    <p class="lede">Mỗi Digital Worker có vai trò, dữ liệu, tri thức và công cụ riêng, được giao một mức tự chủ rõ ràng và một người phụ trách. Chọn một Digital Worker để xem chi tiết.</p>
+    <div class="auto"><span class="lv1">Mức 1 · Tự động hoàn toàn</span><span class="lv2">Mức 2 · Tự động, con người duyệt</span><span class="lv3">Mức 3 · Gợi ý, con người quyết định</span><span class="lv4">Mức 4 · Con người thực hiện, hệ thống ghi nhận</span></div>
     <div class="team" id="team"></div>
     <div class="card det" id="det"></div>
-    <h3 style="margin-top:18px">Việc nào tự động hóa, việc nào loại bỏ, việc nào người giữ</h3>
-    <div class="tw"><table class="before"><thead><tr><th>Công việc</th><th>Trước</th><th>Sau khi có Digital Worker</th><th>Kết quả</th></tr></thead><tbody id="tasks"></tbody></table></div>
-    <div class="hub"><span>Xem trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#phong-dw">Phòng Digital Worker</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#to-chuc">Sơ đồ tổ chức</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#kho-tri-thuc">Kho tri thức</a></div>
-    <div class="say"><b>Lời dẫn · 1 phút 30</b>Digital Worker không thay người, mà nhận phần việc lặp lại: chấm điểm, soạn nháp, nhắc, đồng bộ, báo cáo. Ba việc được loại bỏ hoàn toàn: lọc tay, báo cáo tay, kiểm tra trùng. Bốn điểm người giữ: duyệt đợt, duyệt nội dung, gọi khách, lên đơn.</div>
+    <h3 style="margin-top:18px">Phân định công việc giữa nhân sự số và con người</h3>
+    <div class="tw"><table class="before"><thead><tr><th>Công việc</th><th>Cách làm trước đây</th><th>Cách làm hiện nay</th><th>Phân loại</th></tr></thead><tbody id="tasks"></tbody></table></div>
+    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#phong-dw">Phòng Digital Worker</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#to-chuc">Sơ đồ tổ chức</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#kho-tri-thuc">Kho tri thức</a></div>
+    <div class="say"><b>Lời dẫn · 45 giây</b>Nhân sự số không thay thế con người mà nhận lại phần việc lặp lại: chấm điểm, soạn nháp, nhắc việc, đồng bộ và báo cáo. Ba khâu thủ công được loại bỏ hoàn toàn; bốn quyết định quan trọng vẫn do con người nắm giữ: duyệt đợt khách, duyệt nội dung, tư vấn qua điện thoại và lên đơn.</div>
   </section>
 
   <!-- ===================== 3. VẬN HÀNH ===================== -->
-  <section class="ch" id="c3" data-title="Vận hành và phối hợp AI – người" data-q="C2" data-nv="NV3" data-min="2">
-    <div class="kick"><span class="tag">Câu 2 · Quy trình sau khi ứng dụng</span><span class="tag nv">Nhiệm vụ 3 · Vận hành thực chiến</span></div>
-    <h1>Một ngày vận hành: <em>5 chặng</em> từ tìm kiếm đến chăm sóc, <span class="o">người quyết ở đúng chỗ</span></h1>
-    <p class="lede">Mô phỏng nhịp một ngày với đúng cấu hình đang chạy: đợt 200 khách, lô 6 khách mỗi sale, tối đa 2 lần liên hệ/khách/ngày, 40 tin/page Zalo/ngày. Ô tím: việc AI; ô cam: việc người; ô đỏ: DW7 chặn.</p>
+  <section class="ch" id="c3" data-title="Vận hành toàn trình" data-min="1">
+    <div class="kick"><span class="tag o">03 · Vận hành toàn trình</span></div>
+    <h1>Một ngày vận hành: <em>năm chặng</em> nối liền, <span class="o">con người quyết định ở những điểm then chốt</span></h1>
+    <p class="lede">Mô phỏng nhịp làm việc trong một ngày theo đúng cấu hình đang vận hành: mỗi đợt 200 khách, mỗi nhân viên một lô 6 khách, mỗi khách tối đa 2 lần tiếp cận mỗi ngày, mỗi trang Zalo tối đa 40 tin. Ô tím là việc của nhân sự số, ô cam là quyết định của con người, ô đỏ là sai sót được DW7 chặn trước.</p>
     <div class="stage">
-      <div class="ctrl"><span class="clock" id="sClock">07:00</span><button class="btn pri" type="button" id="sPlay">▶ Chạy một ngày</button><button class="btn" type="button" id="sReset">↺</button><span class="chip">Mô phỏng nhịp vận hành · số liệu thật xem ở chương 5</span></div>
+      <div class="ctrl"><span class="clock" id="sClock">07:00</span><button class="btn pri" type="button" id="sPlay">▶ Chạy một ngày</button><button class="btn" type="button" id="sReset">↺</button><span class="chip">Mô phỏng nhịp vận hành · kết quả thực tế trình bày ở phần 5</span></div>
       <div class="lanes" id="lanes"></div>
       <div class="feed"><div class="log" id="log" aria-live="polite"></div><div class="gauges" id="gauges"></div></div>
       <div class="card lanePanel" id="lp"></div>
     </div>
-    <div class="hub"><span>Xem trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#pipeline">Pipeline toàn trình</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#can-nguoi">Việc cần người xử lý</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#kien-truc">Kiến trúc và luồng dữ liệu</a></div>
-    <div class="say"><b>Lời dẫn · 2 phút</b>Bấm "Chạy một ngày": DW2 mở đợt lúc 07:00, DW3 soạn, người duyệt, DW4 gửi Zalo, DW6 giao lô, sale gọi với DW5 kèm bên, DW6 gửi số và tra đơn, DW8 đồng bộ BTC 15 phút một lần. DW7 đứng trên cả 5 chặng: chặn trước khi tới khách.</div>
+    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#pipeline">Pipeline toàn trình</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#can-nguoi">Việc cần người xử lý</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#kien-truc">Kiến trúc và luồng dữ liệu</a></div>
+    <div class="say"><b>Lời dẫn · 1 phút</b>Trong một ngày, DW2 mở đợt từ 7 giờ sáng, DW3 soạn nội dung để con người duyệt, DW4 gửi Zalo, DW6 phân bổ khách cho từng nhân viên, DW5 đồng hành trong từng cuộc gọi và DW8 đồng bộ kết quả với BTC mỗi 15 phút. DW7 giám sát xuyên suốt, chặn mọi sai sót trước khi đến tay khách hàng.</div>
   </section>
 
   <!-- ===================== 4. DEMO ===================== -->
-  <section class="ch" id="c4" data-title="Demo trên hệ thống thật" data-q="C2" data-nv="NV3" data-min="2.5">
-    <div class="kick"><span class="tag">Demo giải pháp thực tế</span><span class="tag nv">Nhiệm vụ 3</span></div>
-    <h1>Kịch bản demo <span class="o">2 phút 30</span> trên Thăng Long Hub</h1>
-    <p class="lede">Mỗi bước mở đúng một màn hình của hệ thống. Bản trình diễn trên GitHub Pages chạy dữ liệu giả lập để BGK tự thao tác; bản thi thật chạy trên laptop của đội với LLM và API thật của BTC.</p>
+  <section class="ch" id="c4" data-title="Trải nghiệm trên hệ thống" data-min="1">
+    <div class="kick"><span class="tag o">04 · Trải nghiệm trên hệ thống</span></div>
+    <h1>Bốn màn hình, <span class="o">một phút</span> trên Thăng Long Hub</h1>
+    <p class="lede">Mỗi bước mở trực tiếp một màn hình của hệ thống. Phiên bản công khai chạy dữ liệu mô phỏng để Ban giám khảo tự trải nghiệm; phiên bản thi đấu vận hành trên máy của đội, kết nối LLM và API thật của BTC.</p>
     <div class="steps" id="steps"></div>
     <div class="grid g2" style="margin-top:14px">
-      <div class="card"><h3>Tài khoản cho BGK</h3><p class="small mut" style="margin:0">Bản trình diễn: chọn vai ở màn đăng nhập (Chỉ huy, Sale, DVKH…) để xem quyền khác nhau. Số điện thoại trong bản trình diễn là số giả.</p></div>
-      <div class="card"><h3>Soi một khách cụ thể</h3><p class="small mut" style="margin:0 0 8px">Pipeline toàn trình → bấm một khách → Hành trình 1 khách: lịch sử từng DW, người, thời điểm.</p><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#pipeline">Mở Pipeline ↗</a></div>
+      <div class="card"><h3>Tài khoản trải nghiệm</h3><p class="small mut" style="margin:0">Chọn vai trò tại màn hình đăng nhập (Chỉ huy, Kinh doanh, Chăm sóc khách hàng…) để thấy phân quyền khác nhau. Số điện thoại trong phiên bản công khai đều là số mô phỏng.</p></div>
+      <div class="card"><h3>Màn hình bổ sung</h3><p class="small mut" style="margin:0 0 8px">Dùng khi Ban giám khảo muốn xem sâu hơn.</p><div style="display:flex;flex-wrap:wrap;gap:6px"><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#phong-dw">Phòng Digital Worker</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#chien-dich">Nội dung và chiến dịch</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#credit">Credit và ngân sách</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#tuan-thu">Tuân thủ và minh chứng</a></div></div>
     </div>
+    <div class="say"><b>Lời dẫn · 1 phút</b>Trung tâm điều hành cho thấy toàn cảnh; Bàn chốt đơn là nơi nhân viên làm việc cùng DW5; Pipeline theo dõi hành trình của từng khách; Bảng điểm tính kết quả theo đúng công thức của BTC.</div>
   </section>
 
   <!-- ===================== 5. KẾT QUẢ ===================== -->
-  <section class="ch" id="c5" data-title="Kết quả, credit và minh chứng" data-q="C3" data-nv="NV4" data-min="1.5">
-    <div class="kick"><span class="tag">Câu 3 · Hiệu quả</span><span class="tag nv">Nhiệm vụ 4 · Đánh giá hiệu quả</span></div>
-    <h1>Kết quả <em>BTC xác thực</em>, đo bằng <span class="o">công thức của Guideline</span></h1>
+  <section class="ch" id="c5" data-title="Kết quả và hiệu quả" data-min="0.5">
+    <div class="kick"><span class="tag o">05 · Kết quả và hiệu quả</span></div>
+    <h1>Kết quả do <em>BTC xác thực</em>, tính theo <span class="o">đúng công thức chấm điểm</span></h1>
     <p class="lede" id="kqLede"></p>
     <div class="grid g4" id="kq"></div>
     <div class="score3" style="margin-top:14px">
-      <div class="card sc"><h4>Hiệu quả kinh doanh · 40</h4><div class="big" id="s1">–</div><div class="small mut">Lead, đơn, chuyển đổi, doanh thu chuẩn hóa theo đội cao nhất, cộng 1,5 điểm mỗi đơn từ tệp BTC.</div></div>
-      <div class="card sc"><h4>Hiệu quả credit · 50</h4><div class="big" id="s2">–</div><div class="small mut">E1 = lead ÷ USD, E2 = đơn ÷ USD; trần điểm theo bậc credit.</div><div class="tier" id="tier"><div>Bậc 0<br>&lt; $2</div><div>Bậc 1<br>$2–5</div><div>Bậc 2<br>$5–10</div><div>Bậc 3<br>≥ $10</div></div></div>
-      <div class="card sc"><h4>Tuân thủ, trải nghiệm · 10</h4><div class="big" id="s3">–</div><div class="small mut">10 trừ số lỗi BTC xác nhận. DW7 chặn trước khi tới khách.</div></div>
+      <div class="card sc"><h4>Hiệu quả kinh doanh · 40</h4><div class="big" id="s1">–</div><div class="small mut">Lead, đơn hàng, tỷ lệ chuyển đổi, doanh thu chuẩn hóa theo đội dẫn đầu; cộng 1,5 điểm cho mỗi đơn từ tệp dữ liệu BTC.</div></div>
+      <div class="card sc"><h4>Hiệu quả credit · 50</h4><div class="big" id="s2">–</div><div class="small mut">Số lead và số đơn trên mỗi USD credit; điểm tối đa phụ thuộc bậc credit đã sử dụng.</div><div class="tier" id="tier"><div>Bậc 0<br>&lt; $2</div><div>Bậc 1<br>$2–5</div><div>Bậc 2<br>$5–10</div><div>Bậc 3<br>≥ $10</div></div></div>
+      <div class="card sc"><h4>Tuân thủ, trải nghiệm · 10</h4><div class="big" id="s3">–</div><div class="small mut">Mỗi lỗi được BTC xác nhận trừ 1 điểm; DW7 chặn sai sót trước khi đến tay khách hàng.</div></div>
     </div>
-    <h3 style="margin-top:18px">Trước và sau, cùng một đợt 200 khách</h3>
-    <div class="ba"><div class="b0"><h4>Trước · việc tay</h4><ul class="d small"><li>Lọc, chấm điểm: ~30 giờ cho cả tệp</li><li>Soạn tin + kịch bản: 11 phút/khách</li><li>Báo cáo: 60 phút/ngày</li><li>Không có số liệu chi phí, không có log</li></ul><p class="mono" style="margin:8px 0 0;font-size:20px;color:var(--r)">≈ 38 giờ công / đợt</p></div>
-      <div class="b1"><h4>Sau · Digital Worker</h4><ul class="d small"><li>Lọc, chấm điểm cả tệp: vài giây, 0 credit</li><li>Tin, kịch bản: AI soạn, người duyệt 1 lần/mẫu</li><li>Báo cáo, đồng bộ BTC: tự động 15 phút/lần</li><li>Mỗi lượt AI có chi phí, có log theo mã khách</li></ul><p class="mono" style="margin:8px 0 0;font-size:20px;color:var(--tt)">người chỉ còn: duyệt, gọi, lên đơn</p></div></div>
-    <div class="card" style="margin-top:14px"><h3>Phương pháp đo</h3><ul class="d small mut"><li><b style="color:var(--ink)">Lead, đơn, doanh thu, credit:</b> lấy từ hệ thống BTC (gửi số, kết quả xác thực, tra đơn, cổng Sử dụng LLM), không nhập tay kết quả.</li><li><b style="color:var(--ink)">Giờ công:</b> định mức thủ công (đội đo) × số việc DW đã làm, ghi theo log; đo lại sau 30 ngày.</li><li><b style="color:var(--ink)">Đóng góp của DW:</b> mỗi khách có lịch sử DW xử lý (phân tích, soạn tin, kịch bản, gửi số), tải log minh chứng ở trang Tuân thủ.</li><li><b style="color:var(--ink)">Thời gian ghi nhận:</b> từ 06:00 30/11 đến 10:00 03/12; việc trước giờ mở tách là chạy thử.</li></ul></div>
-    <div class="hub"><span>Xem trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#bang-diem">Bảng điểm BTC</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#credit">Credit và ngân sách</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#tuan-thu">Tuân thủ và minh chứng</a><a class="btn sm" target="_blank" rel="noopener" href="https://chungket.aithucchien.ftel.info/">Cổng BTC ↗</a></div>
-    <div class="say"><b>Lời dẫn · 1 phút 30</b>Mọi con số ở đây do BTC xác thực, Hub chỉ tính lại theo đúng công thức. Credit được dùng cho việc thật: mỗi lượt gắn một khách, một việc, một dòng log; chọn đúng khách ở DW2 là cách tăng E2 thay vì cắt việc AI.</div>
+    <h3 style="margin-top:18px">Cùng một đợt 200 khách: trước và sau</h3>
+    <div class="ba"><div class="b0"><h4>Trước đây · thủ công</h4><ul class="d small"><li>Lọc và chấm điểm toàn tệp: khoảng 30 giờ</li><li>Soạn tin nhắn và kịch bản: 11 phút mỗi khách</li><li>Báo cáo: 60 phút mỗi ngày</li><li>Không đo được chi phí, không có nhật ký</li></ul><p class="mono" style="margin:8px 0 0;font-size:20px;color:var(--r)">≈ 38 giờ công / đợt</p></div>
+      <div class="b1"><h4>Hiện nay · nhân sự số</h4><ul class="d small"><li>Lọc và chấm điểm toàn tệp: vài giây, không tốn credit</li><li>Nội dung: AI soạn, con người duyệt một lần cho mỗi mẫu</li><li>Báo cáo và đồng bộ BTC: tự động 15 phút một lần</li><li>Mỗi lượt AI có chi phí và nhật ký theo mã khách</li></ul><p style="margin:8px 0 0;font-size:17px;font-weight:700;color:var(--tt)">Con người tập trung vào duyệt, tư vấn và chốt đơn</p></div></div>
+    <div class="card" style="margin-top:14px"><h3>Phương pháp đo lường</h3><ul class="d small mut"><li><b style="color:var(--ink)">Lead, đơn hàng, doanh thu, credit:</b> lấy trực tiếp từ hệ thống BTC (gửi số, kết quả xác thực, tra cứu đơn, cổng sử dụng LLM); không nhập tay kết quả.</li><li><b style="color:var(--ink)">Thời gian tiết kiệm:</b> định mức thủ công do đội khảo sát nhân với khối lượng việc nhân sự số đã thực hiện theo nhật ký; đánh giá lại sau 30 ngày.</li><li><b style="color:var(--ink)">Đóng góp của nhân sự số:</b> mỗi khách có lịch sử xử lý của từng Digital Worker (phân tích, soạn nội dung, kịch bản, gửi số), tải được tại trang Tuân thủ và minh chứng.</li><li><b style="color:var(--ink)">Thời gian ghi nhận:</b> từ 06:00 ngày 30/11 đến 10:00 ngày 03/12; các thao tác trước giờ mở được tách riêng là chạy thử.</li></ul></div>
+    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#bang-diem">Bảng điểm BTC</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#credit">Credit và ngân sách</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#tuan-thu">Tuân thủ và minh chứng</a><a class="btn sm" target="_blank" rel="noopener" href="https://chungket.aithucchien.ftel.info/">Cổng BTC ↗</a></div>
+    <div class="say"><b>Lời dẫn · 30 giây</b>Toàn bộ số liệu kinh doanh và credit lấy từ hệ thống của BTC; Hub chỉ tính lại theo đúng công thức chấm điểm. Credit được dùng cho công việc thật: mỗi lượt gắn với một khách, một nhiệm vụ và một dòng nhật ký.</div>
   </section>
 
   <!-- ===================== 6. RỦI RO & NHÂN RỘNG ===================== -->
-  <section class="ch" id="c6" data-title="Khi AI sai, nhân rộng" data-q="C4 C5" data-nv="NV4" data-min="1">
-    <div class="kick"><span class="tag">Câu 4 · Khi AI sai</span><span class="tag">Câu 5 · Nhân rộng</span><span class="tag nv">Hạn chế, rủi ro, triển khai</span></div>
-    <h1>Phát hiện → xử lý → <span class="o">chuyển người</span>; Chỉ huy chịu trách nhiệm cuối</h1>
-    <div class="tw"><table class="risk"><thead><tr><th>Tình huống</th><th>Ai phát hiện</th><th>Xử lý</th><th>Khi nào chuyển người, ai</th></tr></thead><tbody id="risks"></tbody></table></div>
+  <section class="ch" id="c6" data-title="Kiểm soát rủi ro và nhân rộng" data-min="0.25">
+    <div class="kick"><span class="tag o">06 · Kiểm soát rủi ro và nhân rộng</span></div>
+    <h1>Phát hiện sớm, xử lý tại chỗ, <span class="o">chuyển giao đúng người</span></h1>
+    <div class="tw"><table class="risk"><thead><tr><th>Tình huống</th><th>Cơ chế phát hiện</th><th>Cách xử lý</th><th>Chuyển giao</th></tr></thead><tbody id="risks"></tbody></table></div>
     <div class="grid g3" style="margin-top:14px">
-      <div class="card"><h3>Chi nhánh mới tự vận hành sau 2 ngày</h3><ul class="d small mut"><li><b style="color:var(--ink)">Ngày 1:</b> 1 laptop, khóa API, email SOP, Zalo OA, Fanpage; 8 tài khoản theo sơ đồ tổ chức</li><li><b style="color:var(--ink)">Ngày 2:</b> nạp tệp Cus360 chi nhánh, chạy thử đợt 20 khách; nạp chính sách vào Kho tri thức</li><li>Không viết lại code: luật, hạn mức, trần là cấu hình</li></ul></div>
-      <div class="card"><h3>6 chỉ số sau 30 ngày</h3><ul class="d small mut"><li>Lead hợp lệ / số đã gửi ≥ 80%</li><li>Chuyển đổi lead → đơn ≥ 20%</li><li>Credit mỗi đơn giảm theo tuần</li><li>Doanh thu lên tiền mỗi sale tăng</li><li>Lỗi tuân thủ, phản ánh spam: 0</li><li>Giờ công giải phóng ≥ 40 giờ/đợt</li></ul></div>
-      <div class="card hl"><h3>Lộ trình</h3><ul class="d small mut"><li><b style="color:var(--ink)">Tháng 1/2027:</b> 9 chi nhánh KVHN</li><li><b style="color:var(--ink)">Quý 1/2027:</b> 7 vùng, máy chủ nội bộ</li><li>Nối thêm tổng đài, IBB, sự kiện qua API</li><li>Chi phí AI tăng tuyến tính theo khách được tiếp cận, có trần tự ngắt</li></ul></div>
+      <div class="card"><h3>Chi nhánh mới vận hành độc lập sau 2 ngày</h3><ul class="d small mut"><li><b style="color:var(--ink)">Ngày 1:</b> cài đặt trên một máy tính; kết nối khóa API, email SOP, Zalo OA, Fanpage; tạo 8 tài khoản theo sơ đồ tổ chức</li><li><b style="color:var(--ink)">Ngày 2:</b> nạp tệp khách Cus360 của chi nhánh, chạy thử đợt 20 khách, nạp chính sách vào Kho tri thức</li><li>Không cần viết lại mã nguồn: luật, hạn mức, trần chi phí đều là cấu hình</li></ul></div>
+      <div class="card"><h3>Sáu chỉ số đánh giá sau 30 ngày</h3><ul class="d small mut"><li>Tỷ lệ lead hợp lệ trên số đã gửi từ 80% trở lên</li><li>Tỷ lệ chuyển đổi lead thành đơn từ 20% trở lên</li><li>Credit cho mỗi đơn giảm dần theo tuần</li><li>Doanh thu đã lên tiền của mỗi nhân viên tăng</li><li>Không phát sinh lỗi tuân thủ, phản ánh làm phiền</li><li>Giải phóng từ 40 giờ công mỗi đợt</li></ul></div>
+      <div class="card hl"><h3>Lộ trình nhân rộng</h3><ul class="d small mut"><li><b style="color:var(--ink)">Tháng 1/2027:</b> 9 chi nhánh Khu vực Hà Nội</li><li><b style="color:var(--ink)">Quý 1/2027:</b> 7 vùng, chuyển lên máy chủ nội bộ</li><li>Kết nối thêm tổng đài, IBB và các sự kiện qua API</li><li>Chi phí AI tăng tuyến tính theo số khách được tiếp cận và luôn có trần tự ngắt</li></ul></div>
     </div>
-    <div class="hub"><span>Xem trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#quan-tri">Quản trị hệ thống</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#hieu-qua">Hiệu quả và nhân rộng</a></div>
-    <div class="say"><b>Lời dẫn · 1 phút</b>AI sai thì DW7 phát hiện trước khi tới khách, cho viết lại một lần rồi chuyển người. Mỗi DW có một người chịu trách nhiệm, Chỉ huy chịu trách nhiệm cuối. Chi nhánh khác chạy được sau 2 ngày, đo bằng 6 chỉ số sau 30 ngày.</div>
+    <div class="hub"><span>Trên hệ thống:</span><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#quan-tri">Quản trị hệ thống</a><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#hieu-qua">Hiệu quả và nhân rộng</a></div>
+    <div class="say"><b>Lời dẫn · 15 giây</b>Khi AI sai, DW7 phát hiện trước khi đến khách, cho phép sửa một lần rồi chuyển giao con người. Mỗi Digital Worker có người phụ trách, Chỉ huy chịu trách nhiệm cuối cùng. Một chi nhánh mới có thể tự vận hành sau hai ngày.</div>
   </section>
 </main>
 
@@ -342,7 +343,7 @@ var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', 
   /* ---------- dàn bài ---------- */
   var CH = $$('.ch'), cur = 0;
   $('#chap').innerHTML = CH.map(function (c, i) {
-    var q = (c.getAttribute('data-q') || '').split(' ').filter(Boolean).map(function (x) { return '<span>' + x.replace('C', 'Câu ') + '</span>'; }).join('') + '<span class="nv">' + c.getAttribute('data-nv').replace('NV', 'NV ') + '</span>';
+    var mn = +c.getAttribute('data-min'), q = '<span class="nv">' + (mn < 1 ? Math.round(mn * 60) + ' giây' : (mn === 1 ? '1 phút' : String(mn).replace('.', ',') + ' phút')) + '</span>';
     return '<li id="nav' + i + '"><button type="button" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span><b>' + esc(c.getAttribute('data-title')) + '</b><span class="q">' + q + '</span></span></button></li>';
   }).join('');
   $('#prog').innerHTML = CH.map(function () { return '<i></i>'; }).join('');
@@ -351,7 +352,7 @@ var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', 
     CH.forEach(function (c, k) { c.classList.toggle('on', k === cur); });
     $$('.chap li').forEach(function (l, k) { l.classList.toggle('on', k === cur); l.classList.toggle('done', k < cur); });
     $$('#prog i').forEach(function (p, k) { p.className = k === cur ? 'on' : k < cur ? 'done' : ''; });
-    $('#crumb').innerHTML = 'Phần ' + (cur + 1) + '/' + CH.length + ' · <b>' + esc(CH[cur].getAttribute('data-title')) + '</b> · gợi ý ' + String(CH[cur].getAttribute('data-min')).replace('.', ',') + ' phút';
+    var mn = +CH[cur].getAttribute('data-min'); $('#crumb').innerHTML = 'Phần ' + (cur + 1) + '/' + CH.length + ' · <b>' + esc(CH[cur].getAttribute('data-title')) + '</b> · ' + (mn < 1 ? Math.round(mn * 60) + ' giây' : String(mn).replace('.', ',') + ' phút');
     $('#prev').disabled = cur === 0; $('#next').textContent = cur === CH.length - 1 ? 'Về đầu ↺' : 'Tiếp ▶';
     document.body.classList.remove('nav'); window.scrollTo({ top: 0 });
     if (push !== false) history.replaceState(null, '', '#' + (cur + 1));
@@ -365,7 +366,7 @@ var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', 
 
   /* ---------- bấm giờ 10 phút ---------- */
   var t0 = 0, run = false, iv = null, acc = 0;
-  function tick() { var s = Math.floor((acc + (run ? Date.now() - t0 : 0)) / 1000); $('#tClock').textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + s % 60).slice(-2); $('#tBar').style.width = Math.min(100, s / 600 * 100) + '%'; $('#tClock').style.color = s > 540 ? 'var(--r)' : ''; }
+  function tick() { var s = Math.floor((acc + (run ? Date.now() - t0 : 0)) / 1000); $('#tClock').textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + s % 60).slice(-2); $('#tBar').style.width = Math.min(100, s / 480 * 100) + '%'; $('#tClock').style.color = s > 450 ? 'var(--r)' : s > 240 ? 'var(--ot)' : ''; }
   $('#tGo').addEventListener('click', function () { if (run) { acc += Date.now() - t0; run = false; this.textContent = '▶ Tiếp tục'; } else { t0 = Date.now(); run = true; this.textContent = '❚❚ Dừng'; clearInterval(iv); iv = setInterval(tick, 500); } tick(); });
   $('#tNote').addEventListener('click', function () { var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', on); this.textContent = 'Lời dẫn: ' + (on ? 'bật' : 'tắt'); $$('.say').forEach(function (x) { x.classList.toggle('hide', !on); }); });
 
@@ -376,16 +377,16 @@ var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', 
   $('#seg').innerHTML = [['Camera', 4995, '#2DD4BF'], ['Wi-Fi 7', 761, '#F37021'], ['FPT Play', 628, '#38BDF8'], ['Giữ chân', 19, '#A78BFA']].map(function (s) { return '<div class="sg" style="border-color:' + s[2] + '55"><b style="color:' + s[2] + '">' + fmt(s[1]) + '</b><span>' + s[0] + '</span></div>'; }).join('');
 
   /* ---------- 2. đội ngũ ---------- */
-  var LV = { 1: ['lv1', 'Mức 1 · AI tự làm'], 2: ['lv2', 'Mức 2 · AI làm, người duyệt'], 3: ['lv3', 'Mức 3 · AI gợi ý, người quyết'], 4: ['lv4', 'Mức 4 · Người làm, AI ghi nhận'] };
+  var LV = { 1: ['lv1', 'Mức 1 · Tự động hoàn toàn'], 2: ['lv2', 'Mức 2 · Tự động, con người duyệt'], 3: ['lv3', 'Mức 3 · Gợi ý, con người quyết định'], 4: ['lv4', 'Mức 4 · Con người thực hiện'] };
   var DW = [
-    { id: 'DW1', n: 'Dữ liệu số', r: 'Làm sạch, lọc, khử trùng, lấy số Cus360', lv: 1, o: 'vanth2', on: 'VanTh2', data: 'Tệp HNI 45 cột, lead ngoài, Google Sheet', kb: 'Từ điển dữ liệu BTC, file bộ lọc DW1,2', tool: 'Đọc .xlsx/.csv, cus360/data-ai', out: 'Hồ sơ ẩn danh đủ điều kiện → DW2' },
-    { id: 'DW2', n: 'Phân tích số', r: 'Chấm 4 nghiệp vụ, phân tích sâu từng khách, đề xuất đợt', lv: 2, o: 'vanth2', on: 'VanTh2', data: 'Hồ sơ ẩn danh', kb: 'Luật chấm điểm, Kho tri thức sản phẩm', tool: 'LLM nội bộ BTC (suy luận sâu)', out: 'Đợt 200 khách chờ VanTh2 duyệt → DW1, DW3' },
-    { id: 'DW3', n: 'Nội dung số', r: 'Mẫu Zalo, bài Fanpage, tin riêng từng khách', lv: 2, o: 'thuylt17', on: 'ThuyLt17', data: 'Kết quả DW2, phân khúc', kb: 'Kho tri thức, tổng đài chuẩn, luật DW7', tool: 'LLM nội bộ BTC', out: 'Mẫu chờ ThuyLt17 duyệt → DW4' },
-    { id: 'DW4', n: 'Tiếp cận số', r: 'Chiến dịch Zalo xoay vòng page, đăng Fanpage, đọc bình luận', lv: 1, o: 'thuylt17', on: 'ThuyLt17', data: 'Mẫu đã duyệt, danh sách khách có số', kb: 'Giới hạn 40 tin/page/ngày, 2 lần/khách/ngày', tool: 'SOP campaigns, fb/posts', out: 'Khách đã nhận tin, đã xem → DW6' },
-    { id: 'DW5', n: 'Tư vấn số', r: 'Kịch bản gọi, gợi ý trả lời theo câu khách nói', lv: 3, o: 'quyennt79', on: 'Sale được giao', data: 'Hồ sơ ẩn danh, câu khách nói (che số)', kb: 'Kho tri thức, xử lý từ chối', tool: 'LLM nội bộ BTC (suy luận sâu)', out: 'Gợi ý cho sale; sale quyết lời nói' },
-    { id: 'DW6', n: 'Điều phối số', r: 'Giao lô, đếm SLA, email giao việc, gửi số BTC, tra đơn', lv: 1, o: 'tienlv2', on: 'TienLv2', data: 'Tải từng sale, kết quả gọi', kb: 'Lô 6 (4 tệp BTC + 2 ngoài), SLA, chính sách gửi số', tool: 'team/submissions, order-detail, SMTP', out: 'Lead BTC, đơn đã xác minh → DW8' },
-    { id: 'DW7', n: 'Kiểm soát số', r: 'Chặn vi phạm, che PII, chống spam, trần credit', lv: 1, o: 'tienlv2', on: 'TienLv2', ctl: 1, data: 'Mọi câu AI viết, mọi lượt gọi', kb: '9 nhóm luật, Guideline IV.3', tool: 'Kiểm tra trước khi ra ngoài, công tắc DỪNG', out: 'Chặn, cho viết lại 1 lần, chuyển người' },
-    { id: 'DW8', n: 'Thư ký số', r: 'Đồng bộ BTC, phễu, bảng điểm, log minh chứng', lv: 1, o: 'tienlv2', on: 'TienLv2', ctl: 1, data: 'Kết quả BTC, log mọi DW', kb: 'Công thức chấm điểm Guideline', tool: 'GET submissions 15 phút, tra đơn 30 phút', out: 'Bảng điểm, minh chứng theo mã khách' }
+    { id: 'DW1', n: 'Dữ liệu số', r: 'Làm sạch, sàng lọc, loại trùng, tra cứu số liên hệ Cus360', lv: 1, o: 'vanth2', on: 'VanTh2', data: 'Tệp HNI 45 cột, lead ngoài, Google Sheet', kb: 'Từ điển dữ liệu BTC, file bộ lọc DW1,2', tool: 'Đọc .xlsx/.csv, cus360/data-ai', out: 'Hồ sơ ẩn danh đủ điều kiện → DW2' },
+    { id: 'DW2', n: 'Phân tích số', r: 'Chấm điểm 4 nghiệp vụ, phân tích sâu từng khách, đề xuất đợt', lv: 2, o: 'vanth2', on: 'VanTh2', data: 'Hồ sơ ẩn danh', kb: 'Luật chấm điểm, Kho tri thức sản phẩm', tool: 'LLM nội bộ BTC (suy luận sâu)', out: 'Đề xuất đợt 200 khách để VanTh2 duyệt, sau đó chuyển DW1, DW3' },
+    { id: 'DW3', n: 'Nội dung số', r: 'Soạn mẫu tin Zalo, bài Fanpage và tin nhắn riêng từng khách', lv: 2, o: 'thuylt17', on: 'ThuyLt17', data: 'Kết quả DW2, phân khúc', kb: 'Kho tri thức, tổng đài chuẩn, luật DW7', tool: 'LLM nội bộ BTC', out: 'Mẫu chờ ThuyLt17 duyệt → DW4' },
+    { id: 'DW4', n: 'Tiếp cận số', r: 'Chạy chiến dịch Zalo luân phiên trang, đăng Fanpage, đọc bình luận', lv: 1, o: 'thuylt17', on: 'ThuyLt17', data: 'Mẫu đã duyệt, danh sách khách có số', kb: 'Giới hạn 40 tin/page/ngày, 2 lần/khách/ngày', tool: 'SOP campaigns, fb/posts', out: 'Khách đã nhận tin, đã xem → DW6' },
+    { id: 'DW5', n: 'Tư vấn số', r: 'Soạn kịch bản gọi, gợi ý câu trả lời theo câu hỏi của khách', lv: 3, o: 'quyennt79', on: 'Nhân viên được giao', data: 'Hồ sơ ẩn danh, câu khách nói (che số)', kb: 'Kho tri thức, xử lý từ chối', tool: 'LLM nội bộ BTC (suy luận sâu)', out: 'Gợi ý cho nhân viên; nhân viên quyết định lời nói' },
+    { id: 'DW6', n: 'Điều phối số', r: 'Phân bổ khách, theo dõi thời hạn, gửi số lên BTC, xác minh đơn', lv: 1, o: 'tienlv2', on: 'TienLv2', data: 'Khối lượng việc từng nhân viên, kết quả cuộc gọi', kb: 'Lô 6 khách (4 tệp BTC, 2 lead ngoài), thời hạn xử lý, chính sách gửi số', tool: 'team/submissions, order-detail, SMTP', out: 'Lead BTC, đơn đã xác minh → DW8' },
+    { id: 'DW7', n: 'Kiểm soát số', r: 'Chặn vi phạm, che thông tin cá nhân, chống làm phiền, kiểm soát credit', lv: 1, o: 'tienlv2', on: 'TienLv2', ctl: 1, data: 'Mọi câu AI viết, mọi lượt gọi', kb: '9 nhóm luật, Guideline IV.3', tool: 'Kiểm tra trước khi ra ngoài, công tắc DỪNG', out: 'Chặn, cho viết lại 1 lần, chuyển người' },
+    { id: 'DW8', n: 'Thư ký số', r: 'Đồng bộ BTC, lập phễu, bảng điểm và nhật ký minh chứng', lv: 1, o: 'tienlv2', on: 'TienLv2', ctl: 1, data: 'Kết quả BTC, log mọi DW', kb: 'Công thức chấm điểm Guideline', tool: 'Đồng bộ kết quả 15 phút, tra cứu đơn 30 phút một lần', out: 'Bảng điểm và nhật ký minh chứng theo mã khách' }
   ];
   function team() { $('#team').innerHTML = DW.map(function (d, i) { return '<button class="dw' + (d.ctl ? ' ctl' : '') + (i === selDw ? ' on' : '') + '" type="button" data-d="' + i + '"><span class="hd"><span class="av">' + d.id + '</span><span><b>' + d.n + '</b><br><span class="r">' + esc(d.r) + '</span></span></span><span class="lvb ' + LV[d.lv][0] + '">' + LV[d.lv][1] + '</span><span class="own"><img src="assets_v4/team/' + d.o + '.jpg" alt="" width="20" height="20" loading="lazy">' + esc(d.on) + ' chịu trách nhiệm</span></button>'; }).join(''); }
   var selDw = 1;
@@ -393,14 +394,14 @@ var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', 
   team(); det();
   $('#team').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) { selDw = +b.getAttribute('data-d'); team(); det(); } });
   var TASK = [
-    ['Lọc tệp, loại khách không đủ điều kiện', 'Người lọc Excel', 'DW1 tự lọc theo bộ lọc của đội', '<span class="chip t">Loại bỏ việc tay</span>'],
-    ['Chọn khách, chọn sản phẩm', 'Cảm tính', 'DW2 chấm điểm + LLM phân tích sâu; VanTh2 duyệt đợt', '<span class="chip v">Tự động, người duyệt</span>'],
-    ['Soạn tin Zalo, bài Fanpage', '6 phút/tin', 'DW3 soạn, DW7 kiểm, ThuyLt17 duyệt mẫu', '<span class="chip v">Tự động, người duyệt</span>'],
-    ['Kiểm tra trùng, chống spam', 'Không kiểm được', 'DW7 tự đếm lần liên hệ, chặn quá giới hạn', '<span class="chip t">Loại bỏ việc tay</span>'],
-    ['Chia khách cho sale, nhắc hạn', 'Trưởng nhóm chia tay', 'DW6 giao lô, đếm SLA, giao lại khi quá hạn', '<span class="chip v">Tự động</span>'],
-    ['Gọi điện, tư vấn', 'Sale tự chuẩn bị 5 phút/khách', 'Sale gọi; DW5 soạn sẵn kịch bản, gợi ý khi khách hỏi', '<span class="chip o">Người giữ</span>'],
-    ['Lên đơn', 'Sale', 'Sale lên đơn SOP/AM, nhập mã; DW6 tra BTC xác minh', '<span class="chip o">Người giữ</span>'],
-    ['Báo cáo cuối ngày', '60 phút/ngày', 'DW8 đồng bộ BTC 15 phút, bảng điểm, log tự động', '<span class="chip t">Loại bỏ việc tay</span>']
+    ['Sàng lọc khách đủ điều kiện', 'Lọc thủ công trên Excel', 'DW1 tự động lọc theo bộ tiêu chí của đội', '<span class="chip t">Loại bỏ thao tác thủ công</span>'],
+    ['Chọn khách và sản phẩm', 'Theo kinh nghiệm cá nhân', 'DW2 chấm điểm và phân tích sâu bằng AI; VanTh2 duyệt đợt', '<span class="chip v">Tự động, có người duyệt</span>'],
+    ['Soạn tin Zalo, bài Fanpage', '6 phút mỗi tin', 'DW3 soạn, DW7 kiểm tra, ThuyLt17 duyệt mẫu', '<span class="chip v">Tự động, có người duyệt</span>'],
+    ['Kiểm soát tần suất tiếp cận', 'Không kiểm soát được', 'DW7 tự đếm số lần liên hệ, chặn khi vượt giới hạn', '<span class="chip t">Loại bỏ thao tác thủ công</span>'],
+    ['Phân bổ khách, nhắc hạn xử lý', 'Trưởng nhóm phân công thủ công', 'DW6 giao lô, theo dõi thời hạn, giao lại khi quá hạn', '<span class="chip v">Tự động hoàn toàn</span>'],
+    ['Tư vấn qua điện thoại', 'Nhân viên tự chuẩn bị 5 phút mỗi khách', 'Nhân viên gọi; DW5 soạn sẵn kịch bản và gợi ý khi khách hỏi', '<span class="chip o">Con người đảm nhận</span>'],
+    ['Lên đơn hàng', 'Nhân viên kinh doanh', 'Nhân viên lên đơn trên SOP/AM; DW6 tra cứu BTC để xác minh', '<span class="chip o">Con người đảm nhận</span>'],
+    ['Báo cáo cuối ngày', '60 phút mỗi ngày', 'DW8 đồng bộ BTC 15 phút một lần, tự lập bảng điểm và nhật ký', '<span class="chip t">Loại bỏ thao tác thủ công</span>']
   ];
   $('#tasks').innerHTML = TASK.map(function (r) { return '<tr><td><b>' + r[0] + '</b></td><td class="mut">' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>'; }).join('');
 
@@ -408,9 +409,9 @@ var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', 
   var LN = [
     { k: 'Tìm kiếm', d: 'DW1 · DW2', who: ['VanTh2 duyệt đợt'], gate: 'Đợt chờ duyệt', do: 'DW1 lọc tệp và lead ngoài, DW2 chấm điểm, phân tích sâu, đề xuất đợt 200 khách; DW1 lấy số Cus360 sau khi VanTh2 duyệt.', ctl: 'Khách khiếu nại, CSAT 1–2 bị loại trước; LLM chỉ nhận hồ sơ ẩn danh.', hub: 'du-lieu' },
     { k: 'Tiếp cận', d: 'DW3 · DW4', who: ['ThuyLt17 duyệt mẫu'], gate: 'Mẫu chờ duyệt', do: 'DW3 soạn mẫu và tin riêng; ThuyLt17 duyệt; DW4 gửi Zalo qua page đến lượt, đăng Fanpage, đọc bình luận.', ctl: 'DW7 chặn ưu đãi chưa xác nhận, số tổng đài sai, nhắc nhà mạng khác; 40 tin/page/ngày.', hub: 'chien-dich' },
-    { k: 'Tư vấn', d: 'DW6 · DW5', who: ['Sale gọi'], gate: 'Khách chờ gọi', do: 'DW6 giao lô 6 khách, ưu tiên khách đã xem Zalo; DW5 soạn sẵn kịch bản, gợi ý trả lời khi khách hỏi.', ctl: 'Tối đa 2 lần liên hệ/khách/ngày, cách 60 phút; từ chối thì dừng.', hub: 'ban-chot' },
-    { k: 'Chuyển đổi', d: 'DW6', who: ['Sale lên đơn'], gate: 'Đơn chờ nhập mã', do: 'Khách quan tâm, đồng ý: DW6 gửi số lên BTC (mỗi số 1 lần); sale lên đơn, nhập mã; DW6 tra BTC xác minh.', ctl: 'Chỉ gửi số khách đã quan tâm để giữ tỷ lệ chuyển đổi; đơn lead ngoài không tính tệp BTC.', hub: 'pipeline' },
-    { k: 'Chăm sóc', d: 'DW8 · DW5', who: ['Kỹ thuật lắp đặt', 'DVKH'], gate: 'Khiếu nại → DVKH', do: 'DW8 đồng bộ kết quả, tra đơn tới Lên tiền, Lắp đặt, Kích hoạt; DW5 gợi ý trả lời bình luận, khách cũ; khiếu nại chuyển DVKH.', ctl: 'Ghi nguyên văn trạng thái BTC, không tự suy luận; log theo mã khách.', hub: 'pipeline' }
+    { k: 'Tư vấn', d: 'DW6 · DW5', who: ['Nhân viên gọi'], gate: 'Khách chờ gọi', do: 'DW6 giao lô 6 khách, ưu tiên khách đã xem tin Zalo; DW5 soạn sẵn kịch bản và gợi ý câu trả lời khi khách đặt câu hỏi.', ctl: 'Tối đa 2 lần liên hệ/khách/ngày, cách 60 phút; từ chối thì dừng.', hub: 'ban-chot' },
+    { k: 'Chuyển đổi', d: 'DW6', who: ['Nhân viên lên đơn'], gate: 'Đơn chờ nhập mã', do: 'Khi khách quan tâm hoặc đồng ý, DW6 gửi số lên BTC (mỗi số một lần); nhân viên lên đơn và nhập mã; DW6 tra cứu BTC để xác minh.', ctl: 'Chỉ gửi số khách đã quan tâm để giữ tỷ lệ chuyển đổi; đơn lead ngoài không tính tệp BTC.', hub: 'pipeline' },
+    { k: 'Chăm sóc', d: 'DW8 · DW5', who: ['Kỹ thuật lắp đặt', 'Chăm sóc khách hàng'], gate: 'Phản ánh chuyển CSKH', do: 'DW8 đồng bộ kết quả, tra đơn tới Lên tiền, Lắp đặt, Kích hoạt; DW5 gợi ý trả lời bình luận, khách cũ; khiếu nại chuyển DVKH.', ctl: 'Ghi nguyên văn trạng thái BTC, không tự suy luận; log theo mã khách.', hub: 'pipeline' }
   ];
   var sim, simT = null, simLp = 0;
   function simReset() {
@@ -434,17 +435,17 @@ var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', 
     [42, function () { add(1, 'x', 1); sim.blk++; logLine('x', 'DW7', 'chặn "tặng 1 tháng cước" (ưu đãi chưa xác nhận) → DW3 viết lại'); }],
     [55, function () { sim.q[1] = 0; add(1, 'h', 1); logLine('h', 'ThuyLt17', 'duyệt 8 mẫu'); }],
     [65, function () { add(1, 'a', 160); logLine('a', 'DW4', 'gửi Zalo 160 khách qua 4 page (≤ 40 tin/page/ngày)'); }],
-    [120, function () { add(2, 'a', 36); sim.cr += 0.4; sim.q[2] = 36; logLine('a', 'DW6', 'giao lô 6 khách × 6 sale, ưu tiên khách đã xem Zalo; DW5 soạn sẵn kịch bản'); }],
-    [150, function () { add(2, 'h', 14); sim.q[2] = 22; logLine('h', 'Sale', '14 cuộc gọi; DW5 gợi ý trả lời 9 lần'); sim.cr += 0.12; }],
+    [120, function () { add(2, 'a', 36); sim.cr += 0.4; sim.q[2] = 36; logLine('a', 'DW6', 'giao lô 6 khách cho 6 nhân viên, ưu tiên khách đã xem Zalo; DW5 soạn sẵn kịch bản'); }],
+    [150, function () { add(2, 'h', 14); sim.q[2] = 22; logLine('h', 'Kinh doanh', '14 cuộc gọi; DW5 gợi ý trả lời 9 lần'); sim.cr += 0.12; }],
     [170, function () { add(2, 'x', 1); sim.blk++; logLine('x', 'DW7', 'chặn lần gọi thứ 3 trong ngày cho 1 khách (chống spam)'); }],
     [200, function () { add(3, 'a', 4); sim.lead += 4; sim.q[3] = 2; logLine('c', 'DW6', 'gửi 4 số lên BTC (khách quan tâm, đồng ý) → checking → lead'); }],
-    [240, function () { add(3, 'h', 2); sim.ord += 2; sim.q[3] = 0; logLine('h', 'Sale', 'lên 2 đơn trên SOP, nhập mã; DW6 tra BTC: hợp lệ, tệp BTC'); }],
+    [240, function () { add(3, 'h', 2); sim.ord += 2; sim.q[3] = 0; logLine('h', 'Kinh doanh', 'lên 2 đơn trên SOP, nhập mã; DW6 tra BTC: hợp lệ, thuộc tệp BTC'); }],
     [300, function () { add(4, 'a', 6); logLine('c', 'DW8', 'đồng bộ BTC (15 phút/lần): lead xác thực, trạng thái đơn'); }],
-    [420, function () { add(2, 'h', 18); add(2, 'a', 24); sim.cr += 0.35; sim.q[2] = 12; logLine('h', 'Sale', 'ca chiều 18 cuộc gọi; DW6 giao thêm lô khi gọi xong'); }],
+    [420, function () { add(2, 'h', 18); add(2, 'a', 24); sim.cr += 0.35; sim.q[2] = 12; logLine('h', 'Kinh doanh', 'ca chiều 18 cuộc gọi; DW6 giao thêm lô khi gọi xong'); }],
     [480, function () { add(3, 'a', 3); sim.lead += 3; add(3, 'h', 1); sim.ord += 1; logLine('c', 'DW6', 'gửi 3 số, 1 đơn mới đã xác minh'); }],
-    [540, function () { add(4, 'h', 1); sim.q[4] = 1; logLine('h', 'DVKH', 'nhận 1 khách khiếu nại do DW5 nhận diện, dừng chào bán'); }],
+    [540, function () { add(4, 'h', 1); sim.q[4] = 1; logLine('h', 'CSKH', 'tiếp nhận 1 khách phản ánh do DW5 nhận diện, dừng chào bán'); }],
     [600, function () { add(4, 'a', 12); add(4, 'h', 1); logLine('h', 'Kỹ thuật', 'lắp đặt đơn hôm qua; DW8 ghi Lắp đặt'); }],
-    [700, function () { add(4, 'a', 1); sim.q[4] = 0; logLine('c', 'DW8', 'chốt ngày: phễu, credit, bảng điểm, log minh chứng (không cần báo cáo tay)'); }]
+    [700, function () { add(4, 'a', 1); sim.q[4] = 0; logLine('c', 'DW8', 'chốt ngày: phễu, credit, bảng điểm, nhật ký minh chứng, không cần báo cáo thủ công'); }]
   ];
   function add(i, cls, n) { sim.c[i] += n; for (var k = 0; k < Math.min(n, 30); k++) sim.dots[i].push(cls); if (cls === 'a') sim.ai += n; if (cls === 'h') sim.hu += n; }
   var evI = 0;
@@ -457,35 +458,32 @@ var KQ = { phanTich: '–', tiepCan: '–', lead: '–', don: '–', cr: '–', 
 
   /* ---------- 4. kịch bản demo ---------- */
   var ST = [
-    ['0:00', 'Trung tâm điều hành', 'Phễu toàn trình, 8 DW đang trực, việc hôm nay', 'tong-quan'],
-    ['0:20', 'Phòng Digital Worker', 'DW nói chuyện với nhau và với người: bàn giao, chặn, chuyển người', 'phong-dw'],
-    ['0:40', 'Dữ liệu và phân tích', 'Phễu 20.083 → 6.403, phân khúc, DW2 phân tích sâu', 'du-lieu'],
-    ['1:00', 'Nội dung và chiến dịch', 'Mẫu DW3 soạn, DW7 kiểm, nút duyệt; chiến dịch Zalo xoay vòng page', 'chien-dich'],
-    ['1:20', 'Bàn chốt đơn', 'Lô của sale, kịch bản DW5, dán câu khách để nhận gợi ý, ghi kết quả', 'ban-chot'],
-    ['1:50', 'Pipeline toàn trình', 'Khách đi từ Có số → Đã tiếp cận → Quan tâm → Có đơn → Lắp đặt; bấm 1 khách xem hành trình', 'pipeline'],
-    ['2:10', 'Bảng điểm BTC và Credit', 'Điểm theo công thức Guideline, bậc credit, đồng bộ với cổng BTC', 'bang-diem']
+    ['0:00', 'Trung tâm điều hành', 'Toàn cảnh phễu, 8 Digital Worker đang làm việc và các việc cần người xử lý', 'tong-quan'],
+    ['0:15', 'Bàn chốt đơn', 'Lô khách của nhân viên, kịch bản DW5 soạn sẵn, gợi ý trả lời theo câu hỏi của khách', 'ban-chot'],
+    ['0:35', 'Pipeline toàn trình', 'Hành trình của từng khách từ khi có số đến khi lắp đặt, kèm lịch sử xử lý', 'pipeline'],
+    ['0:50', 'Bảng điểm BTC', 'Điểm tính theo đúng công thức của BTC, bậc credit đồng bộ với cổng thi', 'bang-diem']
   ];
   $('#steps').innerHTML = ST.map(function (s) { return '<div class="st"><div><span class="tm">' + s[0] + '</span><b>' + s[1] + '</b><span>' + s[2] + '</span></div><a class="btn sm" target="_blank" rel="noopener" href="index_4.html#' + s[3] + '">Mở ↗</a></div>'; }).join('');
 
   /* ---------- 5. kết quả ---------- */
   var has = function (k) { return KQ[k] != null && KQ[k] !== '' && KQ[k] !== '–'; };
-  $('#kq').innerHTML = [['lead', 'Lead hợp lệ', 'o'], ['don', 'Đơn chốt', 'o'], ['cr', 'Chuyển đổi lead → đơn', 't'], ['doanhThu', 'Doanh thu', 't'], ['credit', 'Credit đã dùng', 'v'], ['creditDon', 'Credit mỗi đơn', 'v'], ['donBTC', 'Đơn từ tệp BTC (+1,5)', 'g'], ['hang', 'Thứ hạng Hiệu quả AI', 'g']].map(function (k) { return '<div class="card kpi ' + k[2] + '"><b>' + esc(has(k[0]) ? KQ[k[0]] : '–') + '</b><span>' + k[1] + '</span></div>'; }).join('');
+  $('#kq').innerHTML = [['lead', 'Lead hợp lệ', 'o'], ['don', 'Đơn chốt', 'o'], ['cr', 'Chuyển đổi lead → đơn', 't'], ['doanhThu', 'Doanh thu', 't'], ['credit', 'Credit đã dùng', 'v'], ['creditDon', 'Credit mỗi đơn', 'v'], ['donBTC', 'Đơn từ tệp BTC (+1,5)', 'g'], ['hang', 'Xếp hạng Hiệu quả AI thực chiến', 'g']].map(function (k) { return '<div class="card kpi ' + k[2] + '"><b>' + esc(has(k[0]) ? KQ[k[0]] : '–') + '</b><span>' + k[1] + '</span></div>'; }).join('');
   $('#s1').textContent = has('diemKD') ? KQ.diemKD : '–'; $('#s2').textContent = has('diemCredit') ? KQ.diemCredit : '–'; $('#s3').textContent = has('diemTT') ? KQ.diemTT : '–';
   var crN = parseFloat(String(KQ.credit).replace(/[^0-9.,]/g, '').replace(',', '.')); if (isFinite(crN)) { var tier = crN >= 10 ? 3 : crN >= 5 ? 2 : crN >= 2 ? 1 : 0; $$('#tier div')[tier].classList.add('on'); }
-  $('#kqLede').textContent = has('lead') ? 'Số liệu theo hệ thống BTC' + (KQ.moc ? ' lúc ' + KQ.moc : '') + (has('diem') ? '; điểm Hiệu quả AI thực chiến ' + KQ.diem : '') + '.' : 'Số liệu chốt theo hệ thống BTC lúc 10:00 03/12 (Hub → Bảng điểm BTC → Xuất số liệu cho slide). Bảng xếp hạng cập nhật trực tiếp trên cổng BTC.';
+  $('#kqLede').textContent = has('lead') ? 'Số liệu theo hệ thống BTC' + (KQ.moc ? ' lúc ' + KQ.moc : '') + (has('diem') ? '; điểm Hiệu quả AI thực chiến ' + KQ.diem : '') + '.' : 'Số liệu chốt theo hệ thống của BTC lúc 10:00 ngày 03/12. Bảng xếp hạng được BTC cập nhật trực tiếp trên cổng thi.';
 
   /* ---------- 6. rủi ro ---------- */
   var RK = [
-    ['AI viết sai, nêu giá, ưu đãi chưa có', 'DW7 (trước khi gửi)', 'Chặn, cho DW viết lại 1 lần', 'Vẫn sai → ThuyLt17 sửa tay'],
-    ['AI gợi ý câu nhắc nhà mạng khác', 'DW7', 'Viết lại 1 lần, không hiện cho sale', 'Sale tự trả lời theo kho tri thức'],
-    ['Thiếu dữ liệu: Cus360 không trả số', 'DW1', 'Bỏ khách khỏi danh sách gọi, báo trong đợt', 'VanTh2 xem lại đợt'],
-    ['LLM lỗi, hết giờ chờ', 'DW7', 'Thử lại 1 lần; không tự gửi lại Zalo (tránh trùng)', 'Việc chuyển vào "Việc cần người xử lý"'],
-    ['Khách khiếu nại, phản ánh', 'DW5 nhận diện ý định', 'Dừng chào bán, dừng nhắn', 'ThuyLt17 (DVKH) xử lý'],
-    ['Gọi, nhắn quá giới hạn', 'DW7 đếm theo mã khách', 'Chặn lần thứ 3 trong ngày, lần cách < 60 phút', 'Không cho ghi đè'],
-    ['Credit vượt kế hoạch', 'DW7 đo mỗi lượt', 'Cảnh báo 80%, tự ngắt ở trần', 'TienLv2 nâng trần hoặc bấm DỪNG'],
-    ['API BTC lỗi, lệch số', 'DW8', 'Báo đúng mã lỗi, không tự suy ra trạng thái', 'TienLv2 đối chiếu cổng, nhập tay']
+    ['Nội dung sai, nêu giá hoặc ưu đãi chưa ban hành', 'DW7 kiểm tra trước khi gửi', 'Chặn và cho Digital Worker sửa một lần', 'Vẫn chưa đạt: ThuyLt17 chỉnh sửa'],
+    ['Gợi ý nhắc đến sản phẩm của nhà mạng khác', 'DW7 kiểm tra nội dung', 'Viết lại, không hiển thị bản sai cho nhân viên', 'Nhân viên trả lời theo Kho tri thức'],
+    ['Thiếu dữ liệu: không có số liên hệ', 'DW1 khi tra cứu Cus360', 'Loại khách khỏi danh sách gọi, ghi rõ trong đợt', 'VanTh2 rà soát đợt'],
+    ['LLM lỗi hoặc quá thời gian phản hồi', 'DW7 theo dõi từng lượt gọi', 'Thử lại một lần; không tự gửi lại Zalo để tránh trùng', 'Chuyển vào danh sách Việc cần người xử lý'],
+    ['Khách phản ánh, không hài lòng', 'DW5 nhận diện ý định', 'Dừng chào bán và dừng nhắn tin', 'ThuyLt17 (CSKH) tiếp nhận'],
+    ['Tiếp cận vượt giới hạn', 'DW7 đếm theo mã khách', 'Chặn lần thứ ba trong ngày hoặc lần cách dưới 60 phút', 'Không cho phép ghi đè'],
+    ['Credit vượt kế hoạch', 'DW7 đo chi phí từng lượt', 'Cảnh báo ở mức 80%, tự ngắt khi chạm trần', 'TienLv2 quyết định nâng trần hoặc dừng'],
+    ['API của BTC lỗi hoặc lệch số liệu', 'DW8 khi đồng bộ', 'Báo đúng mã lỗi, không tự suy đoán trạng thái', 'TienLv2 đối chiếu với cổng thi']
   ];
-  $('#risks').innerHTML = RK.map(function (r) { return '<tr><td>' + r[0] + '</td><td><span class="chip v">' + r[1] + '</span></td><td>' + r[2] + '</td><td><span class="chip o">' + r[3] + '</span></td></tr>'; }).join('') + '<tr><td>Chịu trách nhiệm cuối</td><td colspan="3"><b>TienLv2 (Chỉ huy)</b>: mỗi DW có một người phụ trách; AI không tự gửi tin ra ngoài, không tự lên đơn, không tự nâng trần chi phí.</td></tr>';
+  $('#risks').innerHTML = RK.map(function (r) { return '<tr><td>' + r[0] + '</td><td><span class="chip v">' + r[1] + '</span></td><td>' + r[2] + '</td><td><span class="chip o">' + r[3] + '</span></td></tr>'; }).join('') + '<tr><td>Trách nhiệm cuối cùng</td><td colspan="3"><b>TienLv2 (Chỉ huy)</b>. Mỗi Digital Worker có một người phụ trách; AI không tự gửi tin ra ngoài, không tự lên đơn và không tự nâng trần chi phí.</td></tr>';
 
   var h = parseInt(location.hash.slice(1), 10); go(h >= 1 && h <= CH.length ? h - 1 : 0, false);
 })();
