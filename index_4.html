@@ -594,6 +594,52 @@ body.tour-open{overflow:hidden}
 .tr-vsel{max-width:132px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);font-size:12px;padding:0 4px}
 .tr-tip{background:var(--info-bg);color:var(--info)!important;border-radius:8px;padding:6px 10px;margin-top:6px!important}
 
+/* Luồng 6 bước (Kiến trúc) */
+.fx{color:#E7EDF6;padding:18px}
+.fx-hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}.fx-hd b{display:block;font-size:19px;margin-top:4px}
+.fx-lg{font-size:12.5px;color:#A5B4CB;display:flex;gap:6px;align-items:center}
+.fx-row{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}
+.fx-c{position:relative;display:flex;flex-direction:column;gap:4px;background:linear-gradient(170deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);border-top:4px solid var(--c);border-radius:16px;padding:14px 12px 12px;box-shadow:0 14px 30px -18px var(--c);animation:fxIn .5s ease both}
+.fx-c.hm{background:linear-gradient(170deg,rgba(249,115,22,.22),rgba(249,115,22,.05))}
+@keyframes fxIn{from{opacity:0;transform:translateY(10px)}}
+.fx-no{position:absolute;top:-13px;left:12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:800;font-size:13px;box-shadow:0 0 14px var(--c)}
+.fx-ic{font-size:24px;line-height:1}.fx-t{font-size:14px;color:#fff}
+.fx-v{font-size:30px;font-weight:800;letter-spacing:-.02em;color:#fff;line-height:1.1;margin-top:4px}
+.fx-u{font-size:12.5px;color:#C3CEDF;font-weight:600}.fx-s{font-size:12px;color:#94A3B8;line-height:1.4;flex:1}
+.fx-w{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.fx-dw{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:color-mix(in srgb,var(--c) 35%,transparent);border:1px solid var(--c);border-radius:6px;padding:1px 6px}
+.fx-hu{display:inline-block;font-size:11px;font-weight:700;color:#FDBA74;background:rgba(249,115,22,.15);border:1px solid rgba(249,115,22,.5);border-radius:6px;padding:1px 6px}
+.fx-ar{position:absolute;right:-17px;top:50%;width:16px;height:2px;background:linear-gradient(90deg,var(--c),rgba(255,255,255,.5));z-index:1}
+.fx-ar::after{content:"";position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left-color:#fff}
+.fx-ar::before{content:"";position:absolute;left:0;top:-2px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;animation:fxDot 1.6s linear infinite}
+@keyframes fxDot{from{left:0;opacity:1}to{left:14px;opacity:0}}
+.fx-pr{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.fx-pr span{font-size:12.5px;color:#DCE6F5;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:5px 12px}
+.ar-more{margin-top:14px}.ar-more>summary{cursor:pointer;list-style:none;background:var(--surface,#fff);border:1px solid var(--line,#E2E8F0);border-radius:12px;padding:12px 14px;font-size:14px}
+.ar-more>summary::-webkit-details-marker{display:none}.ar-more>summary::before{content:"▸ ";color:var(--orange,#F37021)}.ar-more[open]>summary::before{content:"▾ "}.ar-more[open]>summary{margin-bottom:10px}
+@media (max-width:1180px){.fx-row{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.fx-c:nth-child(3) .fx-ar{display:none}}
+@media (max-width:640px){.fx-row{grid-template-columns:1fr 1fr}.fx-ar{display:none}.fx-v{font-size:24px}}
+/* Hiệu quả */
+.ih{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;color:#E7EDF6;padding:18px}
+.ih-c{background:linear-gradient(170deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.ih-v{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1.05;color:#fff}.ih-v small{font-size:15px;font-weight:600;color:#A5B4CB}
+.ih-s{font-size:12.5px;color:#A5B4CB;line-height:1.45}
+.ih-vs{display:flex;flex-direction:column;gap:6px;margin-top:6px}.ih-vs span{position:relative;font-size:12px;color:#fff;padding:4px 8px;border-radius:8px;overflow:hidden;z-index:0;background:rgba(255,255,255,.05)}
+.ih-vs i{position:absolute;left:0;top:0;bottom:0;z-index:-1;border-radius:8px}
+i.hu{background:linear-gradient(90deg,rgba(249,115,22,.8),rgba(253,186,116,.6))}i.ai{background:linear-gradient(90deg,#22D3EE,#4ADE80)}
+.ih-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ih-chips span{font-size:12px;font-weight:700;color:#A7F3D0;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);border-radius:999px;padding:3px 10px}
+.ifun{display:flex;flex-direction:column;gap:7px}.if{display:grid;grid-template-columns:140px 1fr 70px;gap:10px;align-items:center;font-size:13px}
+.if i{display:block;height:16px;border-radius:8px;background:linear-gradient(90deg,#7C3AED,#22D3EE);animation:ifG .9s var(--d,0s) ease both}@keyframes ifG{from{width:0!important}}
+.if b{text-align:right}
+.ikp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.ikp div{border:1px solid var(--line,#E2E8F0);border-radius:10px;padding:8px 10px}.ikp span{display:block;font-size:11.5px;color:var(--muted,#64748B)}.ikp b{font-size:17px}
+.ib-lg{display:flex;gap:14px;font-size:12px;color:var(--muted,#64748B);margin-bottom:6px}.ib-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.ib{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;align-items:center;margin:8px 0;font-size:13px}.ib-l{grid-row:span 2}
+.ib-b{position:relative;height:16px;display:flex;align-items:center}.ib-b i{display:block;height:100%;border-radius:5px}.ib-b em{font-style:normal;font-size:11.5px;margin-left:6px;white-space:nowrap;color:var(--ink2,#334155)}
+.ir-in{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.ir-in .field{width:180px}
+.ir-out{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.ir-out div{border:1px solid var(--line,#E2E8F0);border-radius:12px;padding:10px 12px}.ir-out span{display:block;font-size:12px;color:var(--muted,#64748B)}.ir-out b{display:block;font-size:24px;margin:2px 0}.ir-out small{font-size:11.5px;color:var(--muted,#64748B)}
+.ir-out .hl{background:linear-gradient(160deg,rgba(124,58,237,.12),rgba(6,182,212,.1));border-color:rgba(124,58,237,.4)}.ir-out .hl b{color:#7C3AED}
+@media (max-width:1000px){.ih{grid-template-columns:1fr}.ir-out,.ikp{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.if{grid-template-columns:100px 1fr 54px}.ib{grid-template-columns:1fr}.ib-l{grid-row:auto}.ir-in .field{width:100%}}
+
 </style>
 </head>
 <body>
@@ -4327,16 +4373,28 @@ body.tour-open{overflow:hidden}
 
   /* ---------- 9. Hiệu quả và nhân rộng ---------- */
   function vImpact(V) {
-    var p = V.prod, k = V.kpi, b = V.cfg.baseline;
+    var p = V.prod, k = V.kpi, b = V.cfg.baseline, R = rowsN(V);
     var lab = { analyze: 'Phân tích, lọc tệp', write: 'Soạn tin theo phân khúc', script: 'Soạn kịch bản từng khách', report: 'Tổng hợp báo cáo', assign: 'Chia khách, theo dõi' };
-    var rows = Object.keys(p.manual).map(function (x) { return '<tr><td>' + lab[x] + '</td><td class="num">' + fmt(Math.round(p.manual[x])) + ' phút</td><td class="num">' + (p.ai[x] < 1 ? '< 1' : fmt(Math.round(p.ai[x]))) + ' phút</td></tr>'; }).join('');
+    var man = Object.assign({}, p.manual); if (!man.analyze && R) man.analyze = R / 1000 * b.analyzeMinPer1000;
+    var sumM = Object.keys(man).reduce(function (a, x) { return a + man[x]; }, 0), sumA = Object.keys(p.ai).reduce(function (a, x) { return a + p.ai[x]; }, 0);
+    var hours = Math.max(0, (sumM - sumA) / 60), manCost = sumM / 60 * b.salaryPerHour, rate = 26000, aiVnd = k.credit * rate, xCost = aiVnd ? manCost / aiVnd : 0;
+    var sales = V.cfg.roster.filter(function (u) { return u.role !== 'lead' && u.on !== false; }).length || 1, perSale = k.picked ? Math.round(k.picked / sales) : 0;
+    var maxM = Math.max.apply(null, Object.keys(man).map(function (x) { return man[x]; }).concat([1]));
+    var bars = Object.keys(man).map(function (x) { var m = man[x], a = p.ai[x]; return '<div class="ib"><span class="ib-l">' + lab[x] + '</span><span class="ib-b"><i class="hu" style="width:' + Math.max(1.5, m / maxM * 100) + '%"></i><em>' + fmt(Math.round(m / 60 * 10) / 10).replace('.', ',') + ' giờ</em></span><span class="ib-b"><i class="ai" style="width:' + Math.max(1.5, Math.min(100, a / maxM * 100)) + '%"></i><em>' + (a < 1 ? '< 1' : fmt(Math.round(a))) + ' phút</em></span></div>'; }).join('');
+    var F = [['Khách AI chọn', k.picked], ['Có số liên hệ', k.phone], ['Đã tiếp cận', k.msg], ['Quan tâm, đồng ý', k.engaged], ['Lead hợp lệ (BTC)', k.lead], ['Đơn hàng', k.orders]], fmax = Math.max(1, F[0][1]);
+    var fun = F.map(function (f, n) { var w = f[1] ? Math.max(3, Math.sqrt(f[1] / fmax) * 100) : 0; return '<div class="if"><span>' + f[0] + '</span><i style="width:' + w + '%;--d:' + (n * 0.08) + 's"></i><b>' + fmt(f[1]) + '</b></div>'; }).join('');
     var sc = UI.scale || { branches: 9, cusPer: 20000, regions: 7 };
-    var perBranchCredit = 11.4, staffPer = 5;
-    return '<div class="page-h"><div><h2>Hiệu quả và nhân rộng</h2><p>Trả lời câu hỏi 3 và 5 của BGK: thay đổi trước và sau, đo bằng log hệ thống; điều kiện để chạy tại chi nhánh khác.</p></div></div>' +
-      '<div class="grid g4">' + kpi('Giờ công tiết kiệm', fmt(Math.round(p.savedHours)) + ' giờ', 'Trên khối lượng đội đã chạy') + kpi('Chi phí nhân công tương đương', vnd(p.manualCost), 'Theo ' + fmt(b.salaryPerHour) + ' đ/giờ') + kpi('Chi phí AI', usd(p.aiCostUsd, 2), 'Gồm cả lượt gọi thử') + kpi('Khách mỗi người gọi', fmt(k.picked ? Math.round(k.picked / Math.max(1, V.cfg.roster.filter(function (u) { return u.role === 'sale' || u.role === 'tech'; }).length)) : 0), 'Không phải tự lọc, tự soạn', 'hl') + '</div>' +
-      '<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Trước và sau: thời gian cho cùng khối lượng việc</h3><div class="tbl-wrap"><table><thead><tr><th>Công đoạn</th><th class="num">Con người làm</th><th class="num">Digital Worker</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="small muted">Định mức thủ công (chỉnh ở Cài đặt): ' + b.analyzeMinPer1000 + ' phút/1.000 dòng, ' + b.writeMinPerMsg + ' phút/tin, ' + b.scriptMinPerCus + ' phút/kịch bản, ' + b.reportMinPerDay + ' phút báo cáo/ngày. Thời gian DW lấy từ log.</p></div>' +
-      '<div class="card"><h3>Mô phỏng nhân rộng</h3><div class="grid g3"><label class="field"><span>Số chi nhánh</span><input type="number" min="1" id="scB" value="' + sc.branches + '"></label><label class="field"><span>Khách/chi nhánh</span><input type="number" min="1000" step="1000" id="scC" value="' + sc.cusPer + '"></label><label class="field"><span>Số vùng</span><input type="number" min="1" id="scR" value="' + sc.regions + '"></label></div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="scale">Tính</button></div>' +
-      '<dl class="kv" style="margin-top:12px"><dt>Khách được phân tích</dt><dd>' + fmt(sc.branches * sc.cusPer) + '</dd><dt>Credit LLM mỗi đợt 3,5 ngày</dt><dd>' + usd(sc.branches * perBranchCredit, 0) + ' (≈ $' + perBranchCredit + '/chi nhánh)</dd><dt>Sale cần cho 1 đợt</dt><dd>' + fmt(sc.branches * staffPer) + ' người (4/chi nhánh)</dd><dt>Thời gian dựng thêm 1 chi nhánh</dt><dd>1 ngày: nạp tệp, khai báo đội, email SOP</dd></dl></div></div>' +
+    var real = R && k.credit >= 0.5, cpk = real ? k.credit / R * 1000 : 11.4 / 20, hpk = real && hours ? hours / R * 1000 : 18;
+    var cost1 = cpk * sc.cusPer / 1000, hrs1 = hpk * sc.cusPer / 1000, roi = cost1 ? (hrs1 * b.salaryPerHour) / (cost1 * rate) : 0;
+    return '<div class="page-h"><div><h2>Hiệu quả và nhân rộng</h2><p>Câu hỏi 3 và 5 của BGK: cùng một khối lượng việc, Digital Worker làm nhanh hơn, rẻ hơn bao nhiêu, và nhân rộng ra các chi nhánh tốn bao nhiêu.</p></div></div>' +
+      '<section class="space ih"><div class="ih-c"><span class="ah-k">Thời gian</span><b class="ih-v">' + fmt(Math.round(hours)) + '<small> giờ công</small></b><span class="ih-s">tiết kiệm trên khối lượng đội đã chạy (' + fmt(R) + ' khách)</span><div class="ih-vs"><span><i class="hu" style="width:100%"></i>Người làm ' + fmt(Math.round(sumM / 60)) + ' giờ</span><span><i class="ai" style="width:' + Math.max(2, sumA / Math.max(1, sumM) * 100) + '%"></i>Digital Worker ' + fmt(Math.max(1, Math.round(sumA))) + ' phút</span></div></div>' +
+      '<div class="ih-c"><span class="ah-k">Chi phí</span><b class="ih-v">' + (xCost && k.credit >= 0.5 ? '×' + fmt(Math.round(xCost)) : '–') + '<small> rẻ hơn</small></b><span class="ih-s">Nhân công ' + vnd(manCost) + ' so với credit AI ' + usd(k.credit, 2) + ' ≈ ' + vnd(aiVnd) + '</span><div class="ih-vs"><span><i class="hu" style="width:100%"></i>' + vnd(manCost) + '</span><span><i class="ai" style="width:' + Math.max(2, aiVnd / Math.max(1, manCost) * 100) + '%"></i>' + vnd(aiVnd) + '</span></div></div>' +
+      '<div class="ih-c"><span class="ah-k">Năng suất</span><b class="ih-v">' + fmt(perSale) + '<small> khách/người</small></b><span class="ih-s">được AI chọn sẵn, có số, xếp ưu tiên cho mỗi người nhận khách; người chỉ còn gọi và chốt</span><div class="ih-chips"><span>E1 ' + (k.credit ? (k.lead / k.credit).toFixed(2).replace('.', ',') : '–') + ' lead/USD</span><span>E2 ' + (k.credit ? (k.orders / k.credit).toFixed(3).replace('.', ',') : '–') + ' đơn/USD</span></div></div></section>' +
+      '<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Kết quả kinh doanh, số của hệ thống BTC</h3><div class="ifun">' + fun + '</div><div class="ikp"><div><span>Chuyển đổi lead → đơn</span><b>' + pct(k.cr, 1) + '</b></div><div><span>Doanh thu</span><b>' + vnd(k.revenue || k.revenueEst) + '</b></div><div><span>Credit mỗi lead</span><b>' + (k.lead ? usd(k.costPerLead, 3) : '–') + '</b></div><div><span>Credit mỗi đơn</span><b>' + (k.orders ? usd(k.costPerOrder, 3) : '–') + '</b></div></div></div>' +
+      '<div class="card"><h3>Trước và sau, từng công đoạn</h3><div class="ib-lg"><span><i class="hu"></i>Con người làm</span><span><i class="ai"></i>Digital Worker</span></div>' + bars + '<p class="small muted" style="margin:8px 0 0">Định mức thủ công (chỉnh ở Cài đặt): ' + b.analyzeMinPer1000 + ' phút/1.000 dòng, ' + b.writeMinPerMsg + ' phút/tin, ' + b.scriptMinPerCus + ' phút/kịch bản, ' + b.reportMinPerDay + ' phút báo cáo/ngày, ' + fmt(b.salaryPerHour) + ' đ/giờ. Thời gian DW lấy từ log.</p></div></div>' +
+      '<div class="card ir" style="margin-top:14px"><h3>Nhân rộng: chi phí và giá trị, tính từ số đo thật ở chung kết</h3><div class="ir-in"><label class="field"><span>Số chi nhánh</span><input type="number" min="1" id="scB" value="' + sc.branches + '"></label><label class="field"><span>Khách mỗi chi nhánh</span><input type="number" min="1000" step="1000" id="scC" value="' + sc.cusPer + '"></label><input type="hidden" id="scR" value="' + sc.regions + '">' + '<button class="btn pri" data-act="scale" style="align-self:flex-end">Tính</button></div>' +
+      '<div class="ir-out"><div><span>Chi phí AI mỗi đợt</span><b>' + usd(cost1 * sc.branches, 0) + '</b><small>≈ ' + vnd(cost1 * sc.branches * rate) + ' · ' + usd(cost1, 1) + '/chi nhánh</small></div><div><span>Giờ công giải phóng mỗi đợt</span><b>' + fmt(Math.round(hrs1 * sc.branches)) + ' giờ</b><small>≈ ' + vnd(hrs1 * sc.branches * b.salaryPerHour) + '</small></div><div class="hl"><span>Giá trị / chi phí</span><b>×' + fmt(Math.round(roi)) + '</b><small>chỉ tính giờ công, chưa tính doanh thu tăng thêm</small></div><div><span>Dựng thêm 1 chi nhánh</span><b>1 ngày</b><small>nạp tệp, khai báo đội, email SOP</small></div></div>' +
+      '<p class="small muted" style="margin:8px 0 0">Cơ sở: ' + (real ? 'chung kết dùng ' + usd(k.credit, 2) + ' credit cho ' + fmt(R) + ' khách (' + usd(cpk, 2) + '/1.000 khách) và giải phóng ' + fmt(Math.round(hours)) + ' giờ công.' : 'chưa đủ số đo thật, tạm dùng mức tham chiếu $11,4 và 360 giờ công cho mỗi 20.000 khách.') + ' Chấm điểm, chọn khách không tốn credit, nên chi phí tăng theo số khách được tiếp cận, không theo kích thước tệp.</p></div>' +
       '<div class="grid g3" style="margin-top:14px"><div class="card"><h3>Vì sao nhân rộng được</h3><ul class="small" style="margin:0;padding-left:18px"><li>Dữ liệu theo đúng cấu trúc Cus360 toàn quốc: không phải viết lại.</li><li>Luật chấm điểm, hạn mức, trần credit là cấu hình, không phải code.</li><li>Chạy trên 1 laptop, không cần thư viện ngoài; dễ đưa lên máy chủ nội bộ.</li><li>Chỉ dùng hạ tầng FTEL: LLM nội bộ, Cus360, SOP (App, Zalo, Fanpage), AM (Affiliate marketing).</li></ul></div><div class="card"><h3>Điều kiện cần</h3><ul class="small" style="margin:0;padding-left:18px"><li>Email FTEL kết nối Zalo OA, Fanpage trên portal-sop.fpt.vn.</li><li>Quyền Cus360 cho tệp khách của chi nhánh.</li><li>5 người nhận khách/chi nhánh (4 sale, 1 kỹ thuật kiêm tư vấn), 1 người duyệt nội dung.</li><li>Bảng giá, chính sách ưu đãi chính thức nạp vào kho tri thức DW5.</li></ul></div><div class="card"><h3>Rủi ro và cách giảm</h3><ul class="small" style="margin:0;padding-left:18px"><li>LLM bịa thông tin: DW7 chặn con số, cam kết; người duyệt mẫu.</li><li>Làm phiền khách: 1 lần/ngày, khiếu nại thì dừng.</li><li>Vượt ngân sách: trần cứng, công tắc dừng.</li><li>Lộ dữ liệu: số điện thoại chỉ nằm trên máy đội, LLM không nhận PII.</li></ul></div></div>' +
       '<div class="card" style="margin-top:14px"><h3>Lộ trình triển khai</h3><div class="tbl-wrap"><table><thead><tr><th>Giai đoạn</th><th>Phạm vi</th><th>Mục tiêu</th></tr></thead><tbody><tr><td><b>Chung kết</b> 30/11–03/12</td><td>Đội Hà Nội, 8 người, tệp BTC</td><td>Chứng minh lead, đơn, credit/đơn, 0 lỗi tuân thủ</td></tr><tr><td><b>Tháng 1</b></td><td>9 chi nhánh KVHN</td><td>Chạy hằng tuần, nối kho tri thức giá, CSKH chặng 2</td></tr><tr><td><b>Quý 1</b></td><td>7 vùng toàn quốc</td><td>Máy chủ nội bộ, phân quyền theo chi nhánh, báo cáo tập trung</td></tr></tbody></table></div></div>';
   }
@@ -4563,6 +4621,31 @@ body.tour-open{overflow:hidden}
     }).join('');
   }
   function toolDot(V, M, x) { var h = (V.health || [])[x[3]]; return M[x[2]] === '0' || !h ? 'idle' : h.ok ? 'ok' : 'bad'; }
+
+  /* ---------- Luồng dữ liệu 6 bước, đọc trong 10 giây ---------- */
+  var DWC = { DW1: '#3B82F6', DW2: '#16A34A', DW3: '#EA580C', DW4: '#DB2777', DW5: '#E11D48', DW6: '#CA8A04', DW7: '#7C3AED', DW8: '#0891B2' };
+  function fxWho(list) { return list.map(function (w) { return DWC[w] ? '<span class="fx-dw" style="--c:' + DWC[w] + '">' + w + '</span>' : '<span class="fx-hu">👤 ' + esc(w) + '</span>'; }).join(''); }
+  function rowsN(V) { var sm = V.summary; return (sm && sm.total) || (V.src && V.src.rows) || (V.srcPrev && V.srcPrev.rows) || 0; }
+  function flowSteps(V) {
+    var k = V.kpi, sm = V.summary || {}, d = (V.data && V.data.c360) || {}, ok = V.tpls.filter(function (t) { return t.status === 'da_duyet'; }).length;
+    var scripts = V.cus.filter(function (c) { return c.script; }).length, camps = (V.camps || []).filter(function (c) { return c.status !== 'loi'; }).length, R = rowsN(V);
+    return [
+      { ic: '📥', t: 'Dữ liệu vào', v: fmt(R), u: 'khách trong tệp BTC', s: (V.src ? 'Đang nạp: ' + short(V.src.name, 26) : V.srcPrev ? 'Đã xử lý tệp, dữ liệu chỉ giữ trong bộ nhớ' : 'Chưa nạp tệp') + ' · Cus360 trả số ' + fmt(d.phone || k.phone) + ' khách', w: ['DW1', 'Vận hành'], c: '#3B82F6' },
+      { ic: '🎯', t: 'AI chọn đúng khách', v: fmt(k.picked), u: 'khách được chọn', s: (sm.eligible ? fmt(sm.eligible) + ' đủ điều kiện, loại ' + fmt(sm.excluded) + ' CSAT 1–2' : 'Chấm 4 nghiệp vụ, không tốn credit') + ' · ' + fmt(V.waves.length) + ' đợt', w: ['DW2', 'Vận hành duyệt đợt'], c: '#16A34A' },
+      { ic: '✉️', t: 'AI chuẩn bị tiếp cận', v: fmt(k.msg), u: 'khách đã được tiếp cận', s: ok + ' mẫu đã duyệt · ' + fmt(camps) + ' chiến dịch Zalo · ' + fmt(scripts) + ' kịch bản', w: ['DW3', 'DW4', 'DW5', 'DVKH duyệt'], c: '#EA580C' },
+      { ic: '📞', t: 'Người gọi và chốt', v: fmt(k.called), u: 'cuộc gọi đã ghi kết quả', s: fmt(k.engaged) + ' quan tâm · ' + fmt(k.agreed) + ' đồng ý lên đơn', w: ['DW6', 'Sale', 'Kỹ thuật'], c: '#F97316', h: 1 },
+      { ic: '✅', t: 'BTC xác thực', v: fmt(k.lead), u: 'lead hợp lệ', s: fmt(k.orders) + ' đơn · chuyển đổi ' + pct(k.cr, 1) + ' · ' + vnd(k.revenue || k.revenueEst), w: ['DW6', 'DW8'], c: '#22C55E' },
+      { ic: '🛡️', t: 'Kiểm soát, minh chứng', v: usd(k.credit, 2), u: 'credit tính điểm', s: fmt(k.prevented) + ' lần DW7 chặn trước · ' + fmt(V.evCount) + ' dòng log', w: ['DW7', 'Chỉ huy'], c: '#7C3AED' }
+    ];
+  }
+  function flowBoard(V) {
+    var st = flowSteps(V);
+    return '<section class="space fx"><div class="fx-hd"><div><span class="ah-k">Đọc trong 10 giây</span><b>Dữ liệu vào → AI xử lý → người quyết định → BTC xác thực</b></div><div class="fx-lg"><span class="fx-dw" style="--c:#60A5FA">DW</span> AI làm <span class="fx-hu">👤</span> người quyết</div></div>' +
+      '<ol class="fx-row">' + st.map(function (x, i) {
+        return '<li class="fx-c' + (x.h ? ' hm' : '') + '" style="--c:' + x.c + ';animation-delay:' + (i * 0.08) + 's"><span class="fx-no">' + (i + 1) + '</span><span class="fx-ic" aria-hidden="true">' + x.ic + '</span><b class="fx-t">' + x.t + '</b><span class="fx-v">' + x.v + '</span><span class="fx-u">' + x.u + '</span><span class="fx-s">' + esc(x.s) + '</span><span class="fx-w">' + fxWho(x.w) + '</span>' + (i < st.length - 1 ? '<i class="fx-ar" aria-hidden="true"></i>' : '') + '</li>';
+      }).join('') + '</ol>' +
+      '<div class="fx-pr"><span>⚙️ AI làm phần lặp lại: lọc, soạn, giao, đối soát</span><span>👤 Người giữ 4 quyết định: duyệt đợt, duyệt tin, gọi chốt, lắp đặt</span><span>🧾 Mỗi bước có 1 dòng log theo mã khách</span></div></section>';
+  }
   function vArch(V) {
     var M = archMetrics(V), hot = archHot(V), h = V.health || [];
     var t1 = tierBox(1, '<div class="ar-row">' +
@@ -4587,14 +4670,17 @@ body.tour-open{overflow:hidden}
       '<div class="ar-oc"><span class="ar-ic">' + AI.cost + '</span><b>Chi phí</b><small>' + am('o_cost', M) + ' · ' + am('o_cpl', M) + '/lead</small></div>' +
       '<div class="ar-oc"><span class="ar-ic">' + AI.eval + '</span><b>Đánh giá</b><small>' + am('o_lead', M) + ' lead · ' + am('o_ord', M) + ' đơn · CR ' + am('o_cr', M) + ' · điểm ' + am('o_score', M) + '</small></div></div>');
     var board = '<div class="ar-board' + (hot ? ' has-hot' : '') + '" id="arBoard" data-hot="' + hot + '">' + t1 + t2 + t3 + t4 + t5 + t6 + '<div class="ar-e2e" aria-hidden="true"><span>Truy vết toàn trình</span></div><svg class="ar-wires" id="arWires" aria-hidden="true"></svg></div>';
-    return '<div class="page-h"><div><h2>Kiến trúc và luồng dữ liệu</h2><p>Khung 6 tầng AI Agent áp vào Thăng Long Hub. Đường sáng là dữ liệu đang chạy giữa các tầng; mỗi ô là số liệu thật của hệ thống, tự cập nhật. Tầng vừa xử lý sự kiện mới nhất sẽ sáng lên.</p></div><span class="sp"></span><div class="row">' + (API.server ? '' : '<button class="btn pri" data-act="archdemo"' + (ARCH.running ? ' disabled' : '') + '>⚡ Chạy thử 1 vòng (demo)</button>') + '<button class="btn" data-act="archplay">▶ Phát lại 12 sự kiện gần nhất</button></div></div>' +
-      '<section class="space ar-space">' + board + '</section>' +
+    return '<div class="page-h"><div><h2>Kiến trúc và luồng dữ liệu</h2><p>Một khách đi qua hệ thống theo 6 bước. Mỗi ô là số liệu thật, tự cập nhật. Muốn xem chi tiết kỹ thuật, mở "Khung 6 tầng" bên dưới.</p></div><span class="sp"></span><div class="row">' + (API.server ? '' : '<button class="btn pri" data-act="archdemo"' + (ARCH.running ? ' disabled' : '') + '>⚡ Chạy thử 1 vòng (demo)</button>') + '<button class="btn" data-act="archplay">▶ Phát lại 12 sự kiện gần nhất</button></div></div>' +
+      flowBoard(V) +
+      '<details class="ar-more" id="arMore"' + (UI.arOpen ? ' open' : '') + '><summary><b>Khung 6 tầng kỹ thuật</b> theo mentor: đầu vào, suy luận, công cụ, bộ nhớ, kiểm soát, quan sát · dành cho BGK công nghệ</summary>' +
+      '<section class="space ar-space">' + board + '</section></details>' +
       '<div class="card" style="margin-top:14px"><h3>Dòng truy vết toàn trình<span class="sp"></span><span class="muted" style="font-size:12.5px;font-weight:500">Bấm một sự kiện để xem nó đi qua những tầng nào</span></h3><div class="ar-evs" id="arEvs">' + archTrace(V) + '</div></div>' +
       '<div class="card" style="margin-top:14px"><h3>6 tầng trong Thăng Long Hub</h3><div class="tbl-wrap"><table><thead><tr><th>Tầng</th><th>Thành phần trong hệ thống</th><th>DW và người</th></tr></thead><tbody>' +
       [[1, 'File BTC, Google Sheet, nhập tay, API ngoài → chấm 4 nghiệp vụ → đợt khách và 8 chặng pipeline', 'DW1, DW2 · VanTh2 duyệt đợt'], [2, 'LLM nội bộ BTC (Qwen3.5), ép tool_choice, tự thử lại 1 lần; chỉ nhận hồ sơ ẩn danh', 'DW3, DW5'], [3, 'Cus360 data-ai, SOP Zalo megapush, SOP Fanpage, submissions, tra đơn SOP/AM, đọc xlsx/CSV, chấm điểm luật', 'DW1, DW4, DW6 · LocPt9, ThangCv'], [4, 'Lịch sử từng khách, trạng thái pipeline, hồ sơ trên laptop (hub4/data), evidence.jsonl', 'DW8'], [5, V.perms.length + ' quyền theo sơ đồ tổ chức, người duyệt đợt và mẫu tin, trần credit ' + usd(V.cfg.budget, 0) + ', công tắc DỪNG, chặn spam, che dữ liệu cá nhân, chống chèn lệnh vào AI', 'DW7 · Chỉ huy TienLv2'], [6, 'Log minh chứng theo mã khách, chi phí mỗi lượt, phễu, bảng điểm BTC', 'DW8 · Chỉ huy TienLv2']]
         .map(function (r) { return '<tr><td><b style="color:' + TIER[r[0]].c + '">T' + r[0] + '</b> ' + esc(TIER[r[0]].n) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
   /* đường dây giữa các tầng: đo vị trí rồi vẽ SVG có hạt sáng chạy */
+  document.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'arMore') { UI.arOpen = e.target.open; if (e.target.open) setTimeout(archWire, 30); } }, true);
   function archWire() {
     var bd = $('#arBoard'), sv = $('#arWires'); if (!bd || !sv) return;
     var R = bd.getBoundingClientRect(), box = function (i) { var e = bd.querySelector('.ar-t' + i); if (!e) return null; var r = e.getBoundingClientRect(); return { x: r.left - R.left, y: r.top - R.top, w: r.width, h: r.height }; };
