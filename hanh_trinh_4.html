@@ -125,6 +125,32 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 .sum div{border-radius:12px;padding:10px;text-align:center;background:linear-gradient(160deg,rgba(124,58,237,.25),rgba(6,182,212,.12));border:1px solid rgba(167,139,250,.4)}
 .sum b{display:block;font-size:24px}.sum span{font-size:11.5px;color:var(--ink2)}
+
+/* màn mở đầu */
+.intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:radial-gradient(800px 500px at 50% 30%,rgba(124,58,237,.45),transparent 70%),radial-gradient(700px 400px at 50% 100%,rgba(6,182,212,.3),transparent 70%),rgba(4,8,22,.96);backdrop-filter:blur(6px);transition:opacity .5s}
+.intro.hide{opacity:0;pointer-events:none}
+.intro[hidden]{display:none}
+.intro .in{max-width:900px;text-align:center}
+.intro .kk{font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--orl)}
+.intro h2{font-size:clamp(26px,4.4vw,46px);line-height:1.15;margin:10px 0 8px;letter-spacing:-.02em}
+.intro h2 span{background:linear-gradient(90deg,#C4B5FD,#60A5FA 45%,#22D3EE);-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro p{color:var(--ink2);font-size:clamp(14px,1.8vw,17px);margin:0 auto 18px;max-width:680px}
+.ib{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:18px 0 22px}
+.ib .av{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#0B1530;border:2px solid rgba(255,255,255,.18);opacity:.25;transform:scale(.8);animation:lit .5s ease forwards}
+.ib .av.h{border-color:#F97316}.ib .av img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+@keyframes lit{to{opacity:1;transform:none;box-shadow:0 0 18px -2px var(--g,#6366F1)}}
+.ist{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:22px}.ist b{display:block;font-size:24px;color:#fff}
+.ibtn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:14px;padding:14px 26px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#F97316,#DB2777 55%,#7C3AED);box-shadow:0 12px 36px -10px #DB2777;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 12px 46px -6px #F97316}}
+.ilink{display:block;margin:14px auto 0;background:none;border:0;color:var(--cyl);font-size:14px;text-decoration:underline}
+/* thẻ bay */
+.fly{position:absolute;left:0;top:0;z-index:3;width:16px;height:16px;border-radius:50%;background:#FDE68A;box-shadow:0 0 0 4px rgba(253,224,71,.25),0 0 22px 6px rgba(253,224,71,.7);pointer-events:none;opacity:0}
+.fly.go{opacity:1}
+.cb.snd[aria-pressed="false"]{opacity:.55}
+.caret::after{content:"▍";color:var(--cyl);animation:blink .8s steps(1) infinite;margin-left:1px}@keyframes blink{50%{opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+.flash{animation:flash .9s ease}@keyframes flash{0%{box-shadow:0 0 0 0 rgba(74,222,128,.0)}30%{box-shadow:0 0 0 6px rgba(74,222,128,.35),0 0 60px 10px rgba(74,222,128,.35)}100%{box-shadow:none}}
+.shake{animation:shake .45s ease}@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* tablet */
 @media (max-width:1199px){
@@ -161,19 +187,30 @@ button{font:inherit;color:inherit;cursor:pointer}
       <button class="cb pl" id="bPlay" aria-label="Phát">▶</button>
       <button class="cb" id="bNext" aria-label="Bước sau">▶▶</button>
       <button class="cb" id="bSpd" aria-label="Tốc độ">1×</button>
+      <button class="cb snd" id="bSnd" aria-label="Âm thanh" aria-pressed="true">🔊</button>
       <a class="cb hub" href="index_4.html" target="_blank" rel="noopener" id="bHub">↗ <span>Mở Hub</span></a>
     </div>
   </header>
   <div class="bar" aria-hidden="true"><i id="pbar"></i></div>
-  <nav class="track" aria-label="Các nhân vật trong hành trình"><div class="tk" id="tk"><div class="prog" id="prog"></div></div></nav>
+  <nav class="track" aria-label="Các nhân vật trong hành trình"><div class="tk" id="tk"><div class="prog" id="prog"></div><span class="fly" id="fly" aria-hidden="true"></span></div></nav>
   <div class="tabs" role="group" aria-label="Chọn bảng"><button data-tab="pf" aria-pressed="false">Hồ sơ khách</button><button data-tab="cen" aria-pressed="true">Bước hiện tại</button><button data-tab="lg" aria-pressed="false">Nhật ký</button></div>
   <main class="main">
     <aside class="pan side" id="sidePf"><h2 class="ph">Hồ sơ khách · cập nhật trực tiếp</h2><div class="pf" id="pf"></div></aside>
     <section class="cen" id="cen" aria-live="polite"></section>
     <aside class="pan side" id="sideLg"><h2 class="ph">Nhật ký minh chứng · <span id="nlog">0</span> dòng</h2><div class="lg" id="lg"></div></aside>
   </main>
-  <div class="foot"><span>Kịch bản mô phỏng bám đúng luồng Thăng Long Hub v4. Khách hàng là dữ liệu giả; tên API, luật kiểm soát và giá credit theo hệ thống thật.</span><span>Phím: ← → chuyển bước · Space phát/dừng</span></div>
+  <div class="foot"><span>Kịch bản mô phỏng bám đúng luồng Thăng Long Hub v4. Khách hàng là dữ liệu giả; tên API, luật kiểm soát và giá credit theo hệ thống thật.</span><span>Phím: ← → chuyển bước · Space phát/dừng · M bật/tắt âm thanh</span></div>
 </div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="iT"><div class="in">
+  <div class="kk">Thăng Long Hub v4 · Chung kết AI Thực chiến 2026</div>
+  <h2 id="iT">Một khách hàng, <span>8 AI Agent</span> và 4 con người</h2>
+  <p>Theo chân khách hàng trong tệp BTC đi từ một dòng dữ liệu tới đơn hàng được kích hoạt. AI làm phần lặp lại, con người giữ những quyết định quan trọng.</p>
+  <div class="ib" id="ib"></div>
+  <div class="ist"><div><b>15</b>bước</div><div><b>8</b>Digital Worker</div><div><b>4</b>lần người quyết</div><div><b>~2</b>phút</div></div>
+  <button class="ibtn" id="iGo">▶ Bắt đầu hành trình</button>
+  <button class="ilink" id="iStep">Xem từng bước, không tự chạy</button>
+</div></div>
 <script src="assets_v4/dw-visual.js"></script>
 <script>
 (function () {
@@ -245,7 +282,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       p: { mau: 'T7 · Wi-Fi 7 + FPT Play' }, cost: 0.0008, shared: 38, log: [['DW3', 'Soạn mẫu T7 cho 38 khách', 'draft_template']] },
     { a: 'DW7', d: 'Thứ Hai 30/11', t: '07:33', k: 'Bước 7 · DW7 cổng kiểm soát', h: 'Chặn bản nháp hứa "miễn phí", buộc soạn lại',
       y: 'Kiểm đối thủ, ngôn từ, khuyến mại, con số, dữ liệu cá nhân.', m: 'Không để AI hứa sai chính sách với khách.',
-      q: 'Chặn bản 1: có "miễn phí lắp đặt". DW3 soạn lại, bản 2 đạt.', v: 'guard', bad: 1,
+      q: 'Chặn bản 1: có "miễn phí lắp đặt". DW3 soạn lại, bản 2 đạt.', v: 'guard', bad: 1, sfx: 'block',
       io: ['Mẫu T7 (nháp)', ['Luật tuân thủ BTC', 'Soạn lại tối đa 1 lần'], 'Mẫu đạt, chờ duyệt', 'DVKH duyệt'],
       ex: 'Bản 2 vẫn vi phạm: mẫu bị chặn, chuyển người xử lý.', sc: [['Tuân thủ', 'Chặn trước khi gửi']], hub: ['Tuân thủ và minh chứng', 'tuan-thu'],
       p: {}, cost: 0.0008, shared: 38, log: [['DW7', 'Chặn mẫu T7: hứa "miễn phí"', 'block_template'], ['DW3', 'Soạn lại T7, DW7 đạt', 'draft_template']] },
@@ -281,20 +318,20 @@ button{font:inherit;color:inherit;cursor:pointer}
       p: {}, log: [['QUYEN', 'Kết quả cuộc gọi: Đồng ý, lên đơn SOP', 'call_outcome']] },
     { a: 'DW6', d: 'Thứ Hai 30/11', t: '09:21', k: 'Bước 13 · DW6 gửi số, xác minh đơn', h: 'Lead lên BTC, đơn đối chiếu bằng API tra đơn',
       y: 'Gửi số lên hệ thống BTC; tra đơn theo order_id.', m: 'Mỗi lead, mỗi đơn đều có xác nhận của BTC.',
-      q: 'Đã gửi số lên BTC. Đơn 1074409967 xác minh: 330.000 đ.', v: 'verify',
+      q: 'Đã gửi số lên BTC. Đơn 1074409967 xác minh: 330.000 đ.', v: 'verify', win: 1,
       io: ['Mã đơn từ sale', ['team/submissions', 'saleplatform/order-detail'], 'Lead + đơn đã xác minh', 'Kỹ thuật lắp đặt'],
       ex: 'API không tìm thấy đơn: DW6 cảnh báo, DW8 tự tra lại mỗi 30 phút.', sc: [['Lead hợp lệ', '+1'], ['Đơn chốt', '+1'], ['Tệp BTC', '+1,5 điểm']], hub: ['Pipeline toàn trình', 'pipeline'],
       p: { lead: 'Đã gửi BTC · đang kiểm tra', don: '1074409967 · SOP App', gtri: '330.000 đ' },
       log: [['DW6', 'Gửi số lên BTC (091****268)', 'submit_lead'], ['DW6', 'Xác minh đơn 1074409967', 'verify_order']] },
     { a: 'LOC', d: 'Thứ Ba 01/12', t: '14:30', k: 'Bước 14 · Kỹ thuật lắp đặt', h: 'Thay modem Wi-Fi 7, khách hết giật mạng',
       y: 'Nhận lịch từ đơn, lắp đặt, kích hoạt dịch vụ.', m: 'Đơn thành doanh thu thật khi dịch vụ được kích hoạt.',
-      q: 'Đã lắp modem Wi-Fi 7 và kích hoạt FPT Play. Khách xem bóng đá không còn giật.', v: 'install',
+      q: 'Đã lắp modem Wi-Fi 7 và kích hoạt FPT Play. Khách xem bóng đá không còn giật.', v: 'install', win: 1,
       io: ['Đơn đã xác minh', ['Hẹn lịch', 'Lắp đặt, kích hoạt'], 'Dịch vụ hoạt động', 'DW8 cập nhật'],
       ex: 'Khách hủy hoặc đổi lịch: trạng thái cập nhật từ hệ thống BTC, không tính doanh thu.', sc: [['Doanh thu', 'Khi lên tiền']], hub: ['Pipeline toàn trình', 'pipeline'],
       p: { lap: 'Đã kích hoạt 01/12' }, log: [['LOC', 'Lắp đặt, kích hoạt Wi-Fi 7', 'install']] },
     { a: 'DW8', d: 'Thứ Ba 01/12', t: '14:45', k: 'Bước 15 · DW8 đồng bộ và chấm điểm', h: 'Một khách, một mã, một lịch sử: đủ minh chứng cho BTC',
       y: 'Đồng bộ trạng thái BTC, cập nhật bảng điểm, lưu log từng bước.', m: 'Chứng minh Digital Worker tham gia hành trình khách (Guideline mục VI).',
-      q: 'Lead hợp lệ, đơn đã kích hoạt. Mỗi bước đều có dòng log theo mã khách; credit riêng cho khách này khoảng 0,0022 USD.', v: 'score8',
+      q: 'Lead hợp lệ, đơn đã kích hoạt. Mỗi bước đều có dòng log theo mã khách; credit riêng cho khách này khoảng 0,0022 USD.', v: 'score8', win: 1,
       io: ['Trạng thái BTC', ['Đồng bộ 15 phút/lần', 'Bảng điểm, log'], 'Bảng điểm, minh chứng', 'Chỉ huy theo dõi'],
       ex: 'Lead bị BTC đánh giá không hợp lệ: ghi rõ lý do để rút kinh nghiệm cho đợt sau.', sc: [['Minh chứng', 'Log từng bước']], hub: ['Bảng điểm BTC', 'bang-diem'],
       p: { lead: 'Hợp lệ (BTC xác nhận)', lap: 'Đã kích hoạt · đã lên tiền' },
@@ -344,6 +381,82 @@ button{font:inherit;color:inherit;cursor:pointer}
       '<div class="sum an" style="animation-delay:.25s"><div><b>8</b><span>Digital Worker tham gia</span></div><div><b>0</b><span>Lỗi ra ngoài (DW7 chặn trước)</span></div><div><b>1 mã</b><span>Xuyên suốt dữ liệu, gọi, đơn</span></div><div><b>+1,5</b><span>Điểm thưởng đơn tệp BTC</span></div></div>' +
       '<p class="sub" style="margin:10px 0 0;color:var(--mut);font-size:12px">Credit ước tính theo giá cổng 0,112/0,8 USD mỗi triệu token vào/ra: 3 lượt LLM riêng (phân tích sâu, kịch bản, gợi ý) cộng phần chia của mẫu tin dùng chung cho 38 khách.</p>'; }
   };
+
+
+  /* ---------- âm thanh tổng hợp bằng Web Audio, không cần file ---------- */
+  var SND = { on: true, ctx: null, pad: null };
+  try { SND.on = localStorage.getItem('tlh_ht_snd') !== '0'; } catch (e) {}
+  function ac() { if (!SND.ctx) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; SND.ctx = new C(); SND.master = SND.ctx.createGain(); SND.master.gain.value = 0.5; SND.master.connect(SND.ctx.destination); } if (SND.ctx.state === 'suspended') SND.ctx.resume(); return SND.ctx; }
+  function tone(f, at, dur, type, vol, f2) {
+    var c = SND.ctx; if (!c || !SND.on) return; if (c.state === 'suspended') c.resume(); var t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(SND.master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(at, dur, vol, from, to) {
+    var c = SND.ctx; if (!c || !SND.on) return; var t = c.currentTime + (at || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    var src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); src.buffer = b; fl.type = 'bandpass'; fl.Q.value = 1.2;
+    fl.frequency.setValueAtTime(from || 400, t); fl.frequency.exponentialRampToValueAtTime(to || 4000, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(fl); fl.connect(g); g.connect(SND.master); src.start(t); src.stop(t + dur + 0.05);
+  }
+  var SFX = {
+    move: function () { noise(0, 0.35, 0.05, 600, 5000); },
+    ai: function () { tone(1046.5, 0.05, 0.35, 'triangle', 0.12); tone(1568, 0.12, 0.45, 'sine', 0.08); },
+    cus: function () { tone(523.25, 0.05, 0.5, 'sine', 0.12); tone(659.25, 0.2, 0.6, 'sine', 0.1); },
+    human: function () { tone(140, 0.1, 0.25, 'sine', 0.35, 60); noise(0.1, 0.08, 0.2, 2000, 800); tone(784, 0.25, 0.4, 'triangle', 0.1); },
+    api: function () { noise(0.05, 0.45, 0.09, 300, 6000); tone(880, 0.45, 0.2, 'square', 0.04); tone(1174.7, 0.55, 0.25, 'square', 0.04); },
+    block: function () { tone(330, 0.1, 0.16, 'square', 0.12); tone(247, 0.28, 0.24, 'square', 0.12); tone(659.25, 1.4, 0.3, 'triangle', 0.1); tone(987.8, 1.55, 0.45, 'triangle', 0.1); },
+    win: function () { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, 0.08 + i * 0.09, 0.5, 'triangle', 0.13); }); noise(0.45, 0.6, 0.05, 3000, 9000); },
+    final: function () { [392, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) { tone(f, 0.05 + i * 0.1, 0.9, 'triangle', 0.12); }); tone(130.8, 0.05, 1.6, 'sine', 0.2); noise(0.6, 1.2, 0.06, 4000, 10000); }
+  };
+  function sfx(k) { try { if (SFX[k]) SFX[k](); } catch (e) {} }
+  function pad(on) {
+    var c = ac(); if (!c) return;
+    if (on && SND.on && !SND.pad) {
+      var g = c.createGain(); g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.03, c.currentTime + 1.5); g.connect(SND.master);
+      var os = [110, 164.8, 220.5].map(function (f, i) { var o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.detune.value = i * 4; o.connect(g); o.start(); return o; });
+      SND.pad = { g: g, os: os };
+    } else if ((!on || !SND.on) && SND.pad) { var p = SND.pad; SND.pad = null; p.g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.6); setTimeout(function () { p.os.forEach(function (o) { try { o.stop(); } catch (e) {} }); }, 800); }
+  }
+  /* ---------- pháo giấy ---------- */
+  var FX = { cv: null, parts: [], raf: null };
+  function confetti(n) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cv = FX.cv || (FX.cv = document.getElementById('fx')), W = cv.width = innerWidth, H = cv.height = innerHeight, cols = ['#F97316', '#FDE047', '#22D3EE', '#A78BFA', '#4ADE80', '#F472B6'];
+    for (var i = 0; i < (n || 120); i++) FX.parts.push({ x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 3, c: cols[i % cols.length], a: Math.random() * 6, life: 0 });
+    if (!FX.raf) (function tick() {
+      var x = cv.getContext('2d'); x.clearRect(0, 0, W, H);
+      FX.parts = FX.parts.filter(function (p) { p.life++; p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += 0.2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - p.life / 110); x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); return p.life < 110 && p.y < H + 20; });
+      FX.raf = FX.parts.length ? requestAnimationFrame(tick) : (x.clearRect(0, 0, W, H), null);
+    })();
+  }
+  /* ---------- chữ gõ, số chạy, thẻ bay ---------- */
+  var typeT = null;
+  function typeIt(el, text) {
+    clearInterval(typeT); if (!el) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
+    var i = 0; el.textContent = ''; el.classList.add('caret');
+    typeT = setInterval(function () { i += 2; el.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(typeT); el.classList.remove('caret'); } }, 16);
+  }
+  function countUp(root) {
+    root.querySelectorAll('.kp b, .sum b').forEach(function (b) {
+      var raw = b.textContent, m = raw.match(/^([^\d]*)([\d.,]+)(.*)$/); if (!m) return;
+      var num = parseFloat(m[2].replace(/\./g, '').replace(',', '.')), dec = (m[2].split(',')[1] || '').length; if (!isFinite(num)) return;
+      var t0 = performance.now();
+      (function f(t) { var k = Math.min(1, (t - t0) / 900), v = num * (1 - Math.pow(1 - k, 3)); b.textContent = m[1] + (dec ? v.toFixed(dec).replace('.', ',') : Math.round(v).toLocaleString('vi-VN')) + m[3]; if (k < 1) requestAnimationFrame(f); else b.textContent = raw; })(t0);
+    });
+  }
+  var lastAct = null;
+  function flyTo(i) {
+    var fly = $('#fly'), tkEl = $('#tk'), to = tkEl.querySelectorAll('.ac')[i]; if (!fly || !to) return;
+    var tav = to.querySelector('.av'), tx = to.offsetLeft + tav.offsetLeft + tav.offsetWidth / 2 - 8, ty = tav.offsetTop + tav.offsetHeight / 2 - 8;
+    if (lastAct == null || lastAct === i || matchMedia('(prefers-reduced-motion: reduce)').matches) { lastAct = i; return; }
+    var from = tkEl.querySelectorAll('.ac')[lastAct], fav = from.querySelector('.av'), fx = from.offsetLeft + fav.offsetLeft + fav.offsetWidth / 2 - 8, fy = fav.offsetTop + fav.offsetHeight / 2 - 8;
+    lastAct = i;
+    fly.animate([{ transform: 'translate(' + fx + 'px,' + fy + 'px) scale(.6)', opacity: 0 }, { transform: 'translate(' + ((fx + tx) / 2) + 'px,' + (fy - 34) + 'px) scale(1.3)', opacity: 1, offset: 0.5 }, { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(.8)', opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.45,0,.2,1)' });
+  }
 
   /* ---------- dựng giao diện ---------- */
   var tk = $('#tk');
@@ -397,6 +510,14 @@ button{font:inherit;color:inherit;cursor:pointer}
       return dh + '<div class="le' + (AI[l.k].h ? ' h' : '') + (l.bad ? ' bad' : '') + '" style="animation-delay:' + (i < newOnes ? i * 0.15 : 0) + 's;' + (i < newOnes ? '' : 'animation:none') + '"><span class="av">' + avatar(l.k, 30) + '</span><div><time>' + l.t + '</time><b>' + esc(who(l.k)) + '</b><br>' + esc(l.x) + '<em>' + esc(l.c) + (/^(VAN|THUY|QUYEN|LOC)$/.test(l.k) ? ' · người' : '') + '</em></div></div>';
     }).join('');
     $('#nlog').textContent = st.logs.length;
+    flyTo(a.i);
+    var qb = $('#cen .qt'); if (qb) { var qtxt = s.q; qb.innerHTML = '<b>' + esc(who(a.k)) + ':</b> <span></span>'; typeIt(qb.querySelector('span'), qtxt); }
+    countUp($('#cen'));
+    var stg = $('#cen .stage');
+    var kind = s.sfx || (a.k === 'C' ? 'cus' : a.h ? 'human' : /cus360|verify|zalo/.test(s.v) ? 'api' : 'ai');
+    sfx('move'); setTimeout(function () { sfx(kind); }, 120);
+    if (s.bad && stg) { stg.classList.add('shake'); }
+    if (s.win) { setTimeout(function () { sfx(n === S.length - 1 ? 'final' : 'win'); confetti(n === S.length - 1 ? 220 : 110); if (stg) stg.classList.add('flash'); }, 700); }
     try { history.replaceState(null, '', '#' + (n + 1)); } catch (e) {}
   }
   function go(n, user) {
@@ -407,6 +528,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   }
   function setPlay(on, ended) {
     playing = on; $('#bPlay').textContent = on ? '❚❚' : (ended ? '↺' : '▶'); $('#bPlay').setAttribute('aria-label', on ? 'Tạm dừng' : 'Phát');
+    pad(on);
     if (on) { if (cur >= S.length - 1) go(0, true); tStart = performance.now(); loop(); } else cancelAnimationFrame(raf);
   }
   function loop() {
@@ -418,15 +540,25 @@ button{font:inherit;color:inherit;cursor:pointer}
       loop();
     });
   }
-  $('#bPlay').onclick = function () { setPlay(!playing); };
+  $('#bPlay').onclick = function () { ac(); setPlay(!playing); };
+  ['#bPrev', '#bNext', '#tk'].forEach(function (q) { $(q).addEventListener('pointerdown', function () { ac(); }); });
   $('#bPrev').onclick = function () { go(cur - 1, true); $('#pbar').style.width = (cur / S.length * 100) + '%'; };
   $('#bNext').onclick = function () { go(cur + 1, true); $('#pbar').style.width = (cur / S.length * 100) + '%'; };
+  function sndBtn() { var b = $('#bSnd'); b.textContent = SND.on ? '🔊' : '🔇'; b.setAttribute('aria-pressed', SND.on); b.setAttribute('aria-label', SND.on ? 'Tắt âm thanh' : 'Bật âm thanh'); }
+  $('#bSnd').onclick = function () { SND.on = !SND.on; try { localStorage.setItem('tlh_ht_snd', SND.on ? '1' : '0'); } catch (e) {} sndBtn(); if (!SND.on) pad(false); else { ac(); if (playing) pad(true); sfx('ai'); } };
+  sndBtn();
+  var ib = $('#ib'); ACT.forEach(function (a, i) { ib.insertAdjacentHTML('beforeend', '<span class="av' + (a.h ? ' h' : '') + '" style="animation-delay:' + (0.25 + i * 0.12) + 's;--g:' + (a.h ? '#F97316' : (COL[a.k] || '#FDE68A')) + '" title="' + esc(who(a.k)) + '">' + avatar(a.k, 42) + '</span>'); });
+  function closeIntro(play) { var it = $('#intro'); it.classList.add('hide'); setTimeout(function () { it.hidden = true; }, 520); ac(); if (play) { go(0, true); setPlay(true); } else { lastAct = null; go(cur, true); } }
+  $('#iGo').onclick = function () { closeIntro(true); };
+  $('#iStep').onclick = function () { closeIntro(false); };
   $('#bSpd').onclick = function () { speed = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1; this.textContent = (speed === 1.5 ? '1,5' : speed) + '×'; };
   addEventListener('keydown', function (e) {
     if (e.target.closest && e.target.closest('input,textarea')) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); $('#bNext').click(); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); $('#bPrev').click(); }
+    if (!$('#intro').hidden && !$('#intro').classList.contains('hide')) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeIntro(true); } if (e.key === 'Escape') closeIntro(false); return; }
     if (e.key === ' ') { e.preventDefault(); setPlay(!playing); }
+    if (e.key === 'm' || e.key === 'M') $('#bSnd').click();
     if (e.key === 'Home') go(0, true); if (e.key === 'End') go(S.length - 1, true);
   });
   // tab cho tablet, điện thoại
@@ -440,7 +572,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   addEventListener('hashchange', function () { var h = parseInt(location.hash.slice(1), 10); if (h >= 1 && h <= S.length && h - 1 !== cur) { go(h - 1, true); $('#pbar').style.width = (cur / S.length * 100) + '%'; } });
   var h0 = parseInt(location.hash.slice(1), 10); go(h0 >= 1 && h0 <= S.length ? h0 - 1 : 0, true);
   $('#pbar').style.width = (cur / S.length * 100) + '%';
-  if (/[?&]play/.test(location.search)) setPlay(true);
+  if (h0 >= 1 && h0 <= S.length || /[?&]skip/.test(location.search)) { $('#intro').hidden = true; } else setTimeout(function () { $('#iGo').focus(); }, 50);
+  if (/[?&]play/.test(location.search)) { $('#intro').hidden = true; setPlay(true); }
 })();
 </script>
 </body>
