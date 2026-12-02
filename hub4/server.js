@@ -50,10 +50,25 @@ function saveEnvKey(k, v) {
     fs.writeFileSync(f, t); if (f !== path.join(DATA, '.env')) try { fs.writeFileSync(path.join(DATA, '.env'), t); } catch (e) {} return true;
   } catch (e) { console.log('Không ghi được .env: ' + e.message); return false; }
 }
-function envFile() { const a = path.join(DIR, '.env'), b = path.join(DATA, '.env'); if (fs.existsSync(a)) { try { fs.copyFileSync(a, b); } catch (e) {} return a; } return b; }
+function parseEnv(t) { const o = {}; String(t || '').split(/\r?\n/).forEach(l => { const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(l); if (m && !l.trim().startsWith('#')) o[m[1]] = m[2].replace(/^["']|["']$/g, ''); }); return o; }
+/* hub4/.env (bản giải nén mới) và bản sao trong thư mục dữ liệu. Trước đây bản mới chép ĐÈ bản sao kể cả khi để trống khóa,
+   làm mất BTC_API_KEY. Nay: ô nào trong hub4/.env để trống mà bản sao có giá trị thì lấy lại từ bản sao; giữ bản sao cũ .env.bak */
+function envFile() {
+  const a = path.join(DIR, '.env'), b = path.join(DATA, '.env');
+  if (!fs.existsSync(a)) return b;
+  try {
+    let ta = fs.readFileSync(a, 'utf8'); const tb = fs.existsSync(b) ? fs.readFileSync(b, 'utf8') : '';
+    const ea = parseEnv(ta), eb = parseEnv(tb), fill = [];
+    Object.keys(eb).forEach(k => { if (eb[k] && (ea[k] == null || ea[k] === '')) { fill.push(k); const re = new RegExp('^\\s*' + k + '\\s*=.*$', 'm'); ta = re.test(ta) ? ta.replace(re, () => k + '=' + eb[k]) : (ta && !/\n$/.test(ta) ? ta + '\n' : ta) + k + '=' + eb[k] + '\n'; } });
+    if (fill.length) { fs.writeFileSync(a, ta); console.log('Lấy lại từ bản sao .env: ' + fill.join(', ')); }
+    if (tb && tb !== ta) fs.writeFileSync(b + '.bak', tb);
+    fs.writeFileSync(b, ta);
+  } catch (e) { console.log('Không đồng bộ được .env: ' + e.message); }
+  return a;
+}
 function loadEnv() {
   const f = envFile(), env = {};
-  if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach(l => { const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(l); if (m && !l.trim().startsWith('#')) env[m[1]] = m[2].replace(/^["']|["']$/g, ''); });
+  if (fs.existsSync(f)) Object.assign(env, parseEnv(fs.readFileSync(f, 'utf8')));
   return Object.assign({}, env, process.env);
 }
 const ENV = loadEnv();
@@ -69,6 +84,8 @@ const CFG = {
     user: ENV.SMTP_USER || '', pass: (ENV.SMTP_PASS || '').replace(/\s+/g, ''), from: ENV.MAIL_FROM || ENV.SMTP_USER || '', fromName: ENV.MAIL_FROM_NAME || 'Thăng Long Hub'
   }
 };
+/* Không có khóa thì gọi thật chắc chắn lỗi 401: chạy giả lập và báo rõ */
+if (!CFG.key && (CFG.llmMode === 'live' || CFG.bizMode === 'live')) { console.log('!!! BTC_API_KEY trong hub4/.env đang TRỐNG: chuyển LLM và API nghiệp vụ sang giả lập. Dán khóa ở cổng BTC → API & LLM → Sao chép rồi chạy lại.'); CFG.llmMode = 'mock'; CFG.bizMode = 'mock'; CFG.noKey = true; }
 CFG.mailMode = ENV.MAIL_MODE === 'live' && CFG.smtp.user && CFG.smtp.pass ? 'live' : 'mock';
 const Mailer = require('./lib/mailer.js');
 const limMail = limiterLater(20);
@@ -240,7 +257,7 @@ function hubUrlGuess() {
 const STATE_F = path.join(DATA, 'state.json'), ROWS_F = path.join(DATA, 'rows.json'), EV_F = path.join(DATA, 'evidence.jsonl');
 let saveT = null;
 const adapter = {
-  get mode() { return { llm: CFG.llmMode, biz: CFG.bizMode, server: true, keySet: !!CFG.key, mail: CFG.mailMode, mailFrom: CFG.smtp.from, smtpSet: !!(CFG.smtp.user && CFG.smtp.pass), hubUrl: hubUrlGuess() }; },
+  get mode() { return { llm: CFG.llmMode, biz: CFG.bizMode, server: true, keySet: !!CFG.key, noKey: !!CFG.noKey, mail: CFG.mailMode, mailFrom: CFG.smtp.from, smtpSet: !!(CFG.smtp.user && CFG.smtp.pass), hubUrl: hubUrlGuess() }; },
   mail: async m => {
     if (CFG.mailMode !== 'live') { const r = await mock.mail(m); console.log('[email giả lập] → ' + m.to + ' · ' + m.subject); return r; }
     await limMail(); return Mailer.send(CFG.smtp, m);
@@ -250,7 +267,7 @@ const adapter = {
   biz: (ep, p) => CFG.bizMode === 'live' ? live.biz(ep, p) : mock.biz(ep, p),
   submit: p => CFG.bizMode === 'live' ? live.submit(p) : mock.submit(p),
   submissions: () => CFG.bizMode === 'live' ? live.submissions() : mock.submissions(),
-  usage: o => CFG.llmMode === 'live' ? liveUsage(o) : (mock.usage ? mock.usage(o) : Promise.resolve({ ok: false, err: 'LLM đang giả lập' })),
+  usage: o => CFG.noKey ? Promise.resolve({ ok: false, err: 'BTC_API_KEY trong hub4/.env đang trống: dán khóa từ cổng BTC → API & LLM rồi chạy lại Hub' }) : CFG.llmMode === 'live' ? liveUsage(o) : Promise.resolve({ ok: false, err: 'LLM đang giả lập: không lấy credit từ cổng' }),
   get mockOrder() { return CFG.bizMode === 'live' ? null : mock.mockOrder; },
   fetchSource: (src, ctx) => /^https?:\/\/(demo|mau)\./i.test(src.url) ? mock.fetchSource(src, ctx) : fetchSourceLive(src),
   /* Tệp dữ liệu BTC (>20k khách) chỉ giữ trong bộ nhớ, KHÔNG ghi xuống đĩa (Guideline IV.3). Khởi động lại thì tải file lên lại. */
