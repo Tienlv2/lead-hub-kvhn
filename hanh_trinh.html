@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hành trình 1 khách hàng · Thăng Long Hub v4 · Đội Hà Nội</title>
+<meta name="description" content="Một khách trong tệp dữ liệu BTC đi qua 8 Digital Worker và 4 người: từ dữ liệu đến đơn hàng, mỗi bước làm điểm BTC thay đổi thế nào.">
+<meta name="theme-color" content="#07101F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07101F;--panel:#0D1830;--panel2:#12203D;--line:rgba(255,255,255,.1);--ink:#EAF0FA;--ink2:#BFCBDD;--muted:#8296B3;
+  --orange:#F37021;--ot:#FDBA74;--os:rgba(243,112,33,.15);
+  --ai:#8B5CF6;--ait:#DDD6FE;--ais:rgba(139,92,246,.16);
+  --teal:#2DD4BF;--tt:#99F6E4;--ts:rgba(45,212,191,.14);
+  --red:#FB7185;--rs:rgba(251,113,133,.14);--gold:#FCD34D;--gs:rgba(252,211,77,.14);
+  --paper:#F7F1E3;--paper-ink:#2B2416;--stamp:#B42318;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:32px 32px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* khung */
+.app{display:grid;grid-template-columns:300px minmax(0,1fr) 320px;grid-template-rows:auto 1fr;height:100vh;height:100dvh}
+.bar{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(7,16,31,.92);backdrop-filter:blur(10px);position:relative;z-index:5}
+.bar h1{font-size:16px;margin:0;line-height:1.2;font-weight:800;white-space:nowrap}
+.bar h1 small{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
+.sim{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--gold);border:1px solid rgba(252,211,77,.4);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.ctl{margin-left:auto;display:flex;align-items:center;gap:6px}
+.b{border:1px solid var(--line);background:var(--panel2);border-radius:10px;min-width:40px;height:40px;padding:0 12px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.b:hover{border-color:rgba(255,255,255,.3)}.b.pri{background:var(--orange);border-color:var(--orange);color:#fff}
+.b[disabled]{opacity:.4;cursor:default}
+.clock{font:600 13px var(--mono);color:var(--tt);background:var(--ts);border:1px solid rgba(45,212,191,.3);border-radius:10px;padding:8px 10px;white-space:nowrap}
+.prog{position:absolute;left:0;bottom:-1px;height:3px;background:linear-gradient(90deg,var(--ai),var(--teal));width:0;transition:width .4s}
+
+/* hộ chiếu */
+.pass{border-right:1px solid var(--line);overflow:auto;padding:16px}
+.passbook{background:var(--paper);color:var(--paper-ink);border-radius:14px;padding:16px 14px 14px;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.06);position:relative;
+  background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1px);background-size:6px 6px}
+.passbook:before{content:"HỘ CHIẾU KHÁCH HÀNG";display:block;font-size:10.5px;font-weight:800;letter-spacing:.22em;color:#7A5C1E;margin-bottom:10px}
+.pid{display:flex;gap:12px;align-items:center;border-bottom:1px dashed rgba(43,36,22,.25);padding-bottom:12px;margin-bottom:12px}
+.avatar{width:52px;height:52px;border-radius:12px;background:#E9DFC6;display:grid;place-items:center;font:800 15px var(--mono);color:#7A5C1E;border:2px solid #CDBB8E;flex:none}
+.pid b{font:700 15px var(--mono);display:block}.pid span{font-size:12px;color:#6B5E44;display:block;line-height:1.35}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12.5px;margin:0 0 12px}
+.facts dt{color:#7A6A4A}.facts dd{margin:0;font-weight:600;transition:background .6s}
+.facts dd.new{background:rgba(250,204,21,.45);border-radius:4px}
+.stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stp{all:unset;cursor:pointer;aspect-ratio:1;border-radius:10px;border:1.5px dashed rgba(43,36,22,.28);display:grid;place-items:center;text-align:center;font-size:9.5px;font-weight:700;color:rgba(43,36,22,.4);padding:4px;position:relative;line-height:1.15}
+.stp i{font-style:normal;display:block;font-size:10px;opacity:.8}
+.stp.on{border:2px solid var(--stamp);color:var(--stamp);transform:rotate(-6deg);background:rgba(180,35,24,.06);animation:stampIn .45s cubic-bezier(.2,1.6,.4,1)}
+.stp.on.hu{border-color:#1D4ED8;color:#1D4ED8;background:rgba(29,78,216,.06);transform:rotate(5deg)}
+.stp.cur{box-shadow:0 0 0 3px rgba(243,112,33,.6)}
+@keyframes stampIn{0%{transform:scale(2.2) rotate(-20deg);opacity:0}100%{opacity:1}}
+.pnote{font-size:11px;color:#6B5E44;margin:10px 0 0}
+
+/* kênh chat */
+.feed{display:flex;flex-direction:column;min-height:0;background:linear-gradient(180deg,rgba(139,92,246,.05),transparent 30%)}
+.chan{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink2)}
+.chan b{color:var(--ink);font-size:14px}
+.chan .live{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tt)}
+.chan .live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.3}}
+.thread{flex:1;overflow:auto;padding:18px 18px 40px;scroll-behavior:smooth}
+.day{display:flex;align-items:center;gap:10px;margin:8px 0 14px;font-size:12px;color:var(--muted);font-weight:600}
+.day:before,.day:after{content:"";flex:1;height:1px;background:var(--line)}
+.stepH{margin:22px 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stepH .no{font:700 12px var(--mono);color:var(--bg);background:var(--teal);border-radius:6px;padding:2px 7px}
+.stepH b{font-size:15.5px}
+.stepH .gate{font-size:11px;font-weight:800;color:#fff;background:#1D4ED8;border-radius:6px;padding:2px 7px;letter-spacing:.04em}
+.m{display:flex;gap:10px;margin:0 0 12px;animation:up .35s ease}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.av{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;font:800 11px var(--mono);color:#fff}
+.av.ai{background:linear-gradient(135deg,#7C3AED,#4F46E5)}.av.hu{background:linear-gradient(135deg,#F37021,#EA580C)}.av.kh{background:#334155}.av.btc{background:linear-gradient(135deg,#0EA5E9,#2563EB)}.av.dw7{background:linear-gradient(135deg,#059669,#0D9488)}
+.av img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.mb{min-width:0;flex:1;max-width:760px}
+.mh{font-size:12.5px;color:var(--muted);margin-bottom:3px}.mh b{color:var(--ink);font-size:13.5px;margin-right:6px}
+.mh .tag{font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;margin-right:6px}
+.tag.ai{background:var(--ais);color:var(--ait)}.tag.hu{background:var(--os);color:var(--ot)}.tag.kh{background:rgba(148,163,184,.18);color:#CBD5E1}.tag.btc{background:rgba(14,165,233,.18);color:#7DD3FC}.tag.dw7{background:var(--ts);color:var(--tt)}
+.mt{color:var(--ink)}
+.att{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;overflow:hidden}
+.att h5{margin:0 0 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px}.kv dt{color:var(--muted)}.kv dd{margin:0;font-family:var(--mono);font-size:12.5px;word-break:break-word}
+.ok{color:#86EFAC}.no{color:var(--red)}.dim{color:var(--muted)}
+.checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.checks span{font-size:12px;border-radius:999px;padding:3px 9px;background:rgba(134,239,172,.12);color:#86EFAC;border:1px solid rgba(134,239,172,.25)}
+.bars .r{display:grid;grid-template-columns:90px 1fr 36px;gap:8px;align-items:center;margin:5px 0;font-size:12.5px}
+.bars .t{height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.bars .t i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--ai),var(--teal));width:0;transition:width 1s .2s}
+.code{font:12px/1.55 var(--mono);white-space:pre-wrap;background:#060D1A;border-radius:8px;padding:10px;color:#C7D2FE;margin:0;overflow:auto}
+.code .k{color:#FCD34D}.code .s{color:#86EFAC}
+.kb{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.kb span{font:600 11.5px var(--mono);background:var(--ais);color:var(--ait);border-radius:6px;padding:2px 7px}
+.cost{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font:12px var(--mono);color:var(--muted)}.cost b{color:var(--gold)}
+.sig{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border:1px dashed rgba(96,165,250,.5);border-radius:10px;background:rgba(29,78,216,.08);font-size:13px}
+.sig em{font-family:'Brush Script MT','Segoe Script',cursive;font-size:20px;color:#93C5FD;font-style:normal}
+.zalo{max-width:340px;background:#E8F0FE;color:#1F2937;border-radius:14px;padding:10px 12px;font-size:13.5px;position:relative}
+.zalo:before{content:"Zalo OA · FPT Telecom Hà Nội";display:block;font-size:11px;font-weight:700;color:#0068FF;margin-bottom:4px}
+.del{background:rgba(251,113,133,.25);text-decoration:line-through;color:#9F1239;border-radius:3px;padding:0 2px}
+.ins{background:rgba(134,239,172,.35);color:#14532D;border-radius:3px;padding:0 2px}
+.blocked{margin-top:8px;font-size:12.5px;color:var(--red);background:var(--rs);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px}
+.counter{display:flex;gap:16px;flex-wrap:wrap}.counter div{font-size:12px;color:var(--muted)}.counter b{display:block;font:700 18px var(--mono);color:var(--ink)}
+.timer{font:700 22px var(--mono);color:var(--gold)}
+.chat2{display:grid;gap:6px}.chat2 .q{background:#1E293B;border-radius:12px 12px 12px 4px;padding:8px 10px;max-width:90%}.chat2 .a{background:var(--ais);border:1px solid rgba(139,92,246,.35);border-radius:12px 12px 4px 12px;padding:8px 10px;justify-self:end;max-width:92%}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:600 12px var(--mono)}.flow span{border-radius:7px;padding:3px 8px;background:rgba(255,255,255,.07)}.flow span.on{background:var(--ts);color:var(--tt)}.flow i{color:var(--muted);font-style:normal}
+.typing{display:inline-flex;gap:4px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:dot 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{40%{transform:translateY(-4px);background:var(--ink)}}
+
+/* bảng điểm */
+.score{border-left:1px solid var(--line);overflow:auto;padding:16px}
+.score h3{margin:0 0 4px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.score .sub{font-size:12px;color:var(--muted);margin:0 0 12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;transition:border-color .4s,background .4s}
+.tile .v{font:700 22px var(--mono);min-width:84px}
+.tile .l{font-size:12.5px;color:var(--ink2);line-height:1.3}.tile .l small{display:block;color:var(--muted);font-size:11px}
+.tile.bump{border-color:var(--teal);background:var(--ts)}
+.tile.bonus .v{color:var(--gold)}.tile.cr .v{color:#C4B5FD}.tile.cp .v{color:#86EFAC}
+.who{margin-top:16px}.who h3{margin-bottom:8px}
+.pp{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;font-size:13px;color:var(--muted);border:1px solid transparent}
+.pp img{width:32px;height:32px;border-radius:50%;object-fit:cover;filter:grayscale(1);opacity:.5;border:2px solid transparent;transition:.4s}
+.pp.on{color:var(--ink);border-color:rgba(243,112,33,.35);background:var(--os)}.pp.on img{filter:none;opacity:1;border-color:var(--orange)}
+.pp small{display:block;font-size:11px;color:var(--muted)}
+.save{margin-top:14px;background:linear-gradient(160deg,rgba(45,212,191,.14),rgba(255,255,255,.02));border:1px solid rgba(45,212,191,.3);border-radius:12px;padding:12px}
+.save b{font:700 20px var(--mono);color:var(--tt)}
+
+/* màn mở đầu */
+.intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(4,9,18,.86);backdrop-filter:blur(6px);padding:18px}
+.intro .card{max-width:640px;background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.intro h2{margin:6px 0 10px;font-size:clamp(22px,3.2vw,30px);line-height:1.25}
+.intro p{color:var(--ink2);margin:0 0 12px}
+.intro ul{margin:0 0 18px;padding-left:18px;color:var(--ink2)}.intro li{margin:4px 0}
+.hide{display:none!important}
+
+/* màn hình hẹp */
+@media (max-width:1180px){.app{grid-template-columns:260px minmax(0,1fr)}.score{display:none}.mini{display:flex!important}}
+.mini{display:none;gap:8px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--line);background:rgba(13,24,48,.9);scrollbar-width:none}
+.mini::-webkit-scrollbar{display:none}
+.mini div{flex:none;font-size:11px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 10px;line-height:1.2}
+.mini b{display:block;font:700 15px var(--mono);color:var(--ink)}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto 1fr}
+  .pass,.passbook,.feed,.stamps{min-width:0}
+  .pass{border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;overflow:visible}
+  .passbook{padding:10px 12px}.passbook:before{margin-bottom:6px}
+  .pid{padding-bottom:8px;margin-bottom:8px}.facts{display:none}.pnote{display:none}
+  .stamps{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.stamps::-webkit-scrollbar{display:none}
+  .stp{width:58px;flex:none;font-size:8.5px}
+  .bar{flex-wrap:wrap;padding:8px 12px;gap:8px}.bar h1{font-size:14px}.bar h1 small{display:none}
+  .ctl{width:100%;margin-left:0;display:grid;grid-template-columns:1.6fr repeat(5,minmax(0,1fr));gap:6px}.ctl .b{min-width:0;padding:0 4px;font-size:13px}.clock{text-align:center;padding:8px 4px;font-size:12px}
+  .b .tx{display:none}
+  .thread{padding:12px 12px 40px}.av{width:30px;height:30px}
+  .chan span:not(.live){display:none}
+  .feed{min-height:70vh}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <h1>🎟️ Hành trình 1 khách hàng<small>Thăng Long Hub v4 · 8 Digital Worker + 4 người · tệp dữ liệu BTC</small></h1>
+    <span class="sim" title="Mã khách, số điện thoại là mô phỏng; luồng, luật, API đúng hệ thống đang chạy">MÔ PHỎNG</span>
+    <div class="ctl">
+      <span class="clock" id="clk">02/12 · --:--</span>
+      <button class="b" id="bPrev" type="button" aria-label="Trạm trước">◀</button>
+      <button class="b pri" id="bPlay" type="button" aria-label="Chạy hoặc tạm dừng">▶ Chạy</button>
+      <button class="b" id="bNext" type="button" aria-label="Trạm sau">▶▶</button>
+      <button class="b" id="bSpd" type="button" aria-label="Tốc độ">1×</button>
+      <button class="b" id="bAll" type="button" aria-label="Xem hết">⏭<span class="tx"> Xem hết</span></button>
+    </div>
+    <div class="prog" id="prog"></div>
+  </header>
+
+  <aside class="pass" aria-label="Hộ chiếu khách hàng">
+    <div class="passbook">
+      <div class="pid"><div class="avatar">0417</div><div><b>#HN-0417</b><span>Khách hiện hữu · tệp dữ liệu BTC</span><span>Đống Đa · cá nhân · hạng Gold</span></div></div>
+      <dl class="facts" id="facts"></dl>
+      <div class="stamps" id="stamps"></div>
+      <p class="pnote">Dấu đỏ: Digital Worker xử lý. Dấu xanh: người quyết định. Bấm một dấu để xem lại trạm đó.</p>
+    </div>
+  </aside>
+
+  <main class="feed">
+    <div class="mini" id="mini" aria-label="Bảng điểm rút gọn"></div>
+    <div class="chan"><b># phong-dieu-phoi</b><span>· kênh làm việc của 8 DW và đội</span><span class="live">trực tiếp</span></div>
+    <div class="thread" id="thread" aria-live="polite"></div>
+  </main>
+
+  <aside class="score" aria-label="Bảng điểm BTC sống">
+    <h3>Điểm BTC từ khách này</h3>
+    <p class="sub">Cập nhật theo từng trạm, theo đúng công thức Guideline.</p>
+    <div id="tiles"></div>
+    <div class="who"><h3>Người quyết định</h3><div id="ppl"></div></div>
+    <div class="save"><div class="small dim" style="font-size:12px;color:var(--muted)">Giờ công tiết kiệm cho khách này</div><b id="saved">0 phút</b><div style="font-size:11.5px;color:var(--muted);margin-top:4px">× 200 khách mỗi đợt ≈ <span id="savedWave">0</span> giờ công · theo định mức thủ công ở Cài đặt Hub: phân tích 90 phút/1.000 khách, soạn tin 6 phút, kịch bản 5 phút, báo cáo 60 phút/ngày</div></div>
+  </aside>
+</div>
+
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introT">
+  <div class="card">
+    <span class="sim">MÔ PHỎNG · LUỒNG THẬT CỦA HỆ THỐNG</span>
+    <h2 id="introT">Theo chân khách <b style="font-family:var(--mono)">#HN-0417</b> từ một dòng dữ liệu BTC đến đơn hàng được BTC ghi nhận</h2>
+    <p>Mỗi trạm, Digital Worker và người trong đội lên tiếng ở kênh điều phối, kèm bằng chứng: dữ liệu, prompt, tin nhắn, lệnh gọi API.</p>
+    <ul><li><b>Hộ chiếu</b> bên trái được đóng dấu qua 12 trạm</li><li><b>Bảng điểm</b> bên phải cho thấy khách này đóng góp gì vào điểm BTC</li><li>Mã khách, số điện thoại là mô phỏng; LLM không bao giờ nhận họ tên, số điện thoại</li></ul>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b pri" type="button" id="iGo">▶ Bắt đầu hành trình</button><button class="b" type="button" id="iAll">Xem toàn bộ ngay</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  /* Đơn giá cổng BTC 02/12: 0,112 USD / 1 triệu token vào, 0,8 USD / 1 triệu token ra */
+  var usd = function (i, o) { return (i * 0.112 + o * 0.8) / 1e6; };
+  var P = { vanth2: ['VanTh2', 'Dữ liệu · duyệt đợt'], thuylt17: ['ThuyLt17', 'DVKH · duyệt nội dung'], quyennt79: ['QuyenNt79', 'Sale · gọi, lên đơn'], locpt9: ['LocPt9', 'Kỹ thuật · lắp đặt'] };
+  var A = {
+    DW1: ['ai', 'DW1 · Dữ liệu số'], DW2: ['ai', 'DW2 · Phân tích số'], DW3: ['ai', 'DW3 · Nội dung số'], DW4: ['ai', 'DW4 · Tiếp cận số'], DW5: ['ai', 'DW5 · Tư vấn số'],
+    DW6: ['ai', 'DW6 · Điều phối số'], DW7: ['dw7', 'DW7 · Kiểm soát số'], DW8: ['ai', 'DW8 · Thư ký số'], KH: ['kh', 'Khách #HN-0417'], BTC: ['btc', 'API BTC']
+  };
+
+  /* ---------- 12 trạm ---------- */
+  var S = [
+    { t: '07:00', st: 'Lọc', i: 'DW1', h: 'DW1 nhận khách từ tệp BTC, kiểm tra 4 điều kiện loại', facts: { 'Trạng thái': 'Hợp lệ, vào tệp chấm điểm' }, save: 0,
+      m: [['DW1', 'Nạp tệp HNI.xlsx (20.083 khách). Khách #HN-0417 qua đủ 4 bộ lọc của đội, không tốn credit.', { k: 'row' }]] },
+    { t: '07:00', st: 'Chấm điểm', i: 'DW2', h: 'DW2 chấm 4 nghiệp vụ bằng luật', facts: { 'Đề xuất': 'Wi-Fi 7 + FPT Play' }, save: 0.09,
+      m: [['DW2', 'Chấm xong 4 nghiệp vụ. Wi-Fi 7 cao nhất vì modem đời Wi-Fi 5 và hạ tầng XGSPON đã sẵn sàng; gợi ý kèm FPT Play. Bước này là luật, 0 credit.', { k: 'bars' }]] },
+    { t: '07:03', st: 'AI phân tích', i: 'DW2', h: 'DW2 nhờ LLM phân tích sâu, có kho tri thức và suy luận', facts: { 'Mức phù hợp': 'Cao (+12 khi xếp đợt)' }, cr: usd(1402, 1180), save: 0,
+      m: [['DW2', 'Gửi LLM hồ sơ ẩn danh, không tên, không số. Hub tự chèn 3 mục kho tri thức khớp Wi-Fi 7; LLM suy luận rồi trả kết quả có cấu trúc.', { k: 'llm' }]] },
+    { t: '07:30', st: 'Duyệt đợt', i: 'vanth2', hu: 1, h: 'VanTh2 duyệt đợt 200 khách', facts: { 'Đợt': 'Đ-12 · hạng 38/200' }, save: 0,
+      m: [['vanth2', 'Duyệt đợt Đ-12: 200 khách, hạn mức Wi-Fi 7 / Play / Camera / Giữ chân = 65 / 35 / 65 / 35. #HN-0417 vào đợt nhờ mức "cao".', { k: 'sign', who: 'VanTh2', what: 'Duyệt đợt Đ-12' }]] },
+    { t: '07:31', st: 'Lấy số', i: 'DW1', h: 'DW1 lấy số liên hệ từ Cus360, chỉ cho khách đã duyệt', facts: { 'Số liên hệ': '09• ••• •521 (che)' }, save: 0,
+      m: [['DW1', 'Gọi Cus360 cho 200 khách của đợt (lô 50 mã). Số điện thoại chỉ lưu trên máy đội; màn hình chỉ hiện đủ số cho người được giao.', { k: 'c360' }]] },
+    { t: '07:35', st: 'Soạn tin', i: 'DW3', h: 'DW3 soạn tin Zalo riêng, DW7 chặn một câu, ThuyLt17 duyệt', facts: { 'Tin Zalo': 'Đã duyệt' }, cr: usd(1310, 1020) + usd(1460, 860), save: 6, blocked: 1, hu2: 'thuylt17',
+      m: [['DW3', 'Soạn tin Zalo riêng cho #HN-0417 theo kết quả phân tích.', { k: 'zalo1' }], ['DW7', 'Chặn: "tặng 1 tháng cước" là ưu đãi chưa có trong danh sách chính thức (kho tri thức mục s2). Trả DW3 viết lại 1 lần.', { k: 'block' }],
+        ['DW3', 'Đã viết lại, bỏ ưu đãi, giữ tổng đài chuẩn 1900 6600.', { k: 'zalo2' }], ['thuylt17', 'Duyệt mẫu. Cho gửi.', { k: 'sign', who: 'ThuyLt17', what: 'Duyệt nội dung Zalo' }]] },
+    { t: '08:05', st: 'Zalo', i: 'DW4', h: 'DW4 gửi Zalo qua page đến lượt, giữ giới hạn chống spam', facts: { 'Liên hệ hôm nay': '1/2 lần' }, save: 0,
+      m: [['DW4', 'Tạo chiến dịch Zalo trên page đến lượt xoay vòng; tin đi lúc 08:10.', { k: 'camp' }], ['KH', 'Đã xem tin lúc 08:42.', null]] },
+    { t: '09:00', st: 'Giao sale', i: 'DW6', h: 'DW6 giao lô cho QuyenNt79, đếm hạn gọi', facts: { 'Người phụ trách': 'QuyenNt79', 'Hạn gọi': '09:30' }, cr: usd(1650, 1780), save: 5,
+      m: [['DW6', 'Giao lô 6 khách cho QuyenNt79: 4 khách tệp BTC, 2 lead ngoài. #HN-0417 đứng đầu vì đã xem Zalo. Email giao việc không chứa số, tên, địa chỉ.', { k: 'lot' }], ['DW5', 'Soạn sẵn kịch bản gọi cho #HN-0417 (mở lời, khám phá nhu cầu, lợi ích, xử lý băn khoăn).', null]] },
+    { t: '09:14', st: 'Gọi', i: 'quyennt79', hu: 1, h: 'QuyenNt79 gọi, DW5 gợi ý theo câu khách nói', facts: { 'Kết quả gọi': 'Quan tâm, hẹn khảo sát' }, cr: usd(1720, 1140), save: 0,
+      m: [['quyennt79', 'Đang gọi. Khách nói: "Mạng nhà anh vẫn dùng ổn mà em?" Dán câu khách vào Bàn chốt đơn.', null], ['DW5', 'Gợi ý trả lời (đối chiếu kho tri thức s8, s7; DW7 đã kiểm: không giá, không nhà mạng khác).', { k: 'assist' }], ['quyennt79', 'Khách đồng ý cho kỹ thuật khảo sát, quan tâm thêm FPT Play. Ghi kết quả: Đồng ý.', { k: 'sign', who: 'QuyenNt79', what: 'Ghi kết quả cuộc gọi' }]] },
+    { t: '09:21', st: 'Gửi số', i: 'DW6', h: 'DW6 gửi số lên BTC, QuyenNt79 lên đơn và nhập mã', facts: { 'Lead BTC': 'lead (hợp lệ)', 'Mã đơn': 'SOP-••••7731' }, lead: 1, order: 1, bonus: 1, save: 0,
+      m: [['DW6', 'Khách đồng ý → gửi số lên BTC đúng 1 lần.', { k: 'api' }], ['quyennt79', 'Đã lên đơn trên SOP, nhập mã đơn vào Hub.', { k: 'sign', who: 'QuyenNt79', what: 'Nhập mã đơn' }], ['DW6', 'Tra BTC: đơn hợp lệ, thuộc tệp dữ liệu BTC.', { k: 'order' }]] },
+    { t: '03/12 08:40', st: 'Lắp đặt', i: 'DW8', h: 'DW8 đồng bộ BTC, đơn đi tới lắp đặt', facts: { 'Đơn': 'Đã lên tiền → Lắp đặt' }, save: 0.3,
+      m: [['DW8', 'Đồng bộ 15 phút/lần: BTC xác thực lead; tra đơn 30 phút/lần, ghi nguyên văn trạng thái.', { k: 'pipe' }], ['locpt9', 'Lắp đặt xong lúc 09:35 ngày 03/12, khách đã dùng Wi-Fi 7.', { k: 'sign', who: 'LocPt9', what: 'Hoàn tất lắp đặt' }]] },
+    { t: '03/12 09:40', st: 'Tổng kết', i: 'DW7', h: 'DW7 và DW8 tổng kết: 1 khách, 1 mã, đủ bằng chứng', facts: { 'Trạng thái': 'Hoàn tất, có đủ log' }, save: 0,
+      m: [['DW8', 'Tổng kết hành trình #HN-0417.', { k: 'sum' }]] }
+  ];
+
+  /* ---------- đính kèm ---------- */
+  function att(a, s) {
+    if (!a) return '';
+    switch (a.k) {
+      case 'row': return '<div class="att"><h5>Dòng dữ liệu BTC → hồ sơ ẩn danh</h5><dl class="kv"><dt>CUS_ID</dt><dd>9f3c…a21e (băm)</dd><dt>CSAT</dt><dd>4</dd><dt>Khiếu nại gần đây</dt><dd>0</dd><dt>Loại khách</dt><dd>Cá nhân</dd><dt>Internet</dt><dd>Đang dùng · 36 tháng</dd><dt>Modem</dt><dd>Wi-Fi 5</dd><dt>Hạ tầng XGSPON</dt><dd>Sẵn sàng</dd><dt>FPT Play / Camera</dt><dd>Chưa dùng / Chưa dùng</dd></dl>' +
+        '<div class="checks"><span>✓ CSAT ≥ 3</span><span>✓ không khiếu nại</span><span>✓ không phải tổ chức, hộ KD</span><span>✓ không ngưng vì thanh toán</span></div></div>';
+      case 'bars': return '<div class="att bars"><h5>Điểm 4 nghiệp vụ (luật DW2, 0 credit)</h5>' + [['Wi-Fi 7', 78], ['FPT Play', 52], ['Camera', 31], ['Giữ chân', 12]].map(function (x) { return '<div class="r"><span>' + x[0] + '</span><span class="t"><i data-w="' + x[1] + '"></i></span><b>' + x[1] + '</b></div>'; }).join('') + '</div>';
+      case 'llm': return '<div class="att"><h5>Prompt gửi LLM (Qwen3.5 của BTC)</h5><div class="kb"><span>[s8] Ai nên mời Wi-Fi 7</span><span>[s2] Giá, ưu đãi</span><span>[s3] Chỉ sản phẩm FPT</span><span>CÁCH LÀM 5 bước</span></div>' +
+        '<pre class="code"><span class="k">"san_pham"</span>: <span class="s">"WIFI7"</span>,\n<span class="k">"kem_theo"</span>: <span class="s">"FPT_PLAY"</span>,\n<span class="k">"muc_do"</span>: <span class="s">"cao"</span>,\n<span class="k">"ly_do"</span>: <span class="s">"Modem Wi-Fi 5, hạ tầng XGSPON sẵn sàng, dùng mạng 36 tháng"</span>,\n<span class="k">"mo_loi"</span>: <span class="s">"Em gọi để hỗ trợ anh/chị kiểm tra sóng Wi-Fi trong nhà…"</span>,\n<span class="k">"luu_y"</span>: <span class="s">"Không hứa tốc độ cụ thể"</span></pre>' +
+        '<div class="cost">token vào <b>1.402</b> · token ra <b>1.180</b> (gồm suy luận) · credit <b>$' + usd(1402, 1180).toFixed(4) + '</b> · log <b>deep_analyze</b></div></div>';
+      case 'sign': return '<div class="sig"><span>✍️</span><div><em>' + esc(a.who) + '</em><div style="font-size:12px;color:var(--muted)">' + esc(a.what) + ' · ghi vào log minh chứng</div></div></div>';
+      case 'c360': return '<div class="att"><h5>cus360/data-ai · lô 50 mã</h5><dl class="kv"><dt>#HN-0417</dt><dd>09• ••• •521 <span class="ok">(có số)</span></dd><dt>Gửi LLM?</dt><dd class="no">Không bao giờ</dd><dt>Lưu ở</dt><dd>Máy của đội (ThangLongHub-data)</dd></dl></div>';
+      case 'zalo1': return '<div class="att"><h5>Bản nháp DW3</h5><div class="zalo">Chào anh/chị, nhà mình đang dùng Internet FPT đã 3 năm. Khu vực đã có hạ tầng Wi-Fi 7, sóng khỏe hơn cho cả nhà. <span class="del">Đăng ký tuần này được tặng 1 tháng cước.</span> Cần hỗ trợ, anh/chị gọi 1900 6600.</div></div>';
+      case 'block': return '<div class="blocked">⛔ DW7 chặn trước khi tới khách · luật "ưu đãi chưa xác nhận" · lỗi bị chặn: 1, lỗi ra ngoài: 0</div>';
+      case 'zalo2': return '<div class="att"><h5>Bản đã sửa</h5><div class="zalo">Chào anh/chị, nhà mình đang dùng Internet FPT đã 3 năm. Khu vực đã có hạ tầng Wi-Fi 7, sóng khỏe hơn cho cả nhà. <span class="ins">Em xin phép gọi lại để kiểm tra sóng và tư vấn thiết bị phù hợp.</span> Cần hỗ trợ, anh/chị gọi 1900 6600.</div><div class="cost">2 lượt LLM · credit <b>$' + (usd(1310, 1020) + usd(1460, 860)).toFixed(4) + '</b></div></div>';
+      case 'camp': return '<div class="att"><h5>ai_thuc_chien/campaigns/create</h5><div class="counter"><div><b>3/5</b>page đến lượt</div><div><b>31/40</b>tin hôm nay của page</div><div><b>1/2</b>liên hệ khách hôm nay</div><div><b>08:10</b>giờ gửi</div></div></div>';
+      case 'lot': return '<div class="att"><h5>Lô của QuyenNt79</h5><div class="counter"><div><b>4</b>tệp BTC</div><div><b>2</b>lead ngoài</div><div><b class="timer">30:00</b>hạn gọi</div></div><div class="cost">kịch bản DW5 · credit <b>$' + usd(1650, 1780).toFixed(4) + '</b></div></div>';
+      case 'assist': return '<div class="att"><div class="chat2"><div class="q">"Mạng nhà anh vẫn dùng ổn mà em?"</div><div class="a">Dạ vâng, mạng nhà mình ổn là tốt ạ. Em hỏi thêm: nhà mình có khoảng bao nhiêu thiết bị dùng cùng lúc, phòng nào sóng yếu hơn không ạ? Nếu có, kỹ thuật bên em qua kiểm tra miễn phí để anh xem có cần nâng cấp không, anh không phải quyết ngay ạ.</div></div><div class="cost">kho tri thức <b>s8, s7</b> · credit <b>$' + usd(1720, 1140).toFixed(4) + '</b> · log <b>assist</b></div></div>';
+      case 'api': return '<div class="att"><h5>POST /api/team/submissions</h5><div class="flow"><span>09:21 gửi</span><i>→</i><span>checking</span><i>→</i><span class="on">lead</span></div><div class="cost">mỗi số gửi đúng 1 lần · minh chứng: kết quả gọi + log</div></div>';
+      case 'order': return '<div class="att"><h5>saleplatform/order-detail</h5><dl class="kv"><dt>Code</dt><dd class="ok">200</dd><dt>Nguồn</dt><dd>Tệp dữ liệu BTC <span class="ok">→ +1,5 điểm thưởng</span></dd><dt>Trạng thái</dt><dd>created</dd></dl></div>';
+      case 'pipe': return '<div class="att"><h5>Pipeline toàn trình</h5><div class="flow"><span class="on">Có đơn</span><i>→</i><span class="on">Lên tiền</span><i>→</i><span class="on">Lắp đặt</span><i>→</i><span>Kích hoạt</span></div><div class="cost">trạng thái ghi nguyên văn từ BTC · log <b>order_recheck</b></div></div>';
+      case 'sum': var cr = S.reduce(function (a, x) { return a + (x.cr || 0); }, 0);
+        return '<div class="att"><h5>1 khách, 1 mã, 26 giờ 40 phút</h5><div class="counter"><div><b>12</b>trạm</div><div><b>8</b>Digital Worker</div><div><b>4</b>người quyết định</div><div><b>5</b>lượt LLM</div><div><b>$' + cr.toFixed(4) + '</b>credit cho khách này</div><div><b>1/0</b>lỗi bị chặn / ra ngoài</div></div>' +
+          '<p style="margin:10px 0 0;color:var(--ink2);font-size:13px">Credit của 1 đơn = credit mỗi khách ÷ tỷ lệ chốt. Chọn đúng khách ở DW2 là cách tăng E2 (đơn ÷ USD) mà không phải giảm việc AI.</p></div>';
+    }
+    return '';
+  }
+
+  /* ---------- bảng điểm, hộ chiếu ---------- */
+  var T = [['lead', 'Lead hợp lệ', 'BTC xác thực sau khi gửi số', 0], ['order', 'Đơn chốt', 'Đơn hợp lệ trong giờ thi', 0], ['bonus', 'Điểm thưởng', '+1,5 mỗi đơn từ tệp BTC', 0, 'bonus'], ['cr', 'Credit dùng', 'Mọi lượt AI cho khách này', 0, 'cr'], ['comp', 'Lỗi ra ngoài', 'DW7 chặn trước: <span id="blk">0</span>', 0, 'cp']];
+  var state;
+  function reset() { state = { k: -1, lead: 0, order: 0, bonus: 0, cr: 0, blk: 0, save: 0, facts: { 'Nguồn': 'Tệp dữ liệu BTC', 'Trạng thái': 'Chưa xử lý' }, ppl: {} }; $('#thread').innerHTML = '<div class="day">Thứ Tư 02/12/2026</div>'; render(); }
+  function fmtV(k) { return k === 'cr' ? '$' + state.cr.toFixed(4) : k === 'bonus' ? '+' + state.bonus.toFixed(1).replace('.', ',') : k === 'comp' ? '0' : String(state[k]); }
+  function render(bump) {
+    $('#tiles').innerHTML = T.map(function (t) { return '<div class="tile ' + (t[4] || '') + (bump && bump.indexOf(t[0]) > -1 ? ' bump' : '') + '"><span class="v">' + fmtV(t[0]) + '</span><span class="l">' + t[1] + '<small>' + t[2] + '</small></span></div>'; }).join('');
+    var b = document.getElementById('blk'); if (b) b.textContent = state.blk;
+    $('#mini').innerHTML = T.map(function (t) { return '<div><b>' + fmtV(t[0]) + '</b>' + t[1] + '</div>'; }).join('') + '<div><b>' + Math.round(state.save) + "'</b>giờ công tiết kiệm</div>";
+    $('#ppl').innerHTML = Object.keys(P).map(function (k) { return '<div class="pp' + (state.ppl[k] ? ' on' : '') + '"><img src="assets_v4/team/' + k + '.jpg" alt="" width="32" height="32"><div>' + P[k][0] + '<small>' + P[k][1] + '</small></div></div>'; }).join('');
+    $('#saved').textContent = (Math.round(state.save * 10) / 10).toString().replace('.', ',') + ' phút';
+    $('#savedWave').textContent = Math.round(state.save * 200 / 60);
+    $('#facts').innerHTML = Object.keys(state.facts).map(function (k) { return '<dt>' + esc(k) + '</dt><dd' + (state.fresh && state.fresh.indexOf(k) > -1 ? ' class="new"' : '') + '>' + esc(state.facts[k]) + '</dd>'; }).join('');
+    $('#stamps').innerHTML = S.map(function (s, i) { return '<button class="stp' + (i <= state.k ? ' on' + (s.hu ? ' hu' : '') : '') + (i === state.k ? ' cur' : '') + '" type="button" data-j="' + i + '" aria-label="Trạm ' + (i + 1) + ': ' + esc(s.st) + '"><span><i>' + (i + 1) + '</i>' + esc(s.st) + '</span></button>'; }).join('');
+    var cu = document.querySelector('.stp.cur'); if (cu && matchMedia('(max-width:820px)').matches) { var bx = $('#stamps'); bx.scrollLeft = cu.offsetLeft - bx.offsetLeft - 40; }
+    var cs = state.k >= 0 ? S[state.k] : null;
+    $('#clk').textContent = cs ? (cs.t.indexOf('/') > -1 ? cs.t : '02/12 · ' + cs.t) : '02/12 · --:--';
+    $('#prog').style.width = ((state.k + 1) / S.length * 100) + '%';
+    $('#bPrev').disabled = state.k <= 0; $('#bNext').disabled = state.k >= S.length - 1;
+  }
+  function avatar(w) {
+    if (P[w]) return '<div class="av hu"><img src="assets_v4/team/' + w + '.jpg" alt="" width="36" height="36"></div>';
+    var a = A[w]; return '<div class="av ' + a[0] + '">' + (w.indexOf('DW') === 0 ? w : w === 'KH' ? 'KH' : 'API') + '</div>';
+  }
+  function msgHTML(m) {
+    var w = m[0], hu = !!P[w], a = A[w];
+    var name = hu ? P[w][0] : a[1], tag = hu ? '<span class="tag hu">NGƯỜI</span>' : '<span class="tag ' + a[0] + '">' + (a[0] === 'kh' ? 'KHÁCH' : a[0] === 'btc' ? 'BTC' : 'AI') + '</span>';
+    return '<div class="m">' + avatar(w) + '<div class="mb"><div class="mh"><b>' + esc(name) + '</b>' + tag + '</div><div class="mt">' + esc(m[1]) + '</div>' + att(m[2]) + '</div></div>';
+  }
+  function apply(i) {
+    var s = S[i]; state.k = i; state.fresh = Object.keys(s.facts || {});
+    Object.keys(s.facts || {}).forEach(function (k) { state.facts[k] = s.facts[k]; });
+    var bump = [];
+    if (s.lead) { state.lead += s.lead; bump.push('lead'); } if (s.order) { state.order += s.order; bump.push('order'); } if (s.bonus) { state.bonus += 1.5; bump.push('bonus'); }
+    if (s.cr) { state.cr += s.cr; bump.push('cr'); } if (s.blocked) { state.blk += s.blocked; bump.push('comp'); }
+    state.save += s.save || 0; if (P[s.i]) state.ppl[s.i] = 1; if (s.hu2) state.ppl[s.hu2] = 1;
+    s.m.forEach(function (m) { if (P[m[0]]) state.ppl[m[0]] = 1; });
+    render(bump);
+  }
+  function header(i) { var s = S[i]; return (s.t.indexOf('03/12') === 0 && (i === 0 || S[i - 1].t.indexOf('03/12') !== 0) ? '<div class="day">Thứ Năm 03/12/2026</div>' : '') + '<div class="stepH" id="h' + i + '"><span class="no">' + String(i + 1).padStart(2, '0') + ' · ' + esc(s.t.replace('03/12 ', '')) + '</span><b>' + esc(s.h) + '</b>' + (s.hu || s.hu2 ? '<span class="gate">NGƯỜI QUYẾT</span>' : '') + '</div>'; }
+  function grow() { document.querySelectorAll('.bars i[data-w]').forEach(function (x) { x.style.width = x.getAttribute('data-w') + '%'; x.removeAttribute('data-w'); }); }
+
+  /* ---------- phát ---------- */
+  var playing = false, spd = 1, timers = [];
+  function clear() { timers.forEach(clearTimeout); timers = []; var ty = document.getElementById('typing'); if (ty) ty.remove(); }
+  function later(f, ms) { timers.push(setTimeout(f, ms / spd)); }
+  function scrollEnd() { var th = $('#thread'); th.scrollTop = th.scrollHeight; }
+  function playStep(i) {
+    if (i >= S.length) { playing = false; $('#bPlay').textContent = '↺ Xem lại'; return; }
+    var th = $('#thread'); th.insertAdjacentHTML('beforeend', header(i)); apply(i); scrollEnd();
+    var ms = S[i].m, j = 0;
+    (function next() {
+      if (j >= ms.length) { if (playing) later(function () { playStep(i + 1); }, 2600); return; }
+      th.insertAdjacentHTML('beforeend', '<div class="m" id="typing">' + avatar(ms[j][0]) + '<span class="typing"><i></i><i></i><i></i></span></div>'); scrollEnd();
+      later(function () { var ty = document.getElementById('typing'); if (ty) ty.remove(); th.insertAdjacentHTML('beforeend', msgHTML(ms[j])); grow(); scrollEnd(); j++; later(next, 1700 + (ms[j - 1][2] ? 1500 : 0)); }, 900);
+    })();
+  }
+  function jump(n) { /* dựng tức thì tới trạm n */
+    clear(); reset(); var th = $('#thread'), h = '';
+    for (var i = 0; i <= n; i++) { h += header(i) + S[i].m.map(msgHTML).join(''); apply(i); }
+    th.insertAdjacentHTML('beforeend', h); grow();
+    var el = document.getElementById('h' + n); if (el) th.scrollTop = el.offsetTop - th.offsetTop - 8;
+  }
+  function play() {
+    if (state.k >= S.length - 1) { reset(); }
+    playing = true; $('#bPlay').textContent = '❚❚ Dừng';
+    if (state.k < 0) playStep(0); else { clear(); later(function () { playStep(state.k + 1); }, 400); }
+  }
+  function pause() { playing = false; clear(); $('#bPlay').textContent = '▶ Chạy'; }
+  $('#bPlay').addEventListener('click', function () { playing ? pause() : play(); });
+  $('#bNext').addEventListener('click', function () { pause(); jump(Math.min(S.length - 1, state.k + 1)); });
+  $('#bPrev').addEventListener('click', function () { pause(); jump(Math.max(0, state.k - 1)); });
+  $('#bAll').addEventListener('click', function () { pause(); jump(S.length - 1); });
+  $('#bSpd').addEventListener('click', function () { spd = spd === 1 ? 2 : spd === 2 ? 0.6 : 1; this.textContent = (spd === 0.6 ? '0,6' : spd) + '×'; });
+  $('#stamps').addEventListener('click', function (e) { var b = e.target.closest('[data-j]'); if (b) { pause(); jump(+b.getAttribute('data-j')); } });
+  $('#iGo').addEventListener('click', function () { $('#intro').classList.add('hide'); play(); });
+  $('#iAll').addEventListener('click', function () { $('#intro').classList.add('hide'); jump(S.length - 1); });
+  addEventListener('keydown', function (e) {
+    if (!$('#intro').classList.contains('hide')) { if (e.key === 'Enter') $('#iGo').click(); return; }
+    if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+    if (e.key === 'ArrowRight') { pause(); jump(Math.min(S.length - 1, state.k + 1)); }
+    if (e.key === 'ArrowLeft') { pause(); jump(Math.max(0, state.k - 1)); }
+  });
+  reset();
+  if (/[?&]play\b/.test(location.search)) { $('#intro').classList.add('hide'); play(); }
+})();
+</script>
+</body>
+</html>
