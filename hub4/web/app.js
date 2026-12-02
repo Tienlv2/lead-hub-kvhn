@@ -769,18 +769,21 @@
   /* Số liệu cho 11 ô KQ cuối slide_chung_ket.html (định dạng vi-VN, không có PII) */
   function slideKQ(V) {
     var k = V.kpi, L = V.llm || {}, sm = V.summary || { total: 0 }, spent = V.budget ? V.budget.spent : k.credit;
-    var tok = L.cTok != null ? L.cTok : (L.inTok || 0) + (L.outTok || 0);
+    var tok = L.cTok != null ? L.cTok : (L.inTok || 0) + (L.outTok || 0), pf = V.proof;
     return {
       phanTich: fmt(sm.total), tiepCan: fmt(k.msg), lead: fmt(k.lead), don: fmt(k.orders), cr: k.lead ? pct(k.cr, 1) : '–',
       doanhThu: k.revenue ? vnd(k.revenue) : '0 đ', credit: usd(spent), creditDon: k.orders ? usd(spent / k.orders, 3) : '–',
-      tokenDon: k.orders ? fmt(Math.round(tok / k.orders)) : '–', loi: fmt(k.violations), chan: fmt(k.prevented)
+      tokenDon: k.orders ? fmt(Math.round(tok / k.orders)) : '–', loi: fmt(k.violations), chan: fmt(k.prevented),
+      /* 4 thước đo đầu bài: dùng cho trình chiếu hệ thống (trinh_dien.html) */
+      donBTC: fmt(k.btcOrder || 0), tuDong: pf ? pct(pf.autoPct, 0) : '–', buocAI: pf ? fmt(pf.aiSteps) : '–', buocNguoi: pf ? fmt(pf.humanSteps) : '–', luotAI: pf ? fmt(pf.llmCalls) : '–',
+      gioCong: pf ? fmt(Math.round(pf.savedHours)) + ' giờ' : '–', khachNguoi: pf ? fmt(Math.round(pf.perSellerDay)) : '–', gioThi: pf ? fmt(pf.hours) : '–'
     };
   }
   function slideKQText(V) { var q = slideKQ(V); return 'var KQ = { ' + Object.keys(q).map(function (x) { return x + ": '" + String(q[x]).replace(/'/g, '') + "'"; }).join(', ') + ' };'; }
   function slideExport(V) {
-    var q = slideKQ(V), lab = { phanTich: 'Khách đã phân tích', tiepCan: 'Đã tiếp cận', lead: 'Lead hợp lệ', don: 'Đơn chốt', cr: 'Chuyển đổi (đơn/lead)', doanhThu: 'Doanh thu đã lên tiền', credit: 'Credit tính điểm', creditDon: 'Credit mỗi đơn', tokenDon: 'Token mỗi đơn', loi: 'Lỗi tuân thủ', chan: 'DW7 đã chặn' };
+    var q = slideKQ(V), lab = { phanTich: 'Khách đã phân tích', tiepCan: 'Đã tiếp cận', lead: 'Lead hợp lệ', don: 'Đơn chốt', cr: 'Chuyển đổi (đơn/lead)', doanhThu: 'Doanh thu đã lên tiền', credit: 'Credit tính điểm', creditDon: 'Credit mỗi đơn', tokenDon: 'Token mỗi đơn', loi: 'Lỗi tuân thủ', chan: 'DW7 đã chặn', donBTC: 'Đơn từ tệp BTC', tuDong: 'Tỷ lệ bước do DW thực hiện', buocAI: 'Bước DW thực hiện', buocNguoi: 'Bước người thực hiện', luotAI: 'Lượt gọi AI', gioCong: 'Giờ công giải phóng', khachNguoi: 'Khách tiếp cận/người/ngày', gioThi: 'Số giờ thi' };
     return '<div class="card" style="margin-top:14px"><h3>Xuất số liệu cho slide<span class="sp"></span><button class="btn pri sm" data-act="kqcopy">Sao chép dòng KQ</button></h3>' +
-      '<p class="small muted" style="margin:0 0 10px">Lúc chốt 10:00 03/12: bấm Sao chép, mở <span class="mono">slide_chung_ket.html</span>, thay dòng <span class="mono">var KQ = …</span> ở cuối file. Số lấy trực tiếp từ Hub, không chứa dữ liệu khách.</p>' +
+      '<p class="small muted" style="margin:0 0 10px">Lúc chốt 10:00 03/12: bấm Sao chép, mở <span class="mono">slide_chung_ket.html</span>, và <span class="mono">trinh_dien.html</span>, thay dòng <span class="mono">var KQ = …</span>. Số lấy trực tiếp từ Hub, không chứa dữ liệu khách.</p>' +
       '<div class="tbl-wrap"><table><tbody>' + Object.keys(q).map(function (x) { return '<tr><td>' + lab[x] + '</td><td class="num"><b>' + esc(q[x]) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
       '<label class="sr" for="kqtxt">Dòng KQ để dán vào slide</label><textarea id="kqtxt" class="inp mono" readonly rows="3" style="width:100%;margin-top:10px;font-size:12px">' + esc(slideKQText(V)) + '</textarea></div>';
   }
