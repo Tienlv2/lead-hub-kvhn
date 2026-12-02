@@ -54,6 +54,16 @@ Gốc: `https://api.chungket.aithucchien.ftel.info/api`, header `Authorization: 
 BTC không có API gọi điện: sale gọi bằng điện thoại (nút Gọi trên điện thoại mở trình quay số), DW5 soạn kịch bản, gợi ý trả lời, DW7 chống spam, kết quả ghi vào hệ thống. BTC cũng không có API trả lời bình luận: DVKH dán câu trả lời DW5 soạn trên SOP Chat.
 6. Nếu sale dùng điện thoại cùng mạng Wi-Fi: đặt `HOST=0.0.0.0` và `ACCESS_PIN=<mã>` trong `.env`.
 
+## Hướng dẫn nhanh cho người dùng (tour theo vai trò)
+
+Sau mỗi lần đăng nhập, bấm **Bắt đầu làm việc** ở màn Chào mừng thì Hub mở hướng dẫn từng bước: tự chuyển sang từng trang, cuộn tới và khoanh sáng phần giao diện chính của trang đó và giải thích theo **vai trò** của người đăng nhập (Chỉ huy, Vận hành, DVKH, Sale, Kỹ thuật). Chỉ đi qua những trang người đó có quyền.
+
+- Tắt tự hiện: tick **Không tự hiện khi đăng nhập** ở bước đầu hoặc bước cuối (lưu theo từng tài khoản, trên trình duyệt đó).
+- Mở lại: nút **🧭 Hướng dẫn** trên thanh trên cùng, hoặc menu tài khoản → **Xem hướng dẫn sử dụng**.
+- **Tự dẫn bằng giọng nói:** mỗi bước có lời dẫn kiểu dẫn khách đi tham quan ("Chào mừng bạn đến với văn phòng số của đội Hà Nội…"), đọc bằng giọng tiếng Việt có sẵn trên máy, đọc xong tự sang phòng tiếp. Lời đọc viết riêng theo văn nói (`TOUR_SAY`), đọc từng câu có ngắt hơi; vùng khoanh sáng mỗi trang ở `TOUR_FOCUS`. Ô chọn giọng (✦ = giọng tự nhiên), nút 🔊 bật/tắt tiếng (ghi nhớ trên máy), nút ⏸/▶ dừng hoặc tiếp tục tự dẫn. Giọng hay nhất trên **Microsoft Edge** (HoaiMy/NamMinh); máy không có giọng tiếng Việt thì vẫn tự chuyển bước theo thời gian, chỉ không có tiếng.
+- Phím tắt: ← → để lùi/tiến, Esc để thoát.
+- Sửa nội dung: `TOUR_PAGES` (lời giải thích từng trang, có thể viết riêng cho từng vai trò) và `TOUR_ORDER` (thứ tự trang theo vai trò) trong `web/app.js`, rồi chạy `node hub4/build.js`.
+
 ## Kiến trúc
 
 ```
