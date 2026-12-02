@@ -197,12 +197,12 @@
     var conn = API.server ? chip('LLM ' + (mode.llm === 'live' ? 'thật' : 'giả lập'), mode.llm === 'live' ? 'ok' : 'warn') + ' ' + chip('API nghiệp vụ ' + (mode.biz === 'live' ? 'thật' : 'giả lập'), mode.biz === 'live' ? 'ok' : 'warn') : chip('Chế độ trình diễn', 'info');
     $('#top').innerHTML = '<button class="mbtn" data-act="menu" aria-label="Mở menu">' + ic('menu') + '</button><h1>' + esc(TITLE[UI.view]) + '</h1><button class="aipill hide-sm" data-go="phong-dw"><span class="live"></span>8 Digital Worker đang trực · ' + fmt(todayWork(V)) + ' việc hôm nay</button><span class="sp"></span>' +
       '<span class="hide-sm">' + phase + '</span> <span class="hide-sm">' + conn + '</span> ' + chip('Credit ' + usd(b.spent) + ' / ' + usd(b.budget, 0), b.hard ? 'bad' : b.soft ? 'warn' : 'gray') +
-      (b.kill ? ' ' + chip('LLM đang DỪNG', 'bad') : '') + ' <a class="btn sm" href="hanh_trinh_4.html" target="_blank" rel="noopener" title="Hành trình 1 khách qua 8 AI Agent và con người">🎬<span class="hide-sm"> Hành trình</span></a> <span class="umwrap"><button class="whoami" data-act="umenu" aria-haspopup="true" aria-expanded="' + !!UI.umenu + '" title="Tài khoản">' + photo(actor(V), 26) + '<span class="hide-sm" title="' + esc(actor(V).name) + '">' + esc(H.acc(actor(V))) + '</span></button>' + (UI.umenu ? userMenu(V) : '') + '</span> <span class="chip" id="cd" title="Thời điểm chốt kết quả 10:00 03/12">' + countdown() + '</span>';
+      (b.kill ? ' ' + chip('LLM đang DỪNG', 'bad') : '') + ' <a class="btn sm tr-btn" href="hanh_trinh_4.html" target="_blank" rel="noopener" title="Hành trình 1 khách qua 8 AI Agent và con người">🎬<span class="hide-sm"> Hành trình</span></a> <button class="btn sm tr-btn" data-act="tour" title="Xem hướng dẫn sử dụng">🧭<span class="hide-sm"> Hướng dẫn</span></button> <span class="umwrap"><button class="whoami" data-act="umenu" aria-haspopup="true" aria-expanded="' + !!UI.umenu + '" title="Tài khoản">' + photo(actor(V), 26) + '<span class="hide-sm" title="' + esc(actor(V).name) + '">' + esc(H.acc(actor(V))) + '</span></button>' + (UI.umenu ? userMenu(V) : '') + '</span> <span class="chip" id="cd" title="Thời điểm chốt kết quả 10:00 03/12">' + countdown() + '</span>';
   }
   function userMenu(V) {
     var u = actor(V);
     return '<div class="umenu" role="menu"><div class="um-h">' + photo(u, 40) + '<div><b>' + esc(u.name) + '</b><span>' + esc(V.roleName[u.role]) + '</span><span class="mono">' + esc(u.email || '') + '</span></div></div>' +
-      '<button role="menuitem" data-act="pwopen">Đổi mật khẩu</button><button role="menuitem" data-act="logout">Đăng xuất</button></div>';
+      '<button role="menuitem" data-act="tour">🧭 Xem hướng dẫn sử dụng</button><button role="menuitem" data-act="pwopen">Đổi mật khẩu</button><button role="menuitem" data-act="logout">Đăng xuất</button></div>';
   }
   function todayWork(V) { var d = new Date(); d.setHours(0, 0, 0, 0); return V.feed.filter(function (m) { return m.t >= d.getTime(); }).length; }
   function countdown() {
@@ -1251,7 +1251,8 @@
       return act('extras', function () { return call('settings', { roster: ro2, _by: H.acc(actor(V)) }); }, 'Đã lưu quyền bổ sung');
     }
     if (k === 'menu') { document.body.classList.toggle('menu'); return; }
-    if (k === 'wl-close') { closeWelcome(); return; }
+    if (k === 'wl-close') { closeWelcome(); maybeTour(); return; }
+    if (k === 'tour') { UI.umenu = false; startTour(false); return; }
     if (k === 'wl-go') { closeWelcome(); setView(a.getAttribute('data-v')); if (a.getAttribute('data-auto')) setTimeout(function () { var b = document.querySelector('[data-act="autoplay"]'); if (b) b.click(); }, 400); return; }
     if (k === 'scrim') { document.body.classList.remove('menu'); return; }
     if (k === 'synth') return act('synth', function () { return call('data/synth', { n: +$('#synthN').value }); }, 'Đã sinh dữ liệu giả lập');
@@ -1434,8 +1435,295 @@
     await E.sync();
   }
 
+  /* ---------- Hướng dẫn nhanh theo vai trò (tour spotlight) ----------
+     Tự chạy sau màn Chào mừng ở mỗi lần đăng nhập, trừ khi người dùng tick "Không tự hiện".
+     Mở lại bất kỳ lúc nào: nút "Hướng dẫn" trên thanh trên cùng hoặc menu tài khoản. */
+  var TOUR_PAGES = {
+    'tong-quan': { t: 'Trung tâm điều hành', b: {
+      _: 'Bức tranh toàn đội trong 1 màn: phễu khách, số đơn, credit đã dùng và <b>bước nên làm tiếp</b> do hệ thống gợi ý.',
+      lead: 'Màn hình chính của Chỉ huy: phễu từ khách được chọn tới đơn kích hoạt, credit so với trần, và <b>bước nên làm tiếp</b>. Mở trang này đầu mỗi ca.',
+      ops: 'Xem nhanh phễu và <b>bước nên làm tiếp</b>: khi hệ thống báo cần tạo đợt mới hoặc bổ sung số liên hệ, đó là việc của bạn.' } },
+    'phong-dw': { t: 'Phòng Digital Worker', b: {
+      _: '8 Digital Worker (DW1–DW8) trao đổi trong phòng chat này. Lọc theo từng DW để xem nó vừa làm gì; mọi bước đều có log theo mã khách.' } },
+    'can-nguoi': { t: 'Việc cần người xử lý', b: {
+      _: 'Hộp việc của con người: duyệt nội dung, khách nhạy cảm, AI không chắc chắn, lỗi hệ thống. Số đỏ trên menu là số việc đang chờ.',
+      lead: 'Hộp việc chờ người quyết. Bạn chịu trách nhiệm cuối: xem mỗi ngày, việc nào quá hạn thì giao lại hoặc tự xử lý.',
+      cs: 'Phần lớn việc ở đây là của DVKH: <b>duyệt mẫu tin</b> và xử lý khách nhạy cảm. Số đỏ trên menu là số việc đang chờ bạn.',
+      sale: 'Khi AI không chắc chắn về một khách bạn đang gọi, việc sẽ hiện ở đây. Xem nhanh trước mỗi ca.' } },
+    'kien-truc': { t: 'Kiến trúc và luồng dữ liệu', b: { _: 'Sơ đồ 6 tầng AI Agent với số liệu thật, tự sáng lên ở tầng vừa xử lý. Dùng khi trình bày với BGK.' } },
+    'nguon-du-lieu': { t: 'Nguồn dữ liệu và đấu nối', b: {
+      _: 'Nơi đưa dữ liệu vào Hub: file BTC, Google Sheet, nhập tay, Cus360, API ngoài. Mỗi lượt nạp đều ghi log.',
+      ops: '<b>Việc đầu tiên của bạn:</b> nạp file khách (.xlsx có cột CUS_ID), khai báo Google Sheet online, kiểm tra cột đủ hay thiếu trước khi DW2 chấm điểm.',
+      sale: 'Lead ngoài (hội chợ, Fanpage, Ads…) bạn thu được thì nhập ở đây để vào cùng pipeline và được tính đơn.',
+      tech: 'Lead ngoài bạn thu được khi đi kỹ thuật thì nhập ở đây để vào cùng pipeline.' } },
+    'du-lieu': { t: 'Dữ liệu và phân tích', b: {
+      _: 'DW2 chấm điểm 4 nghiệp vụ cho từng khách. Đặt hạn mức theo sản phẩm rồi bấm <b>Tạo đợt và lấy số liên hệ</b>.',
+      ops: 'Trang làm việc chính của bạn: xem phân bố điểm, đặt hạn mức Wi-Fi 7 / FPT Play / Camera / Giữ chân, rồi <b>Tạo đợt và lấy số liên hệ</b>.' } },
+    'chien-dich': { t: 'Nội dung và chiến dịch', b: {
+      _: 'DW3 soạn 1 mẫu tin cho mỗi phân khúc → DVKH duyệt → DW7 kiểm tuân thủ → DW4 gửi Zalo trong khung 9:00–20:00.',
+      cs: '<b>Trang chính của bạn.</b> Mỗi đợt: đọc mẫu DW3 soạn, sửa nếu cần, bấm Duyệt. Chỉ mẫu đã duyệt mới được gửi. Số đỏ trên menu = mẫu đang chờ duyệt.',
+      lead: 'Theo dõi mẫu chờ duyệt và đợt đã gửi. Bạn có quyền duyệt thay DVKH khi cần.' } },
+    'kho-tri-thuc': { t: 'Kho tri thức', b: {
+      _: 'Thông tin sản phẩm, giá, ưu đãi mà AI được phép dùng. AI không tự thêm giá hay ưu đãi ngoài kho này.',
+      sale: 'Tra nhanh giá, ưu đãi, câu trả lời mẫu khi khách hỏi. Gợi ý của DW5 lúc bạn gọi cũng lấy từ đây.',
+      tech: 'Tra thông số Wi-Fi 7, Camera khi tư vấn. Gợi ý của DW5 lúc bạn gọi cũng lấy từ đây.',
+      cs: 'Bạn cập nhật kho khi có ưu đãi mới: thêm, sửa, tắt mục. Mọi nội dung AI soạn đều dựa vào kho này.' } },
+    'ban-chot': { t: 'Bàn chốt đơn', b: {
+      _: 'Danh sách khách được giao để gọi. Mở khách → xem kịch bản DW5 soạn → bấm Gọi → ghi kết quả, lên đơn.',
+      sale: '<b>Trang chính của bạn.</b> Khách được giao nằm ở đây (số đỏ = chưa ghi kết quả). Mở từng khách → đọc kịch bản DW5 → Gọi → ghi kết quả. Đồng ý thì nhập mã đơn.',
+      tech: '<b>Trang chính của bạn.</b> Khách cần tư vấn kỹ thuật được giao ở đây. Mở khách → kịch bản DW5 → Gọi → ghi kết quả, lên đơn.',
+      cs: 'Khách giữ chân, khôi phục được giao cho bạn gọi nằm ở đây. Ghi kết quả ngay sau mỗi cuộc gọi.' } },
+    pipeline: { t: 'Pipeline toàn trình', b: {
+      _: '8 chặng từ lúc chọn khách tới lắp đặt, kích hoạt. Bấm vào một khách để xem toàn bộ hành trình.',
+      sale: 'Theo dõi khách bạn đã chốt: tới chặng tạo đơn, thanh toán, lắp đặt hay chưa. Bấm vào khách để xem hành trình.' } },
+    credit: { t: 'Credit và ngân sách', b: {
+      _: 'DW7 ước tính chi phí trước mỗi lượt gọi LLM và chặn khi vượt trần. Có công tắc DỪNG khẩn cấp.',
+      lead: 'Bạn đặt trần credit và giữ công tắc <b>DỪNG</b>. Hệ thống cảnh báo ở 80% trần; chip Credit trên thanh trên cùng luôn hiện số đã dùng.' } },
+    'bang-diem': { t: 'Bảng điểm BTC', b: { _: 'Điểm thực chiến tính đúng công thức BTC. Nhập số các đội khác để thử chiến lược.' } },
+    'tuan-thu': { t: 'Tuân thủ và minh chứng', b: {
+      _: 'Mỗi lỗi tuân thủ bị trừ 1 điểm. Trang này cho thấy những gì đã bị chặn trước khi gửi và log minh chứng theo mã khách.' } },
+    'hieu-qua': { t: 'Hiệu quả và nhân rộng', b: { _: 'Số liệu trước và sau, điều kiện nhân rộng sang chi nhánh khác. Dùng khi trả lời BGK.' } },
+    'to-chuc': { t: 'Sơ đồ tổ chức', b: { _: 'Ai phụ trách phòng nào, đi kèm Digital Worker nào. Khi cần hỏi ai, xem ở đây.' } },
+    'quan-tri': { t: 'Quản trị hệ thống', b: {
+      _: 'Phân quyền theo vai trò, bật/tạm dừng từng DW, nhật ký thao tác.',
+      lead: 'Quản lý tài khoản, đặt lại mật khẩu, ma trận phân quyền, bật/tắt từng DW. Menu của mỗi người tự ẩn trang họ không có quyền.' } },
+    'cai-dat': { t: 'Cài đặt vận hành', b: {
+      _: 'Kết nối LLM và API BTC (thật / giả lập), email SOP, page Zalo, Fanpage, trần credit.' } }
+  };
+  /* Lời dẫn đọc thành tiếng (văn nói, không viết tắt) và vùng giao diện chính cần khoanh sáng cho từng trang */
+  function tq(s) { return document.querySelector('#main ' + s); }
+  function tqHead() { var h = tq('.page-h'), n = h && h.nextElementSibling; while (n && (n.tagName === 'P' || n.classList.contains('sp'))) n = n.nextElementSibling; return [h, n]; }
+  function tqCard(s) { var e = tq(s); return e && e.closest('.card'); }
+  var TOUR_FOCUS = {
+    'tong-quan': function () { return [tq('.aihero')]; },
+    'phong-dw': function () { return [tq('section.space')]; },
+    'can-nguoi': function () { return [tq('.page-h'), tq('.grid.g4')]; },
+    'kien-truc': function () { return [tq('.ig-wrap') || tq('section.space') || tq('svg')]; },
+    'nguon-du-lieu': function () { return [tqCard('.sf') || tq('.sf')]; },
+    'du-lieu': function () { return [tqCard('[data-act="wave"]') || tq('.grid.g4')]; },
+    'chien-dich': tqHead,
+    'kho-tri-thuc': function () { return [tq('.page-h'), tq('.grid.g4')]; },
+    'ban-chot': tqHead,
+    pipeline: tqHead,
+    credit: function () { return [tq('.page-h'), tq('.grid.g4')]; },
+    'bang-diem': function () { return [tq('.card')]; },
+    'tuan-thu': function () { return [tq('section.space')]; },
+    'quan-tri': function () { return [tq('.page-h')]; },
+    'cai-dat': function () { return [tq('.card')]; }
+  };
+  var TOUR_SAY = {
+    'tong-quan': { _: 'Đây là trung tâm điều hành. Chỉ một màn hình là thấy cả đội: bao nhiêu khách đã chọn, bao nhiêu đơn đã chốt, credit đã dùng tới đâu. Ô bước nên làm tiếp sẽ gợi ý việc cần làm ngay.',
+      lead: 'Đây là trung tâm điều hành. Chỉ một màn hình là thấy cả đội: khách đã chọn, đơn đã chốt, credit đã dùng tới đâu. Đầu mỗi ca, bạn mở trang này trước tiên.',
+      ops: 'Đây là trung tâm điều hành, nơi thấy cả đội trong một màn hình. Khi hệ thống báo cần tạo đợt mới hay bổ sung số liên hệ, đó chính là việc của bạn.' },
+    'phong-dw': { _: 'Đây là phòng của tám Digital Worker. Mỗi bạn một việc: làm sạch dữ liệu, chấm điểm, soạn tin, gửi Zalo, tư vấn, giao khách, kiểm soát và báo cáo. Các bạn ấy trao đổi với nhau ngay trong phòng này, và mọi bước đều được ghi lại.' },
+    'can-nguoi': { _: 'Đây là hộp việc dành cho con người. AI tự chạy gần như toàn bộ, chỉ những việc cần người quyết, như duyệt nội dung hay khách nhạy cảm, mới chuyển về đây.',
+      lead: 'Đây là hộp việc dành cho con người. AI tự chạy gần như toàn bộ, chỉ việc cần người quyết mới chuyển về đây. Bạn là người chịu trách nhiệm cuối, nên hãy ghé đây mỗi ngày.',
+      cs: 'Đây là hộp việc dành cho con người. Phần lớn việc ở đây là của bạn: duyệt mẫu tin và xử lý khách nhạy cảm. Con số màu đỏ trên menu là số việc đang chờ bạn.',
+      sale: 'Đây là hộp việc dành cho con người. Khi AI chưa chắc chắn về một khách bạn đang gọi, việc đó sẽ hiện ở đây. Bạn xem qua trước mỗi ca nhé.' },
+    'kien-truc': { _: 'Đây là sơ đồ kiến trúc sáu tầng, chạy bằng số liệu thật. Tầng nào vừa xử lý sẽ sáng lên. Trang này rất hợp để trình bày với Ban giám khảo.' },
+    'nguon-du-lieu': { _: 'Đây là cửa vào của dữ liệu. File của Ban tổ chức, Google Sheet, Cus360 hay nhập tay, tất cả đều đi qua đây và được ghi lại từng lượt.',
+      ops: 'Đây là cửa vào của dữ liệu, và cũng là nơi bạn bắt đầu mỗi ngày. Nạp file khách, khai báo Google Sheet, rồi kiểm tra dữ liệu đã đủ cột chưa trước khi chấm điểm.',
+      sale: 'Đây là cửa vào của dữ liệu. Lead bạn tự tìm được, từ hội chợ, Fanpage hay quảng cáo, thì nhập ở đây để vào chung hành trình và được tính đơn.',
+      tech: 'Đây là cửa vào của dữ liệu. Lead bạn gặp được khi đi kỹ thuật thì nhập ở đây để vào chung hành trình và được tính đơn.' },
+    'du-lieu': { _: 'Đây là phòng phân tích. AI chấm điểm từng khách theo bốn nghiệp vụ. Bạn đặt hạn mức cho từng sản phẩm, rồi bấm Tạo đợt để lấy danh sách khách và số liên hệ.',
+      ops: 'Đây là bàn làm việc chính của bạn. Xem phân bố điểm, đặt hạn mức cho Wi-Fi 7, FPT Play, Camera và Giữ chân, rồi bấm Tạo đợt và lấy số liên hệ.' },
+    'chien-dich': { _: 'Đây là xưởng nội dung. AI soạn một mẫu tin cho mỗi nhóm khách, dịch vụ khách hàng duyệt, hệ thống kiểm tra tuân thủ, rồi mới gửi Zalo trong khung chín giờ sáng đến tám giờ tối.',
+      cs: 'Đây là bàn làm việc chính của bạn. Mỗi đợt, bạn đọc mẫu tin AI soạn, sửa nếu cần, rồi bấm Duyệt. Chỉ mẫu đã duyệt mới được gửi tới khách.',
+      lead: 'Đây là xưởng nội dung. Bạn theo dõi mẫu tin chờ duyệt và các đợt đã gửi. Khi cần, bạn có thể duyệt thay dịch vụ khách hàng.' },
+    'kho-tri-thuc': { _: 'Đây là thư viện của đội. Giá, ưu đãi và thông tin sản phẩm mà AI được phép dùng đều nằm ở đây. AI không bao giờ tự thêm giá hay khuyến mãi.',
+      sale: 'Đây là thư viện của đội. Khi khách hỏi giá hay ưu đãi, bạn tra nhanh ở đây. Gợi ý AI đưa ra lúc bạn gọi cũng lấy từ chính thư viện này.',
+      tech: 'Đây là thư viện của đội. Khi cần thông số Wi-Fi 7 hay Camera để tư vấn, bạn tra ở đây. Gợi ý AI đưa ra lúc bạn gọi cũng lấy từ thư viện này.',
+      cs: 'Đây là thư viện của đội, và bạn là người giữ nó. Có ưu đãi mới thì thêm vào, hết hạn thì tắt đi. Mọi nội dung AI soạn đều dựa vào đây.' },
+    'ban-chot': { _: 'Đây là bàn chốt đơn. Khách được giao để gọi nằm ở đây. Bạn mở khách, đọc kịch bản AI soạn sẵn, bấm Gọi, rồi ghi lại kết quả.',
+      sale: 'Đây là bàn làm việc chính của bạn. Khách được giao cho bạn nằm ở đây, con số đỏ là những khách chưa ghi kết quả. Mở từng khách, đọc kịch bản AI soạn sẵn, bấm Gọi, rồi ghi kết quả. Khách đồng ý thì bạn nhập mã đơn.',
+      tech: 'Đây là bàn làm việc chính của bạn. Khách cần tư vấn kỹ thuật được giao ở đây. Mở khách, đọc kịch bản, bấm Gọi, rồi ghi kết quả và lên đơn.',
+      cs: 'Đây là bàn chốt đơn. Khách cần giữ chân hoặc khôi phục được giao cho bạn nằm ở đây. Gọi xong là ghi kết quả ngay nhé.' },
+    pipeline: { _: 'Đây là hành trình của khách, tám chặng, từ lúc được chọn cho tới khi lắp đặt và kích hoạt. Bấm vào một khách để xem toàn bộ chặng đường.',
+      sale: 'Đây là hành trình của khách. Bạn theo dõi những khách mình đã chốt: đã tạo đơn chưa, thanh toán chưa, lắp đặt chưa. Bấm vào khách để xem cả chặng đường.' },
+    credit: { _: 'Đây là phòng ngân sách. Trước mỗi lượt gọi AI, hệ thống ước tính chi phí và tự chặn khi chạm trần. Có cả công tắc dừng khẩn cấp.',
+      lead: 'Đây là phòng ngân sách, do bạn nắm. Bạn đặt trần credit và giữ công tắc dừng khẩn cấp. Khi dùng tới tám mươi phần trăm, hệ thống sẽ cảnh báo.' },
+    'bang-diem': { _: 'Đây là bảng điểm, tính đúng công thức của Ban tổ chức. Bạn có thể nhập số của các đội khác để thử chiến lược.' },
+    'tuan-thu': { _: 'Đây là phòng tuân thủ. Mỗi lỗi bị trừ một điểm, nên hệ thống chặn từ trước khi gửi. Mọi bước đều có minh chứng theo mã khách.' },
+    'hieu-qua': { _: 'Đây là số liệu trước và sau, cùng điều kiện để nhân rộng sang chi nhánh khác.' },
+    'to-chuc': { _: 'Đây là sơ đồ tổ chức: ai phụ trách phòng nào, đi cùng Digital Worker nào.' },
+    'quan-tri': { _: 'Đây là phòng quản trị: phân quyền, bật tắt từng Digital Worker, và nhật ký thao tác.',
+      lead: 'Đây là phòng quản trị, nơi bạn có toàn quyền. Bạn quản lý tài khoản, đặt lại mật khẩu, phân quyền, và bật tắt từng Digital Worker.' },
+    'cai-dat': { _: 'Đây là phòng kỹ thuật: kết nối AI và hệ thống của Ban tổ chức, kênh Zalo, Fanpage và trần credit.' }
+  };
+  var TOUR_ORDER = {
+    lead: ['tong-quan', 'can-nguoi', 'phong-dw', 'nguon-du-lieu', 'du-lieu', 'chien-dich', 'ban-chot', 'pipeline', 'credit', 'bang-diem', 'quan-tri', 'cai-dat'],
+    ops: ['tong-quan', 'nguon-du-lieu', 'du-lieu', 'phong-dw', 'can-nguoi', 'pipeline'],
+    cs: ['chien-dich', 'can-nguoi', 'kho-tri-thuc', 'ban-chot', 'tuan-thu'],
+    sale: ['ban-chot', 'kho-tri-thuc', 'pipeline', 'nguon-du-lieu', 'can-nguoi'],
+    tech: ['ban-chot', 'kho-tri-thuc', 'pipeline', 'nguon-du-lieu', 'can-nguoi']
+  };
+  var TR = { on: false, i: 0, steps: [], timer: null, back: null };
+  function tourOffKey() { return 'tlh4_tour_off_' + (UI.me ? UI.me.id : ''); }
+  function myPerms(V) { return (V.perms || []).filter(function (p) { return can(V, p[0]); }); }
+  function tourSteps(V) {
+    var u = actor(V), role = u.role, first = String(u.name || '').trim().split(/\s+/).pop();
+    var order = (TOUR_ORDER[role] || TOUR_ORDER.sale).slice();
+    /* quyền bổ sung (vd. Sale kiêm cấu hình) mở thêm trang: thêm vào cuối */
+    if ((u.extra || []).length) ['nguon-du-lieu', 'du-lieu', 'chien-dich', 'credit', 'quan-tri', 'cai-dat'].forEach(function (k) { if (order.indexOf(k) < 0 && VIEWPERM[k].some(function (x) { return u.extra.indexOf(x) > -1; })) order.push(k); });
+    var pages = order.filter(function (k) { return TITLE[k] && canView(V, k); });
+    var perms = myPerms(V);
+    var rn = esc(V.roleName[role] || role);
+    var S = [{ center: true, title: 'Chào mừng ' + first + ' 👋', html:
+      '<p>Chào mừng bạn đến với <b>Thăng Long Hub</b>, văn phòng số của đội Hà Nội. Ở đây có 8 người và 8 Digital Worker cùng làm việc.</p>' +
+      '<p>Bạn vào văn phòng với vai trò <b>' + rn + '</b>. Giờ mình sẽ dẫn bạn đi dạo một vòng qua <b>' + pages.length + ' phòng</b> bạn sẽ làm việc, khoảng 2 phút.</p>' +
+      '<p class="tr-lbl">Bạn được phép</p><div class="tr-perms">' + (perms.length ? perms.map(function (p) { return chip(p[1], 'ok'); }).join(' ') : chip('Chỉ xem', 'gray')) + '</div>',
+      say: 'Chào mừng ' + first + ' đến với Thăng Long Hub, văn phòng số của đội Hà Nội. Ở đây có 8 người và 8 Digital Worker cùng làm việc. Bạn vào văn phòng với vai trò ' + (V.roleName[role] || role) + '. Giờ mình sẽ dẫn bạn đi dạo một vòng qua ' + pages.length + ' phòng bạn sẽ làm việc. Mình đi nhé!' }];
+    var GO = ['Đầu tiên, mời bạn ghé ', 'Đi tiếp sang ', 'Rẽ sang bên này là ', 'Ngay cạnh đó là ', 'Đi thêm vài bước, ta tới ', 'Tiếp theo là ', 'Bước sang ', 'Bên kia hành lang là ', 'Ghé qua ', 'Rồi tới '];
+    pages.forEach(function (k, i) {
+      var P = TOUR_PAGES[k] || { t: TITLE[k], b: { _: '' } };
+      var lead = i === 0 ? GO[0] : i === pages.length - 1 && i > 1 ? 'Cuối hành lang là ' : GO[1 + (i - 1) % (GO.length - 1)];
+      var SY = TOUR_SAY[k] || {};
+      S.push({ view: k, focus: TOUR_FOCUS[k] || tqHead, sel: '[data-go="' + k + '"]', title: P.t, html: '<p class="tr-go">' + lead + '<b>' + esc(P.t) + '</b>.</p><p>' + (P.b[role] || P.b._) + '</p>', say: lead + P.t + '. ' + (SY[role] || SY._ || '') });
+    });
+    S.push({ sel: '#top .whoami', title: 'Tài khoản của bạn', say: 'Nhìn lên góc trên bên phải, đây là tài khoản của bạn. Bạn đổi mật khẩu, đăng xuất, hoặc mở lại phần hướng dẫn này ở đây.', html: '<p class="tr-go">Nhìn lên góc trên bên phải, đây là <b>tài khoản của bạn</b>.</p><p>Đổi mật khẩu, đăng xuất, và <b>mở lại hướng dẫn này</b> ở đây. Lần đầu đăng nhập nên đổi mật khẩu mặc định.</p>' });
+    S.push({ sel: '#cd', title: 'Đồng hồ chốt kết quả', say: 'Còn chiếc đồng hồ này đếm ngược tới lúc Ban tổ chức chốt kết quả. Bên cạnh là số credit đội đã dùng.', html: '<p class="tr-go">Còn chiếc <b>đồng hồ</b> này</p><p>đếm thời gian tới lúc BTC chốt kết quả. Chip <b>Credit</b> bên cạnh cho biết đội đã dùng bao nhiêu so với trần.</p>' });
+    var home = homeView(V);
+    S.push({ center: true, last: true, title: 'Hết vòng tham quan!', html: '<p>Đó là văn phòng số của đội Hà Nội: <b>AI làm việc lặp lại, con người làm việc cần quyết định.</b></p><p>Bạn bắt đầu từ <b>' + esc(TITLE[home]) + '</b>. Muốn đi lại một vòng, bấm <b>🧭 Hướng dẫn</b> trên thanh trên cùng.</p>',
+      say: 'Vậy là hết vòng tham quan. Đó là văn phòng số của đội Hà Nội: AI làm việc lặp lại, con người làm việc cần quyết định. Bạn bắt đầu từ ' + TITLE[home] + '. Chúc bạn một ca làm việc hiệu quả!' });
+    return S;
+  }
+  /* lời dẫn đọc thành tiếng (Web Speech API, giọng tiếng Việt của máy) + tự chuyển bước */
+  var TV = { on: lsGet('tlh4_tour_voice') !== '0', auto: true, voice: null, voices: [], tok: 0, t: null };
+  function trNatural(v) { return /natural|online|neural|hoaimy|namminh/i.test(v.name); }
+  function trPickVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    var vi = speechSynthesis.getVoices().filter(function (v) { return /^vi/i.test(v.lang); });
+    vi.sort(function (a, b) { var g = function (v) { return trNatural(v) ? (/hoaimy/i.test(v.name) ? 0 : 1) : /linh/i.test(v.name) ? 2 : 3; }; return g(a) - g(b); });
+    TV.voices = vi; var want = lsGet('tlh4_tour_vname');
+    return vi.filter(function (v) { return v.name === want; })[0] || vi[0] || null;
+  }
+  if ('speechSynthesis' in window) { TV.voice = trPickVoice(); speechSynthesis.onvoiceschanged = function () { TV.voice = trPickVoice(); if (TR.on) trCtl(); }; }
+  function trText(s) {
+    return String(s.say || s.html.replace(/<p class="tr-lbl">[\s\S]*$/, '')).replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/→/g, ', rồi ').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').replace(/\s+/g, ' ').replace(/\s+([.,:;!?)…])/g, '$1').trim();
+  }
+  function trHush() { TV.tok++; clearTimeout(TV.t); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+  function trAutoNext(tok) { if (!TR.on || tok !== TV.tok || !TV.auto) return; if (TR.steps[TR.i].last) { TV.auto = false; trCtl(); return; } tourGo(1); }
+  function trSay() {
+    trHush(); var tok = TV.tok, txt = trText(TR.steps[TR.i]);
+    if (TV.on && TV.voice) {
+      /* đọc từng câu, nghỉ ngắn giữa các câu cho tự nhiên (giọng máy đọc liền một mạch nghe rất "nhựa") */
+      var parts = txt.split(/(?<=[.!?:])\s+/).filter(Boolean), nat = trNatural(TV.voice), k = 0;
+      var next = function () {
+        if (tok !== TV.tok) return;
+        if (k >= parts.length) { if (TV.auto) TV.t = setTimeout(function () { trAutoNext(tok); }, 900); return; }
+        var u = new SpeechSynthesisUtterance(parts[k++]); u.voice = TV.voice; u.lang = TV.voice.lang; u.rate = nat ? 1 : 0.92; u.pitch = 1;
+        u.onend = function () { if (tok === TV.tok) TV.t = setTimeout(next, /[:]$/.test(parts[k - 1]) ? 180 : 320); };
+        u.onerror = u.onend; speechSynthesis.speak(u);
+      };
+      setTimeout(next, 120);
+    } else if (TV.auto) TV.t = setTimeout(function () { trAutoNext(tok); }, Math.max(5000, txt.length * 55));
+  }
+  function trCtl() {
+    var c = document.querySelector('.tr-ctl'); if (!c) return;
+    var has = !!TV.voice;
+    var sel = TV.voices.length > 1 ? '<select class="tr-vsel" data-trv="1" aria-label="Chọn giọng đọc" title="Chọn giọng đọc">' + TV.voices.map(function (v) { return '<option value="' + esc(v.name) + '"' + (TV.voice && v.name === TV.voice.name ? ' selected' : '') + '>' + esc(v.name.replace(/^Microsoft\s+|\s*\(.*$|\s*-\s*Vietnamese.*$/gi, '') + (trNatural(v) ? ' ✦' : '')) + '</option>'; }).join('') + '</select>' : '';
+    c.innerHTML = sel + '<button class="tr-ic" data-tr="voice" aria-pressed="' + (TV.on && has) + '"' + (has ? '' : ' disabled') + ' title="' + (has ? (TV.on ? 'Tắt tiếng lời dẫn' : 'Bật tiếng lời dẫn') : 'Máy chưa có giọng đọc tiếng Việt (mở bằng Microsoft Edge)') + '">' + (TV.on && has ? '🔊' : '🔇') + '</button>' +
+      '<button class="tr-ic" data-tr="auto" aria-pressed="' + TV.auto + '" title="' + (TV.auto ? 'Tạm dừng tự dẫn' : 'Tự dẫn tiếp') + '">' + (TV.auto ? '⏸' : '▶') + '</button>';
+    var tip = document.querySelector('.tr-tip');
+    if (tip) { var show = TR.i === 0 && (!has || !trNatural(TV.voice)); tip.hidden = !show; tip.innerHTML = show ? (has ? 'Giọng đọc nghe còn "máy"? Mở app bằng <b>Microsoft Edge</b> để có giọng tự nhiên HoaiMy, NamMinh.' : 'Máy chưa có giọng đọc tiếng Việt. Mở app bằng <b>Microsoft Edge</b> để nghe lời dẫn.') : ''; }
+  }
+  document.addEventListener('change', function (e) {
+    if (!e.target.getAttribute || !e.target.getAttribute('data-trv')) return;
+    var v = TV.voices.filter(function (x) { return x.name === e.target.value; })[0]; if (!v) return;
+    TV.voice = v; TV.on = true; lsSet('tlh4_tour_vname', v.name); lsSet('tlh4_tour_voice', '1'); trCtl(); trSay();
+  });
+  function tourVisible(el) { if (!el) return null; var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right <= 0 || r.left >= innerWidth) return null; return r; }
+  function tourTarget(s) {
+    if (s.focus) {
+      if (s.view && ($('#top h1') || {}).textContent !== TITLE[s.view]) return { wait: true };
+      var els = (s.focus() || []).filter(function (e) { return e && tourVisible(e) !== null || (e && e.getBoundingClientRect().height > 2); });
+      if (els.length) {
+        var R = els.map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width > 2 && r.height > 2; });
+        if (R.length) {
+          var u = { left: Math.min.apply(null, R.map(function (r) { return r.left; })), top: Math.min.apply(null, R.map(function (r) { return r.top; })), right: Math.max.apply(null, R.map(function (r) { return r.right; })), bottom: Math.max.apply(null, R.map(function (r) { return r.bottom; })) };
+          u.width = u.right - u.left; u.height = u.bottom - u.top; return { el: els[0], r: u, main: true };
+        }
+      }
+    }
+    if (!s.sel) return null;
+    var c = document.querySelectorAll('#rail ' + s.sel + ', #tabbar ' + s.sel + ', ' + s.sel);
+    for (var i = 0; i < c.length; i++) { var r = tourVisible(c[i]); if (r) return { el: c[i], r: r }; }
+    return null;
+  }
+  function startTour(auto) {
+    var V = UI.V; if (!V || TR.on) return;
+    closeWelcome(); UI.umenu = false; document.body.classList.remove('menu');
+    TR.steps = tourSteps(V); TR.scrolled = false; TR.i = 0; TR.on = true; TV.auto = true; TR.back = UI.view; TR.auto = !!auto;
+    var w = document.createElement('div'); w.className = 'tour'; w.id = 'tour';
+    w.innerHTML = '<div class="tr-ov"></div><div class="tr-hole" aria-hidden="true"></div><div class="tr-card" role="dialog" aria-modal="true" aria-labelledby="trT" tabindex="-1"></div>';
+    document.body.appendChild(w); document.body.classList.add('tour-open');
+    tourShow();
+    TR.timer = setInterval(tourPlace, 400);
+  }
+  function endTour(goHome) {
+    if (!TR.on) return; TR.on = false; clearInterval(TR.timer); trHush();
+    var off = document.getElementById('trOff'); if (off) lsSet(tourOffKey(), off.checked ? '1' : '');
+    var w = document.getElementById('tour'); if (w) w.remove(); document.body.classList.remove('tour-open');
+    if (UI.V) setView(goHome ? homeView(UI.V) : (TR.back || homeView(UI.V)));
+  }
+  function tourShow() {
+    var s = TR.steps[TR.i], n = TR.steps.length, card = document.querySelector('.tr-card'); if (!card) return;
+    if (s.view && UI.view !== s.view) setView(s.view);
+    var dots = TR.steps.map(function (x, i) { return '<i class="' + (i === TR.i ? 'on' : i < TR.i ? 'done' : '') + '"></i>'; }).join('');
+    card.innerHTML = '<div class="tr-top"><div class="tr-k">🧭 Dạo quanh văn phòng số · ' + (TR.i + 1) + '/' + n + '</div><span class="tr-ctl"></span></div><h3 id="trT">' + esc(s.title) + '</h3>' + s.html +
+      '<p class="tr-miss small muted" hidden></p><p class="tr-tip small" hidden></p>' +
+      '<div class="tr-dots" aria-hidden="true">' + dots + '</div>' +
+      '<div class="tr-foot">' + (TR.i === 0 || s.last ? '<label class="tr-off small"><input type="checkbox" id="trOff"' + (lsGet(tourOffKey()) ? ' checked' : '') + '> Không tự hiện khi đăng nhập</label>' : '<button class="btn sm" data-tr="skip">Bỏ qua</button>') +
+      '<span class="sp"></span>' + (TR.i > 0 ? '<button class="btn sm" data-tr="prev">← Trước</button>' : '') +
+      (s.last ? '<button class="btn sm pri" data-tr="done">Bắt đầu làm việc</button>' : '<button class="btn sm pri" data-tr="next">' + (TR.i === 0 ? 'Bắt đầu →' : 'Tiếp →') + '</button>') + '</div>';
+    trCtl(); tourPlace(); trSay();
+    var nb = card.querySelector('[data-tr="next"],[data-tr="done"]'); (nb || card).focus({ preventScroll: true });
+  }
+  function tourPlace() {
+    if (!TR.on) return;
+    var s = TR.steps[TR.i], hole = document.querySelector('.tr-hole'), card = document.querySelector('.tr-card'); if (!hole || !card) return;
+    var t = s.center ? null : tourTarget(s), miss = card.querySelector('.tr-miss');
+    if (t && t.wait) return;
+    if (t && t.main && !TR.scrolled) { TR.scrolled = true; var top0 = Math.max(76, ($('#top') ? $('#top').getBoundingClientRect().bottom : 0) + 12); if (Math.abs(t.r.top - top0) > 8) { window.scrollTo(0, Math.max(0, window.scrollY + t.r.top - top0)); t = tourTarget(s); if (!t || t.wait) return; } }
+    if (t && t.el.closest('#rail')) { var nav = t.el.closest('.rail'); if (nav && (t.r.top < 60 || t.r.bottom > innerHeight - 20)) { t.el.scrollIntoView({ block: 'center' }); t.r = t.el.getBoundingClientRect(); } }
+    if (miss) { var hidden = !s.center && !t && s.view && !s.focus; miss.hidden = !hidden; if (hidden) miss.innerHTML = 'Trên điện thoại: bấm nút <b>☰</b> góc trái để mở menu, trang này nằm trong đó.'; }
+    var cw = Math.min(380, innerWidth - 24), ch = card.offsetHeight, x, y;
+    if (!t) { hole.style.cssText = 'left:50%;top:50%;width:0;height:0'; x = (innerWidth - cw) / 2; y = Math.max(12, (innerHeight - ch) / 2); }
+    else {
+      var r = { left: t.r.left, top: t.r.top, right: t.r.right, bottom: t.r.bottom, width: t.r.width, height: t.r.height }, p = 6;
+      if (t.main) { var maxB = innerHeight - ch - 34; if (r.bottom > maxB && maxB - r.top > 90) { r.bottom = maxB; r.height = r.bottom - r.top; } r.top = Math.max(r.top, 4); r.height = r.bottom - r.top; }
+      hole.style.cssText = 'left:' + (r.left - p) + 'px;top:' + (r.top - p) + 'px;width:' + (r.width + p * 2) + 'px;height:' + (r.height + p * 2) + 'px';
+      if (t.main) { x = Math.min(r.left + 16, innerWidth - cw - 12); y = innerHeight - r.bottom > ch + 20 ? r.bottom + 14 : innerHeight - ch - 14; }
+      else if (innerWidth - r.right > cw + 28) { x = r.right + 18; y = r.top + r.height / 2 - ch / 2; }
+      else if (r.left > cw + 28) { x = r.left - cw - 18; y = r.top + r.height / 2 - ch / 2; }
+      else { x = r.left + r.width / 2 - cw / 2; y = innerHeight - r.bottom > ch + 24 ? r.bottom + 14 : r.top - ch - 14; }
+    }
+    x = Math.max(12, Math.min(x, innerWidth - cw - 12)); y = Math.max(12, Math.min(y, innerHeight - ch - 12));
+    card.style.cssText = 'width:' + cw + 'px;left:' + x + 'px;top:' + y + 'px';
+  }
+  function tourGo(d) { var j = TR.i + d; if (j < 0 || j >= TR.steps.length) return; TR.i = j; TR.scrolled = false; tourShow(); }
+  document.addEventListener('click', function (e) {
+    if (!TR.on) return;
+    var b = e.target.closest('[data-tr]'); if (!b) return; e.stopPropagation();
+    var k = b.getAttribute('data-tr');
+    if (k === 'voice') { TV.on = !TV.on; lsSet('tlh4_tour_voice', TV.on ? '1' : '0'); trCtl(); if (TV.on) trSay(); else { trHush(); if (TV.auto) trSay(); } return; }
+    if (k === 'auto') { TV.auto = !TV.auto; trCtl(); if (TV.auto) trSay(); else clearTimeout(TV.t); return; }
+    if (k === 'next') tourGo(1); else if (k === 'prev') tourGo(-1); else if (k === 'skip') endTour(false); else if (k === 'done') endTour(true);
+  }, true);
+  document.addEventListener('change', function (e) { if (e.target.id === 'trOff') lsSet(tourOffKey(), e.target.checked ? '1' : ''); });
+  document.addEventListener('keydown', function (e) {
+    if (!TR.on) return;
+    if (e.key === 'Escape') { e.preventDefault(); endTour(false); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); if (TR.steps[TR.i].last) endTour(true); else tourGo(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); tourGo(-1); }
+    else if (e.key === 'Tab') { var f = Array.prototype.slice.call(document.querySelectorAll('.tr-card button,.tr-card input')); if (!f.length) return; var i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+  });
+  window.addEventListener('resize', function () { if (TR.on) tourPlace(); });
+  function maybeTour() { if (UI.me && !lsGet(tourOffKey())) setTimeout(function () { startTour(true); }, 250); }
+
   /* ---------- Đăng nhập ---------- */
   function showLogin(msg) {
+    if (TR.on) { TR.on = false; clearInterval(TR.timer); trHush(); var tw = document.getElementById('tour'); if (tw) tw.remove(); document.body.classList.remove('tour-open'); }
     document.body.classList.remove('wl-open'); var w = document.querySelector('.welcome'); if (w) w.remove();
     $('#appwrap').hidden = true; $('#tabbar').hidden = true; $('#modal').innerHTML = '';
     var L = $('#login'); L.hidden = false;

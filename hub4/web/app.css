@@ -552,3 +552,32 @@ td.note details[open] .clamp3{display:none}
 .qsec{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--ink2);margin:6px 2px 0;padding-top:4px;border-top:1px dashed var(--line)}
 .qsec:first-child{border-top:0;padding-top:0;margin-top:0}
 .qsec .muted{font-weight:500}
+
+/* Hướng dẫn nhanh (tour spotlight) */
+body.tour-open{overflow:hidden}
+.tour{position:fixed;inset:0;z-index:120}
+.tr-ov{position:absolute;inset:0}
+.tr-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(5,14,30,.66),0 0 0 3px var(--orange);transition:left .25s,top .25s,width .25s,height .25s;pointer-events:none}
+.tr-card{position:fixed;background:var(--surface);color:var(--ink);border-radius:16px;padding:18px 18px 14px;box-shadow:0 24px 60px rgba(0,0,0,.35);border:1px solid var(--line);transition:left .25s,top .25s;animation:aiIn .3s both;outline:none}
+.tr-card h3{margin:2px 0 8px;font-size:18px;line-height:1.3}
+.tr-card p{margin:0 0 8px;color:var(--ink2)}
+.tr-k{font-size:12px;font-weight:700;color:var(--orange-text);letter-spacing:.02em}
+.tr-lbl{font-size:12px;font-weight:700;color:var(--muted)!important;text-transform:uppercase;letter-spacing:.04em;margin:10px 0 6px!important}
+.tr-perms{display:flex;flex-wrap:wrap;gap:6px}
+.tr-dots{display:flex;gap:5px;margin:12px 0 10px;flex-wrap:wrap}
+.tr-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.tr-dots i.done{background:var(--orange-line)}
+.tr-dots i.on{background:var(--orange);width:18px;border-radius:4px}
+.tr-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tr-foot .sp{flex:1}
+.tr-off{display:flex;align-items:center;gap:6px;color:var(--muted);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.tr-hole,.tr-card{transition:none}}
+.tr-top{display:flex;align-items:center;gap:8px}
+.tr-top .tr-k{flex:1}
+.tr-ctl{display:flex;gap:4px}
+.tr-ic{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);font-size:14px;line-height:1;display:grid;place-items:center;padding:0}
+.tr-ic[aria-pressed="true"]{border-color:var(--orange-line);background:var(--orange-soft)}
+.tr-ic:disabled{opacity:.5;cursor:not-allowed}
+.tr-go{font-style:italic;color:var(--orange-text)!important;margin-bottom:4px!important}
+.tr-vsel{max-width:132px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);font-size:12px;padding:0 4px}
+.tr-tip{background:var(--info-bg);color:var(--info)!important;border-radius:8px;padding:6px 10px;margin-top:6px!important}
