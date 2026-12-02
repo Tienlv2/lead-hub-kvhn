@@ -163,6 +163,10 @@ b.m{font-size:22px;color:#fff}
 .st-road{display:flex;align-items:center;justify-content:center;gap:0}.st-road div{text-align:center;padding:12px 22px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.04)}.st-road b{display:block;font-size:20px;color:#fff}.st-road span{font-size:14px;color:var(--muted)}
 .st-road i{width:70px;height:3px;background:linear-gradient(90deg,#22D3EE,#F97316)}
 .st-ask div{text-align:center;padding:24px 16px;border-radius:18px;background:linear-gradient(160deg,rgba(124,58,237,.25),rgba(37,99,235,.12));border:1px solid rgba(167,139,250,.4)}.st-ask b{display:block;font-size:40px}.st-ask span{display:block;margin-top:10px;font-size:18px;color:#E2E8F0}
+.st-story{font-size:21px;line-height:1.55;color:#E2E8F0;font-style:italic;background:rgba(255,255,255,.05);border-left:4px solid #F97316;border-radius:12px;padding:16px 22px}.st-story b{color:#FDBA74;font-style:normal}
+.st-proof{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.4);border-radius:14px;padding:12px 14px}.st-proof b{color:#86EFAC;font-size:16px;margin-right:6px}.st-proof span{font-size:15px;color:#fff;background:rgba(255,255,255,.07);border-radius:999px;padding:4px 12px}
+.st-kpi b{font-size:44px}.st-kpi em span{display:inline}
+.st-proof2 div{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:10px 16px;background:rgba(255,255,255,.04)}.st-proof2 b{font-size:28px;color:#86EFAC;white-space:nowrap}.st-proof2 span{font-size:15px;color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -177,11 +181,12 @@ b.m{font-size:22px;color:#fff}
 <section class="s">
   <div class="k"><i>01</i> Nỗi đau <b class="qt">Trả lời câu 1</b></div>
   <h2>Khách đang dùng FPT có nhu cầu, nhưng <span class="hl">không ai kịp nhìn ra</span></h2>
-  <div class="body st-c">
+  <div class="body st-c" style="gap:20px">
+    <div class="st-story">"8 giờ tối, chị khách gọi tổng đài lần thứ ba vì mạng giật lúc con xem bóng đá. Sáng hôm sau chị ký với nhà mạng khác. Trong tệp của phòng giao dịch, chị chỉ là <b>một dòng Excel chưa ai kịp mở</b>."</div>
     <div class="g g3 st-big">
-      <div><b>20.000</b><span>khách hiện hữu mỗi tệp</span></div>
-      <div><b>30 giờ</b><span>chỉ để lọc Excel bằng tay</span></div>
-      <div><b>Hằng ngày</b><span>ở mỗi phòng giao dịch</span></div>
+      <div class="o"><b>2/3</b><span>khách đã sẵn hạ tầng Wi-Fi 7, <br>chưa ai chào nâng cấp</span></div>
+      <div><b>~50 giờ</b><span>công để lọc, soạn, chia, báo cáo <br>một tệp 20.000 khách</span></div>
+      <div><b>400</b><span>ngày công nếu gọi lần lượt, <br>không biết ai cần trước</span></div>
     </div>
     <div class="g g3 st-pain">
       <div>😣 Khách rớt mạng, sắp rời đi: <b>bị bỏ sót</b></div>
@@ -189,7 +194,7 @@ b.m{font-size:22px;color:#fff}
       <div>❓ Mỗi đơn tốn bao nhiêu: <b>không ai biết</b></div>
     </div>
   </div>
-  <div class="foot"><span>Mẫu 60 khách BTC: 40 sẵn hạ tầng Wi-Fi 7, 28 rớt phiên. Định mức thời gian do đội ước tính.</span><span>1/7</span></div>
+  <div class="foot"><span>Mẫu 60 khách BTC: 40 sẵn hạ tầng Wi-Fi 7, 28 rớt phiên. Câu chuyện minh họa. 50 giờ, 400 ngày công (50 cuộc/người/ngày) là ước tính của đội.</span><span>1/7</span></div>
 </section>
 
 <section class="s">
@@ -206,27 +211,29 @@ b.m{font-size:22px;color:#fff}
     <div class="jr8" id="jr8"></div>
     <div class="st-line"><span class="ai">⚙ AI: lọc, chọn khách, soạn tin, giao việc, đối soát</span><span class="hu">👤 Người: duyệt đợt, duyệt tin, gọi chốt, lắp đặt</span></div>
     <p class="st-q">Agent dừng ở khâu <b>giới thiệu</b>. Con người <b>chốt đơn</b> và chịu trách nhiệm.</p>
+    <div class="st-proof"><b>Đã chạy thật trong giờ thi</b><span>13.933 khách AI chọn</span><span>78 lượt gọi Cus360</span><span>9 chiến dịch Zalo</span><span>11 bài Fanpage</span><span>34 số gửi BTC</span><span>43 việc chuyển người xử lý</span></div>
   </div>
   <div class="foot"><span>Xem 15 bước chạy thật: hanh_trinh_4.html</span><span>3/7</span></div>
 </section>
 
 <section class="s">
   <div class="k"><i>04</i> Kết quả <b class="qt">Trả lời câu 3</b></div>
-  <h2>Đo bằng số của <span class="hl">cổng BTC</span>, không đo bằng cảm giác</h2>
-  <div class="body st-c">
+  <h2>Không phải demo: <span class="hl">đã chạy thật</span>, đo bằng cổng BTC và log hệ thống</h2>
+  <div class="body st-c" style="gap:18px">
     <div class="g g4 st-kpi">
-      <div class="o"><span>Credit đã dùng</span><b data-k="credit">–</b><em>bậc 3/3, đủ trần 50 điểm</em></div>
-      <div><span>Lượt AI làm việc</span><b data-k="luot">–</b><em>trong giờ thi</em></div>
-      <div><span>Lead hợp lệ</span><b data-k="lead">–</b><em>BTC xác thực</em></div>
-      <div><span>Đơn chốt</span><b data-k="don">–</b><em>chuyển đổi <span data-k="cr">–</span></em></div>
+      <div class="o"><span>Credit thật trên cổng BTC</span><b data-k="credit">–</b><em>bậc 3/3, mở trần 50 điểm</em></div>
+      <div><span>Lượt AI làm việc</span><b data-k="luot">–</b><em>28 triệu token trong giờ thi</em></div>
+      <div><span>Khách AI chọn, xếp ưu tiên</span><b>13.933</b><em>~2.800 khách cho mỗi người gọi</em></div>
+      <div><span>Giờ công tiết kiệm</span><b>364</b><em>≈ 31 triệu đồng nhân công</em></div>
     </div>
     <div class="st-ba">
-      <div class="r"><span>Người làm</span><i class="hu" style="width:100%"></i><b>~50 giờ công</b></div>
-      <div class="r"><span>Digital Worker</span><i class="ai" style="width:3%"></i><b>vài phút · ≈ $11</b></div>
-      <p>Cùng một đợt 20.000 khách: lọc, soạn tin, kịch bản, chia khách, báo cáo</p>
+      <div class="r"><span>Nhân công</span><i class="hu" style="width:100%"></i><b>≈ 31,0 triệu đồng</b></div>
+      <div class="r"><span>Credit AI</span><i class="ai" style="width:1%"></i><b>$10,50 ≈ 0,27 triệu</b></div>
+      <p>Cùng khối lượng việc đội đã chạy: <b style="color:#FDBA74;font-size:18px">rẻ hơn hơn 100 lần</b></p>
     </div>
+    <div class="g g3 st-proof2"><div><b>7</b><span>lần DW7 chặn trước khi gửi khách</span></div><div><b>5.000</b><span>dòng log minh chứng theo mã khách</span></div><div><b><span data-k="lead">–</span> · <span data-k="don">–</span></b><span>lead hợp lệ · đơn chốt (chốt 10:00)</span></div></div>
   </div>
-  <div class="foot"><span>Mỗi bước có 1 dòng log theo mã khách, tải được cho BTC</span><span>4/7</span></div>
+  <div class="foot"><span>Credit, lượt, token: cổng BTC. Khách chọn, chặn, log: Hub v4 đến 04:30 03/12. Giờ công theo định mức Hub (90 phút/1.000 dòng, 6 phút/tin, 85.000 đ/giờ); ≈ 26.000 đ/USD.</span><span>4/7</span></div>
 </section>
 
 <section class="s">
@@ -238,16 +245,16 @@ b.m{font-size:22px;color:#fff}
 
 <section class="s">
   <div class="k"><i>06</i> Nhân rộng <b class="qt">Trả lời câu 5</b></div>
-  <h2>Đáng đầu tư: <span class="hl">rẻ hơn ~15 lần</span>, chạy được sau 2 ngày</h2>
+  <h2>Đáng đầu tư: <span class="hl">0,27 triệu tiền AI</span> làm phần việc 31 triệu</h2>
   <div class="body st-c">
     <div class="g g3 st-big">
-      <div><b>~1,1 tr</b><span>chi phí AI / chi nhánh / tháng</span></div>
-      <div class="o"><b>×15</b><span>giá trị giờ công so với chi phí</span></div>
-      <div><b>2 ngày</b><span>để chi nhánh mới tự vận hành</span></div>
+      <div><b>~2,5 tr</b><span>tiền AI nếu 9 chi nhánh KVHN <br>cùng chạy 1 đợt như chung kết</span></div>
+      <div class="o"><b>~280 tr</b><span>giờ công tương đương <br>được giải phóng</span></div>
+      <div><b>2 ngày</b><span>để chi nhánh mới tự vận hành, <br>không viết lại code</span></div>
     </div>
     <div class="st-road"><div><b>Chung kết</b><span>Hà Nội · tệp BTC</span></div><i></i><div><b>Tháng 1</b><span>9 chi nhánh KVHN</span></div><i></i><div><b>Quý 1</b><span>7 vùng toàn quốc</span></div></div>
   </div>
-  <div class="foot"><span>Ước tính: $11/đợt × 4 đợt/tháng; 50 giờ công/đợt × 85.000 đ. Chấm điểm khách không tốn credit.</span><span>6/7</span></div>
+  <div class="foot"><span>Nhân 9 lần số đo chung kết ($10,50 và 364 giờ công/chi nhánh). Chấm điểm khách không tốn credit nên tệp lớn không làm tăng chi phí AI.</span><span>6/7</span></div>
 </section>
 
 <section class="s">
