@@ -175,6 +175,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   .ex{flex-direction:column}.hubl{padding:10px 14px;justify-content:center}
   .stage{padding:10px}
 }
+/* màn hình thấp: cuộn được phần giới thiệu, nút Bắt đầu luôn bấm được */
+.intro:not([hidden]){display:flex;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.intro .in{margin:auto}
+@media (max-height:760px){.intro .in{padding:8px 0 20px}}
 </style>
 </head>
 <body>
