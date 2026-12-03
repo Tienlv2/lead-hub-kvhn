@@ -370,8 +370,10 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
 #login{min-height:100vh;background:var(--space);color:#E7EDF6}
 .lg{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,460px);align-items:stretch}
 .lg-art{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:36px}
-.lg-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%}
-.lg-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,30,.05) 0%,rgba(7,11,30,.2) 38%,rgba(7,11,30,.88) 66%,rgba(7,11,30,.97) 100%)}
+.lg-art{background:#070B1E}
+.lg-art img{position:absolute;left:0;right:0;top:0;width:100%;height:auto;max-height:72%;object-fit:contain;object-position:center top;z-index:0}
+.lg-art::before{content:"";position:absolute;inset:-40px;background:var(--lgbg) center/cover no-repeat;filter:blur(28px) brightness(.45) saturate(1.2);transform:scale(1.1);z-index:0}
+.lg-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,transparent 55%,rgba(7,11,30,.85) 72%,rgba(7,11,30,.97) 100%);z-index:0}
 .lg-cap{position:relative;z-index:1;max-width:640px}
 .lg-cap h1{font-size:40px;line-height:1.15;margin:8px 0;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.5)}
 .lg-cap p{margin:0;color:#D8E5F3;font-size:16px}
@@ -385,7 +387,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface2)}
 .lg-err{min-height:20px;color:var(--bad);font-size:13.5px;font-weight:600}
 .lg-btn{width:100%;min-height:46px;font-size:15px}
 .lg-mode{margin:4px 0 0;color:var(--muted)}
-@media (max-width:860px){.lg{grid-template-columns:minmax(0,1fr)}.lg-art{min-height:300px;padding:20px 18px}.lg-cap h1{font-size:26px}.lg-cap p{font-size:14px}.lg-card{padding:24px 18px 36px;box-shadow:none}.lg-art{min-height:0;padding:0;display:block}.lg-art img{position:relative;height:auto;aspect-ratio:1672/941}.lg-art::after,.lg-cap{display:none}}
+@media (max-width:860px){.lg{grid-template-columns:minmax(0,1fr)}.lg-art{min-height:300px;padding:20px 18px}.lg-cap h1{font-size:26px}.lg-cap p{font-size:14px}.lg-card{padding:24px 18px 36px;box-shadow:none}.lg-art{min-height:0;padding:0;display:block}.lg-art img{position:relative;height:auto;max-height:none;aspect-ratio:1672/941}.lg-art::before{display:none}.lg-art::after,.lg-cap{display:none}}
 [hidden]{display:none!important}
 /* menu tài khoản, đổi mật khẩu */
 .umwrap{position:relative;display:inline-block}
