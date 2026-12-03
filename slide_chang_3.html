@@ -935,6 +935,11 @@ html.m .cov3 h1{font-size:34px}html.m .cov3 .dwn .dwi{width:70px}
 html.m .e3{grid-template-columns:1fr;gap:24px}html.m .e3-h{font-size:40px!important;white-space:normal}html.m .e3-sub{font-size:17px}
 html.m .e3-demo{grid-template-columns:48px 1fr;padding:18px 16px}html.m .e3-ic{width:48px;height:48px;font-size:24px}html.m .e3-demo b{font-size:20px;padding-right:64px}
 html.m .e3-acc{grid-template-columns:1fr auto}html.m .e3-acc span{grid-row:auto;grid-column:1/3}
+.lim3{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:10px;align-items:stretch}
+.lim3 .lim-h{display:flex;align-items:center;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#FDA4AF;padding:0 6px;writing-mode:horizontal-tb}
+.lim3>div{border-radius:12px;padding:9px 14px;background:rgba(225,29,72,.08);border:1px solid rgba(253,164,175,.3)}
+.lim3 b{display:block;font-size:15px;color:#fff}.lim3 em{display:block;font-style:normal;font-size:13.5px;color:var(--ink2);margin-top:2px}
+html.m .lim3{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -1023,8 +1028,8 @@ html.m .e3-acc{grid-template-columns:1fr auto}html.m .e3-acc span{grid-row:auto;
     <div class="bt-score">
       <div class="bt-sc" style="--c:#38E1FF"><b>40<small>điểm</small></b><span>Lead, đơn, doanh thu, chuyển đổi</span><p>Chỉ gửi số khách đã quan tâm; combo đẩy tỷ lệ trên 100%</p></div>
       <div class="bt-sc" style="--c:#F97316"><b>+1,5<small>/đơn</small></b><span>Thưởng đơn từ tệp BTC</span><p>100% khách lấy từ tệp BTC</p></div>
-      <div class="bt-sc" style="--c:#34D399"><b>50<small>điểm</small></b><span>Hiệu quả credit</span><p>Tiêu vừa đủ ~$10–12 lên bậc 3, dồn LLM vào khâu ra đơn</p></div>
-      <div class="bt-sc" style="--c:#A78BFA"><b>10<small>điểm</small></b><span>Tuân thủ</span><p>DW7 chặn trước khi gửi; 1 lần liên hệ/khách/ngày; loại CSAT 1–2</p></div>
+      <div class="bt-sc" style="--c:#34D399"><b>50<small>điểm</small></b><span>Hiệu quả credit</span><p>Mỗi lượt LLM gắn 1 khách, 1 việc thật, có log; tối ưu lead, đơn trên mỗi USD; chấm điểm khách bằng luật, 0 credit</p></div>
+      <div class="bt-sc" style="--c:#A78BFA"><b>10<small>điểm</small></b><span>Tuân thủ</span><p>Spam, CSAT 1–2: loại lead, đơn và trừ 1 điểm/lỗi. Đội tự đặt trần 2 lần/khách/ngày, cách 60 phút; DW7 chặn trước khi gửi</p></div>
     </div>
   </div>
 </section>
@@ -1054,7 +1059,7 @@ html.m .e3-acc{grid-template-columns:1fr auto}html.m .e3-acc span{grid-row:auto;
       <div class="a6r t2"><div class="tl">Tầng 2 · Suy luận</div>
         <div class="a6core">LLM nội bộ BTC · Qwen3.5</div>
         <div class="a6loop"><span>Soạn</span><i>→</i><span class="v">DW7 kiểm</span><i>→</i><span>Đạt / soạn lại 1 lần</span></div>
-        <p>Ép <b>tool_choice</b>: trả lời có cấu trúc, giảm token suy nghĩ ~10 lần. LLM chỉ nhận hồ sơ ẩn danh.</p></div>
+        <p><b>Suy luận sâu</b> có kho tri thức; không ra kết quả thì lượt 2 ép gọi công cụ. LLM chỉ nhận hồ sơ ẩn danh.</p></div>
       <div class="a6r t3"><div class="tl">Tầng 3 · Công cụ</div><div class="a6t"><div><b>Cus360 data-ai</b><span>số, chi tiết khách</span></div><div><b>Zalo campaigns</b><span>gửi theo mẫu duyệt</span></div><div><b>Fanpage posts</b><span>đăng bài</span></div><div><b>Chấm điểm luật</b><span>0 credit</span></div><div><b>Gửi số BTC</b><span>submissions</span></div><div><b>Tra đơn</b><span>order-detail</span></div><div><b>Google Sheet</b><span>kéo theo lịch</span></div><div><b>API ngoài</b><span>hệ thống công ty</span></div></div></div>
     </div>
     <div class="a6g">
@@ -1079,7 +1084,7 @@ html.m .e3-acc{grid-template-columns:1fr auto}html.m .e3-acc span{grid-row:auto;
     <div class="st-ba">
       <div class="r"><span>Nhân công</span><i class="hu" style="width:100%"></i><b>≈ 31,0 triệu đồng</b></div>
       <div class="r"><span>Credit AI</span><i class="ai" style="width:1%"></i><b>$10,50 ≈ 0,27 triệu</b></div>
-      <p>Cùng khối lượng việc đội đã chạy: <b style="color:#FDBA74;font-size:18px">rẻ hơn hơn 100 lần</b></p>
+      <p>Cùng khối lượng việc đội đã chạy: <b style="color:#FDBA74;font-size:18px">rẻ hơn trên 100 lần</b></p>
     </div>
     <div class="g g3 st-proof2"><div><b>7</b><span>lần DW7 chặn trước khi gửi khách</span></div><div><b>5.000+</b><span>dòng log minh chứng theo mã khách</span></div><div><b><span data-k="lead">–</span> · <span data-k="don">–</span></b><span>lead hợp lệ · đơn chốt (chốt 10:00)</span></div></div>
   </div>
@@ -1099,6 +1104,7 @@ html.m .e3-acc{grid-template-columns:1fr auto}html.m .e3-acc span{grid-row:auto;
       <div><b>2 ngày</b><span>để chi nhánh mới tự vận hành, <br>không viết lại code</span></div>
     </div>
     <div class="st-road"><div><b>Chung kết</b><span>Hà Nội · tệp BTC</span></div><i></i><div><b>Tháng 1</b><span>9 chi nhánh KVHN</span></div><i></i><div><b>Quý 1</b><span>7 vùng toàn quốc</span></div></div>
+    <div class="lim3"><span class="lim-h">Hạn chế hiện tại</span><div><b>Phụ thuộc API Cus360, cổng BTC</b><em>→ API lỗi thì dừng gửi, báo người, không đoán số</em></div><div><b>Kho tri thức sản phẩm chưa đủ</b><em>→ nạp bảng giá, chính sách chính thức khi nhân rộng</em></div><div><b>Lead SOP còn tải file tay</b><em>→ đấu nối API SOP khi được cấp quyền</em></div></div>
   </div>
 </section>
 <section class="s c3" data-t="Đề nghị">
