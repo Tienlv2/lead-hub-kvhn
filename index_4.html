@@ -1606,7 +1606,7 @@ body.tour-open{overflow:hidden}
       var real = res.cost != null ? +res.cost : u.cost != null ? +u.cost : u.total_cost != null ? +u.total_cost : NaN;
       var cost = isFinite(real) && real >= 0 && real < 5 ? real : (u.prompt_tokens * c.priceIn + u.completion_tokens * c.priceOut) / 1e6;
       total += cost; usage.prompt_tokens += u.prompt_tokens; usage.completion_tokens += u.completion_tokens;
-      L.calls++; L.inTok += u.prompt_tokens; L.outTok += u.completion_tokens;
+      L.calls++; L.lastOk = this.now(); L.inTok += u.prompt_tokens; L.outTok += u.completion_tokens;
       if (counted) { L.counted++; L.cost += cost; L.cTok = (L.cTok || 0) + u.prompt_tokens + u.completion_tokens; } else { L.practice++; L.practiceCost += cost; }
       L.byDw[dw] = L.byDw[dw] || { calls: 0, cost: 0, tok: 0, retry: 0 }; L.byDw[dw].calls++; L.byDw[dw].cost += cost; L.byDw[dw].tok += u.prompt_tokens + u.completion_tokens;
       var ch = d.choices && d.choices[0] || {}, msg = ch.message || {}; finish = ch.finish_reason || '';
@@ -2864,7 +2864,7 @@ body.tour-open{overflow:hidden}
     o = o || {}; var c = this.S.cfg, ca = c.creditApi || (c.creditApi = {}), L = this.S.llm, now = this.now();
     if (!this.ad.usage) return { ok: false, err: 'Không có API thống kê' };
     if (ca.off && !o.force) return { skip: true };
-    if (!o.force && ca.fails >= 2 && ca.lastTry && now - ca.lastTry < (ca.url ? 5 : 30) * 60e3) return { skip: true }; /* đang lỗi: thử lại sau 30 phút để không tốn lượt gọi 60/phút */
+    if (!o.force && ca.fails >= 2 && ca.lastTry && now - ca.lastTry < (ca.keyOk ? 60 : ca.url ? 5 : 30) * 60e3) return { skip: true }; /* đang lỗi: thử lại sau 30 phút để không tốn lượt gọi 60/phút */
     if (this._creditBusy) return { skip: true };
     this._creditBusy = true; ca.lastTry = now;
     try {
@@ -2872,6 +2872,8 @@ body.tour-open{overflow:hidden}
       if (r && r.tried) ca.tried = r.tried.slice(0, 40);
       if (!r || !r.ok) {
         ca.fails = (ca.fails || 0) + 1; ca.err = (r && (r.err || (r.status ? 'HTTP ' + r.status : ''))) || 'Không đọc được';
+        /* 401 ở API thống kê trong khi AI vẫn gọi được bằng cùng khóa: khóa đúng, API thống kê chỉ nhận đăng nhập web của cổng */
+        if (r && (r.status === 401 || r.status === 403) && L.lastOk && now - L.lastOk < 30 * 60e3) { ca.err = 'Khóa API vẫn đúng (AI đang gọi được), nhưng API thống kê của cổng không nhận khóa API (HTTP ' + r.status + '): dùng Nhập tay theo số trên cổng; Hub tự cộng phần đo thêm theo giá cổng.'; ca.keyOk = true; ca.fails = Math.max(ca.fails, 6); } else ca.keyOk = false;
         if (ca.fails === 2 || o.force) this.say('DW7', 'Chưa tự lấy được credit từ cổng BTC: ' + ca.err + '. Credit tính điểm tạm theo lần đồng bộ trước + Hub tự đo.', { kind: 'warn' });
         this._save(); return { ok: false, err: ca.err, tried: ca.tried || [], spent: this.creditSpent() };
       }
@@ -4223,7 +4225,7 @@ body.tour-open{overflow:hidden}
           (V.mode && V.mode.noKey ? '<p class="small" style="margin:0 0 6px;color:var(--bad)"><b>BTC_API_KEY trong hub4/.env đang trống</b>: Hub đang chạy giả lập (AI và API nghiệp vụ không gọi cổng). Mở cổng BTC → API &amp; LLM → Sao chép khóa, dán sau BTC_API_KEY= rồi chạy lại start-windows.</p>' : '') + '<p class="small" style="margin:0">' + info + '</p>' + (ca.err ? '<p class="small" style="margin:4px 0 0;color:var(--bad)">' + esc(ca.err) + '</p>' : '') + tried +
           (canB ? '<div class="row" style="margin-top:10px">' + bb('cauto', 'Lấy ngay', 'pri', 'data-act="cauto"') + bb('cdisc', 'Dò lại API', '', 'data-act="cauto" data-v="re"') + bb('ctog', ca.off ? 'Bật tự đồng bộ' : 'Tắt tự đồng bộ', 'ghost', 'data-act="ctog" data-v="' + (ca.off ? '1' : '0') + '"') + '</div>' +
             '<details style="margin-top:10px"' + (ca.err && !ca.at ? ' open' : '') + '><summary class="small"><b>Hub không tự dò ra API?</b> Dán đường dẫn API của cổng</summary><p class="small muted" style="margin:6px 0">Trên máy đã đăng nhập cổng BTC: mở trang <b>Kết quả &amp; gửi số → Sử dụng LLM</b>, bấm F12 → tab <b>Network</b> → chọn <b>Fetch/XHR</b> → F5. Bấm vào dòng có số chi phí (ví dụ 0.2494), sao chép <b>Request URL</b> (chỉ đường dẫn, không chép token) rồi dán vào đây. Chỉ nhận đường dẫn trên cổng BTC.</p><div class="row"><label class="field" style="flex:1;min-width:240px"><span>Đường dẫn API thống kê</span><input id="caUrl" placeholder="https://api.chungket.aithucchien.ftel.info/api/…" value="' + esc(ENV_URL(ca)) + '"></label>' + bb('caurl', 'Lưu và lấy số', '', 'data-act="caurl"') + '</div></details>' : '') +
-          '<details style="margin-top:10px"><summary class="small">Nhập tay (dự phòng khi API cổng lỗi)</summary><div style="margin-top:6px"><div class="row"><label class="field" style="width:170px"><span>Chi phí trên cổng (USD)</span><input id="csCost" inputmode="decimal" placeholder="vd 0.2444" value=""></label><label class="field" style="width:150px"><span>Lượt gọi trên cổng</span><input id="csCalls" type="number" min="0" placeholder="vd 873" value=""></label>' + (canB ? bb('csync', 'Đồng bộ', 'pri', 'data-act="csync"') : '') + '</div><p class="small" style="margin:6px 0 0">' + (cs ? 'Lần đồng bộ ' + dmyhms(cs.at) + (cs.by ? ' bởi ' + esc(cs.by) : '') + ': cổng $' + Number(cs.cost).toFixed(4) + ' · Hub tự đo lúc đó $' + Number(cs.hubCost || 0).toFixed(4) : '<b>Chưa đồng bộ:</b> Hub đang dùng số tự đo.') + ' · <b>credit tính điểm hiện tại ' + usd(b.spent, 4) + '</b></p></div></details></div>';
+          '<details style="margin-top:10px"' + (ca.keyOk ? ' open' : '') + '><summary class="small">Nhập tay (dự phòng khi API cổng lỗi)</summary><div style="margin-top:6px"><div class="row"><label class="field" style="width:170px"><span>Chi phí trên cổng (USD)</span><input id="csCost" inputmode="decimal" placeholder="vd 0.2444" value=""></label><label class="field" style="width:150px"><span>Lượt gọi trên cổng</span><input id="csCalls" type="number" min="0" placeholder="vd 873" value=""></label>' + (canB ? bb('csync', 'Đồng bộ', 'pri', 'data-act="csync"') : '') + '</div><p class="small" style="margin:6px 0 0">' + (cs ? 'Lần đồng bộ ' + dmyhms(cs.at) + (cs.by ? ' bởi ' + esc(cs.by) : '') + ': cổng $' + Number(cs.cost).toFixed(4) + ' · Hub tự đo lúc đó $' + Number(cs.hubCost || 0).toFixed(4) : '<b>Chưa đồng bộ:</b> Hub đang dùng số tự đo.') + ' · <b>credit tính điểm hiện tại ' + usd(b.spent, 4) + '</b></p></div></details></div>';
       })() +
       (function () {
         var d = V.deep; if (!d) return '';

@@ -266,7 +266,7 @@
       var real = res.cost != null ? +res.cost : u.cost != null ? +u.cost : u.total_cost != null ? +u.total_cost : NaN;
       var cost = isFinite(real) && real >= 0 && real < 5 ? real : (u.prompt_tokens * c.priceIn + u.completion_tokens * c.priceOut) / 1e6;
       total += cost; usage.prompt_tokens += u.prompt_tokens; usage.completion_tokens += u.completion_tokens;
-      L.calls++; L.inTok += u.prompt_tokens; L.outTok += u.completion_tokens;
+      L.calls++; L.lastOk = this.now(); L.inTok += u.prompt_tokens; L.outTok += u.completion_tokens;
       if (counted) { L.counted++; L.cost += cost; L.cTok = (L.cTok || 0) + u.prompt_tokens + u.completion_tokens; } else { L.practice++; L.practiceCost += cost; }
       L.byDw[dw] = L.byDw[dw] || { calls: 0, cost: 0, tok: 0, retry: 0 }; L.byDw[dw].calls++; L.byDw[dw].cost += cost; L.byDw[dw].tok += u.prompt_tokens + u.completion_tokens;
       var ch = d.choices && d.choices[0] || {}, msg = ch.message || {}; finish = ch.finish_reason || '';
@@ -1524,7 +1524,7 @@
     o = o || {}; var c = this.S.cfg, ca = c.creditApi || (c.creditApi = {}), L = this.S.llm, now = this.now();
     if (!this.ad.usage) return { ok: false, err: 'Không có API thống kê' };
     if (ca.off && !o.force) return { skip: true };
-    if (!o.force && ca.fails >= 2 && ca.lastTry && now - ca.lastTry < (ca.url ? 5 : 30) * 60e3) return { skip: true }; /* đang lỗi: thử lại sau 30 phút để không tốn lượt gọi 60/phút */
+    if (!o.force && ca.fails >= 2 && ca.lastTry && now - ca.lastTry < (ca.keyOk ? 60 : ca.url ? 5 : 30) * 60e3) return { skip: true }; /* đang lỗi: thử lại sau 30 phút để không tốn lượt gọi 60/phút */
     if (this._creditBusy) return { skip: true };
     this._creditBusy = true; ca.lastTry = now;
     try {
@@ -1532,6 +1532,8 @@
       if (r && r.tried) ca.tried = r.tried.slice(0, 40);
       if (!r || !r.ok) {
         ca.fails = (ca.fails || 0) + 1; ca.err = (r && (r.err || (r.status ? 'HTTP ' + r.status : ''))) || 'Không đọc được';
+        /* 401 ở API thống kê trong khi AI vẫn gọi được bằng cùng khóa: khóa đúng, API thống kê chỉ nhận đăng nhập web của cổng */
+        if (r && (r.status === 401 || r.status === 403) && L.lastOk && now - L.lastOk < 30 * 60e3) { ca.err = 'Khóa API vẫn đúng (AI đang gọi được), nhưng API thống kê của cổng không nhận khóa API (HTTP ' + r.status + '): dùng Nhập tay theo số trên cổng; Hub tự cộng phần đo thêm theo giá cổng.'; ca.keyOk = true; ca.fails = Math.max(ca.fails, 6); } else ca.keyOk = false;
         if (ca.fails === 2 || o.force) this.say('DW7', 'Chưa tự lấy được credit từ cổng BTC: ' + ca.err + '. Credit tính điểm tạm theo lần đồng bộ trước + Hub tự đo.', { kind: 'warn' });
         this._save(); return { ok: false, err: ca.err, tried: ca.tried || [], spent: this.creditSpent() };
       }
