@@ -2943,6 +2943,22 @@ body.tour-open{overflow:hidden}
     return { manual: manual, ai: aiMin, savedHours: (sumM - sumA) / 60, manualCost: sumM / 60 * b.salaryPerHour, aiCostUsd: S.llm.cost + S.llm.practiceCost };
   };
 
+  /* Chứng minh hiệu quả theo 4 thước đo của đầu bài (chỉ đọc, trong giờ thi):
+     tự động hóa = bước do DW thực hiện / tổng bước trên hành trình khách; năng suất = khách được tiếp cận / người / ngày thi; giờ công giải phóng theo định mức */
+  P.proof = function () {
+    var w = this.scoreWindow(), now = this.now(), ai = 0, hu = 0, touched = {}, self = this;
+    Object.values(this.S.cus).forEach(function (x) {
+      (x.hist || []).forEach(function (h) {
+        if (!(h.t >= w.start && h.t < w.end)) return;
+        if (/^DW\d$/.test(h.who)) ai++; else if (h.who) hu++;
+      });
+    });
+    var k = this.kpi(), sellers = Math.max(1, this.sales().length), days = Math.max(1 / 24, (Math.min(now, w.end) - w.start) / 864e5);
+    var L = this.S.llm || {}, prod = this.productivity();
+    return { aiSteps: ai, humanSteps: hu, autoPct: ai + hu ? ai / (ai + hu) : 0, llmCalls: L.counted || 0, contacted: k.msg, sellers: sellers, days: days,
+      perSellerDay: k.msg / sellers / days, baselinePerDay: (this.S.cfg.baseline || {}).contactPerSaleDay || 0, savedHours: prod.savedHours, btcOrders: k.btcOrder,
+      hours: Math.round((Math.min(now, w.end) - w.start) / 36e5) };
+  };
   P.settings = function (patch) {
     var c = this.S.cfg, prevMail = !!c.mailOn;
     if (patch && patch.perms) patch.perms.lead = PERMS.map(function (x) { return x[0]; });
@@ -2988,7 +3004,7 @@ body.tour-open{overflow:hidden}
     return {
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, srcPrev: S.srcPrev || null, kb: this.kbView(), data: this.dataView(), summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
-      llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, deep: this.deepState(), board: this.leaderboard(), prod: this.productivity(),
+      llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, deep: this.deepState(), board: this.leaderboard(), prod: this.productivity(), proof: this.proof(),
       inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME,
       sop: { zalo: this._chans('zalo'), fb: this._chans('fb'), use: this._zaloUse(), cap: this._zaloCap(), room: this._zaloRoom() }
     };
@@ -4267,18 +4283,21 @@ body.tour-open{overflow:hidden}
   /* Số liệu cho 11 ô KQ cuối slide_chung_ket.html (định dạng vi-VN, không có PII) */
   function slideKQ(V) {
     var k = V.kpi, L = V.llm || {}, sm = V.summary || { total: 0 }, spent = V.budget ? V.budget.spent : k.credit;
-    var tok = L.cTok != null ? L.cTok : (L.inTok || 0) + (L.outTok || 0);
+    var tok = L.cTok != null ? L.cTok : (L.inTok || 0) + (L.outTok || 0), pf = V.proof;
     return {
       phanTich: fmt(sm.total), tiepCan: fmt(k.msg), lead: fmt(k.lead), don: fmt(k.orders), cr: k.lead ? pct(k.cr, 1) : '–',
       doanhThu: k.revenue ? vnd(k.revenue) : '0 đ', credit: usd(spent), creditDon: k.orders ? usd(spent / k.orders, 3) : '–',
-      tokenDon: k.orders ? fmt(Math.round(tok / k.orders)) : '–', loi: fmt(k.violations), chan: fmt(k.prevented)
+      tokenDon: k.orders ? fmt(Math.round(tok / k.orders)) : '–', loi: fmt(k.violations), chan: fmt(k.prevented),
+      /* 4 thước đo đầu bài: dùng cho trình chiếu hệ thống (trinh_dien.html) */
+      donBTC: fmt(k.btcOrder || 0), tuDong: pf ? pct(pf.autoPct, 0) : '–', buocAI: pf ? fmt(pf.aiSteps) : '–', buocNguoi: pf ? fmt(pf.humanSteps) : '–', luotAI: pf ? fmt(pf.llmCalls) : '–',
+      gioCong: pf ? fmt(Math.round(pf.savedHours)) + ' giờ' : '–', khachNguoi: pf ? fmt(Math.round(pf.perSellerDay)) : '–', gioThi: pf ? fmt(pf.hours) : '–'
     };
   }
   function slideKQText(V) { var q = slideKQ(V); return 'var KQ = { ' + Object.keys(q).map(function (x) { return x + ": '" + String(q[x]).replace(/'/g, '') + "'"; }).join(', ') + ' };'; }
   function slideExport(V) {
-    var q = slideKQ(V), lab = { phanTich: 'Khách đã phân tích', tiepCan: 'Đã tiếp cận', lead: 'Lead hợp lệ', don: 'Đơn chốt', cr: 'Chuyển đổi (đơn/lead)', doanhThu: 'Doanh thu đã lên tiền', credit: 'Credit tính điểm', creditDon: 'Credit mỗi đơn', tokenDon: 'Token mỗi đơn', loi: 'Lỗi tuân thủ', chan: 'DW7 đã chặn' };
+    var q = slideKQ(V), lab = { phanTich: 'Khách đã phân tích', tiepCan: 'Đã tiếp cận', lead: 'Lead hợp lệ', don: 'Đơn chốt', cr: 'Chuyển đổi (đơn/lead)', doanhThu: 'Doanh thu đã lên tiền', credit: 'Credit tính điểm', creditDon: 'Credit mỗi đơn', tokenDon: 'Token mỗi đơn', loi: 'Lỗi tuân thủ', chan: 'DW7 đã chặn', donBTC: 'Đơn từ tệp BTC', tuDong: 'Tỷ lệ bước do DW thực hiện', buocAI: 'Bước DW thực hiện', buocNguoi: 'Bước người thực hiện', luotAI: 'Lượt gọi AI', gioCong: 'Giờ công giải phóng', khachNguoi: 'Khách tiếp cận/người/ngày', gioThi: 'Số giờ thi' };
     return '<div class="card" style="margin-top:14px"><h3>Xuất số liệu cho slide<span class="sp"></span><button class="btn pri sm" data-act="kqcopy">Sao chép dòng KQ</button></h3>' +
-      '<p class="small muted" style="margin:0 0 10px">Lúc chốt 10:00 03/12: bấm Sao chép, mở <span class="mono">slide_chung_ket.html</span>, thay dòng <span class="mono">var KQ = …</span> ở cuối file. Số lấy trực tiếp từ Hub, không chứa dữ liệu khách.</p>' +
+      '<p class="small muted" style="margin:0 0 10px">Lúc chốt 10:00 03/12: bấm Sao chép, mở <span class="mono">slide_chung_ket.html</span>, và <span class="mono">trinh_dien.html</span>, thay dòng <span class="mono">var KQ = …</span>. Số lấy trực tiếp từ Hub, không chứa dữ liệu khách.</p>' +
       '<div class="tbl-wrap"><table><tbody>' + Object.keys(q).map(function (x) { return '<tr><td>' + lab[x] + '</td><td class="num"><b>' + esc(q[x]) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
       '<label class="sr" for="kqtxt">Dòng KQ để dán vào slide</label><textarea id="kqtxt" class="inp mono" readonly rows="3" style="width:100%;margin-top:10px;font-size:12px">' + esc(slideKQText(V)) + '</textarea></div>';
   }

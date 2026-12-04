@@ -1603,6 +1603,22 @@
     return { manual: manual, ai: aiMin, savedHours: (sumM - sumA) / 60, manualCost: sumM / 60 * b.salaryPerHour, aiCostUsd: S.llm.cost + S.llm.practiceCost };
   };
 
+  /* Chứng minh hiệu quả theo 4 thước đo của đầu bài (chỉ đọc, trong giờ thi):
+     tự động hóa = bước do DW thực hiện / tổng bước trên hành trình khách; năng suất = khách được tiếp cận / người / ngày thi; giờ công giải phóng theo định mức */
+  P.proof = function () {
+    var w = this.scoreWindow(), now = this.now(), ai = 0, hu = 0, touched = {}, self = this;
+    Object.values(this.S.cus).forEach(function (x) {
+      (x.hist || []).forEach(function (h) {
+        if (!(h.t >= w.start && h.t < w.end)) return;
+        if (/^DW\d$/.test(h.who)) ai++; else if (h.who) hu++;
+      });
+    });
+    var k = this.kpi(), sellers = Math.max(1, this.sales().length), days = Math.max(1 / 24, (Math.min(now, w.end) - w.start) / 864e5);
+    var L = this.S.llm || {}, prod = this.productivity();
+    return { aiSteps: ai, humanSteps: hu, autoPct: ai + hu ? ai / (ai + hu) : 0, llmCalls: L.counted || 0, contacted: k.msg, sellers: sellers, days: days,
+      perSellerDay: k.msg / sellers / days, baselinePerDay: (this.S.cfg.baseline || {}).contactPerSaleDay || 0, savedHours: prod.savedHours, btcOrders: k.btcOrder,
+      hours: Math.round((Math.min(now, w.end) - w.start) / 36e5) };
+  };
   P.settings = function (patch) {
     var c = this.S.cfg, prevMail = !!c.mailOn;
     if (patch && patch.perms) patch.perms.lead = PERMS.map(function (x) { return x[0]; });
@@ -1648,7 +1664,7 @@
     return {
       mode: this.ad.mode, now: this.now(), inContest: this.inContest(), cfg: cfg, src: S.src, srcPrev: S.srcPrev || null, kb: this.kbView(), data: this.dataView(), summary: sm, top: top,
       waves: S.waves, tpls: S.tpls, camps: S.camps, posts: S.posts, cus: cus, feed: S.feed.slice(-(opt.feed || 200)),
-      llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, deep: this.deepState(), board: this.leaderboard(), prod: this.productivity(),
+      llm: S.llm, budget: this.budgetState(), kpi: this.kpi(), channels: this.channelReport(), channelNames: H.CHANNELS, deep: this.deepState(), board: this.leaderboard(), prod: this.productivity(), proof: this.proof(),
       inbox: (S.inbox || []).slice(0, 60).map(function (x) { var o = Object.assign({}, x); if (o.phone && !opt.revealAll) o.phone = mask(o.phone); return o; }), viol: S.viol.slice(-50), reports: (S.reports || []).slice(-50), evCount: S.ev.length, trace: S.ev.slice(-40).map(function (e) { return { t: e.t, dw: e.dw, action: e.action, cus: e.cus }; }), evByAction: S.ev.reduce(function (m, e) { m[e.action] = (m[e.action] || 0) + 1; return m; }, {}), authInfo: this.authInfo(), audit: S.ev.filter(function (e) { return e.dw === 'human' || e.action === 'budget_block'; }).slice(-80).reverse(), perms: PERMS, lockedDw: LOCKED_DW, stages: STAGES, orderStep: ORDER_STEP, health: this.health(), lastSync: S.lastSync || null, dw: DW, layers: LAYERS, outcomes: OUTCOMES, products: H.PRODUCTS, roleName: ROLE_NAME,
       sop: { zalo: this._chans('zalo'), fb: this._chans('fb'), use: this._zaloUse(), cap: this._zaloCap(), room: this._zaloRoom() }
     };
