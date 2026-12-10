@@ -50,7 +50,7 @@ function saveEnvKey(k, v) {
     fs.writeFileSync(f, t); if (f !== path.join(DATA, '.env')) try { fs.writeFileSync(path.join(DATA, '.env'), t); } catch (e) {} return true;
   } catch (e) { console.log('Không ghi được .env: ' + e.message); return false; }
 }
-function parseEnv(t) { const o = {}; String(t || '').split(/\r?\n/).forEach(l => { const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(l); if (m && !l.trim().startsWith('#')) o[m[1]] = m[2].replace(/^["']|["']$/g, ''); }); return o; }
+function parseEnv(t) { const o = {}; String(t || '').split(/\r?\n/).forEach(l => { const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(l); if (m && !l.trim().startsWith('#')) o[m[1]] = m[2].trim().replace(/^["']|["']$/g, '').trim(); }); return o; }
 /* hub4/.env (bản giải nén mới) và bản sao trong thư mục dữ liệu. Trước đây bản mới chép ĐÈ bản sao kể cả khi để trống khóa,
    làm mất BTC_API_KEY. Nay: ô nào trong hub4/.env để trống mà bản sao có giá trị thì lấy lại từ bản sao; giữ bản sao cũ .env.bak */
 function envFile() {
@@ -76,7 +76,7 @@ const CFG = {
   port: +(ENV.PORT || 8787), host: ENV.HOST || '127.0.0.1', pin: ENV.ACCESS_PIN || '',
   base: (ENV.BTC_BASE || 'https://api.chungket.aithucchien.ftel.info/api').replace(/\/$/, ''),
   extKey: ENV.EXT_API_KEY || '',
-  key: ENV.BTC_API_KEY || '', llmMode: ENV.LLM_MODE || (ENV.BTC_API_KEY ? 'live' : 'mock'), bizMode: ENV.BIZ_MODE || 'mock',
+  key: String(ENV.BTC_API_KEY || '').trim().replace(/^Bearer\s+/i, ''), llmMode: ENV.LLM_MODE || (ENV.BTC_API_KEY ? 'live' : 'mock'), bizMode: ENV.BIZ_MODE || 'mock',
   /* Email giao việc (DW6): Gmail cần App Password, không dùng mật khẩu đăng nhập */
   smtp: {
     host: ENV.SMTP_HOST || 'smtp.gmail.com', port: +(ENV.SMTP_PORT || 465),
